@@ -1335,7 +1335,7 @@
         }
       }
 
-      // Trim the remaining light-green blob on model_part6 (scallions) strictly below Y = +0.07 (all scallions sit above Y = +0.07!)
+      // Trim ONLY the light-green blob strictly between the egg & bamboo (x: 0.22..0.44, y <= 0.055) — never touches any onion leaves!
       function trimScallionLowerBlob(mesh) {
         const geom = mesh.geometry;
         if (!geom || !geom.attributes.position) return;
@@ -1353,8 +1353,8 @@
           vC.fromBufferAttribute(pos, i2).applyMatrix4(matW);
           const xMean = (vA.x + vB.x + vC.x) / 3.0;
           const yMean = (vA.y + vB.y + vC.y) / 3.0;
-          const inStrayPocket = (xMean >= -0.04 && xMean <= 0.12 && yMean >= 0.14 && yMean <= 0.36);
-          if (yMean >= 0.065 && !inStrayPocket) {
+          const inLowerBambooBlob = (xMean >= 0.20 && xMean <= 0.46 && yMean <= 0.06);
+          if (!inLowerBambooBlob) {
             newIdx.push(i0, i1, i2);
           }
         }
@@ -1471,7 +1471,6 @@
             }
             if (isScallions) {
               trimScallionLowerBlob(child);
-              stripStrayIslands(child.geometry, 80);
             }
             child.renderOrder = isNori ? 4 : 3;
             child.material = Array.isArray(child.material)
