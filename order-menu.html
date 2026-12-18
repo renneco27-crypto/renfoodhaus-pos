@@ -1036,8 +1036,21 @@
         shader.uniforms.uWaveProgress = fluidUniforms.uWaveProgress;
 
         shader.vertexShader = `
+          uniform float uWaveProgress;
           varying vec2 vCurrWorldXY;
         ` + shader.vertexShader;
+
+        const intactSink = mode === 'intact'
+          ? `
+            float rSink = length(worldPos.xy);
+            if (rSink < 0.83) {
+              float rN = rSink / 0.83;
+              float wf = uWaveProgress * 1.24;
+              float submerged = smoothstep(wf, wf - 0.16, rN);
+              worldPos.z -= submerged * 0.14;
+            }
+          `
+          : '';
 
         shader.vertexShader = shader.vertexShader.replace(
           '#include <project_vertex>',
@@ -1051,6 +1064,7 @@
           #endif
           vec4 worldPos = modelMatrix * mvPosition;
           vCurrWorldXY = worldPos.xy;
+          ${intactSink}
           mvPosition = viewMatrix * worldPos;
           gl_Position = projectionMatrix * mvPosition;
           `
