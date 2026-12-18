@@ -53,16 +53,26 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* ================= SECTION 1: EXACT PAGE 6 HERO ================= */
+    /* ================= SECTION 1: EXACT PAGE 6 HERO (EXTENDED 185VH RUNWAY FOR FALLING BOWL) ================= */
     .hero-section {
       position: relative;
       width: 100vw;
-      height: 100vh;
-      min-height: 540px;
-      overflow: hidden;
+      height: 185vh;
+      min-height: 980px;
+      overflow: clip;
       background: var(--bg-white);
       scroll-snap-align: start;
       scroll-snap-stop: always;
+    }
+
+    /* Sticky 100vh stage locks ALL Panel 1 elements (diagonal bg, logo, SIGNATURE RAMEN, menu, ORDER NOW) in their exact original places while scrolling down the runway */
+    .hero-sticky-frame {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      min-height: 540px;
+      overflow: hidden;
     }
 
     .diagonal-bg {
@@ -602,50 +612,52 @@
 <body>
   <!-- ================= SECTION 1: PAGE 6 ORDERING HERO + 3D LIQUID RAMEN ================= -->
   <section class="hero-section" id="hero-section">
-    <svg class="diagonal-bg" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
-      <polygon points="0,0 778,0 598,900 0,900" fill="#E53545" />
-      <polygon points="0,0 756,0 576,900 0,900" fill="#1E1E1C" />
-    </svg>
+    <div class="hero-sticky-frame">
+      <svg class="diagonal-bg" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+        <polygon points="0,0 778,0 598,900 0,900" fill="#E53545" />
+        <polygon points="0,0 756,0 576,900 0,900" fill="#1E1E1C" />
+      </svg>
 
-    <div class="hero-left">
-      <a class="brand-logo-link" href="shift-overview.html" title="Manager Dashboard">
-        <img class="brand-logo" src="assets/logo-dark-bg.png" alt="RenFOODHaus" />
-      </a>
+      <div class="hero-left">
+        <a class="brand-logo-link" href="shift-overview.html" title="Manager Dashboard">
+          <img class="brand-logo" src="assets/logo-dark-bg.png" alt="RenFOODHaus" />
+        </a>
 
-      <div class="hero-copy">
-        <span class="chef-badge">CHEF SPECIAL</span>
-        <h1 class="hero-title">SIGNATURE<br />RAMEN</h1>
-        <p class="hero-sub">TONKOTSU &bull; HOUSE-MADE NOODLES &bull; CHASHU</p>
-      </div>
-    </div>
-
-    <!-- Center-Bridging Interactive 3D GLB Ramen Bowl + GLSL Liquid Mixing Shader -->
-    <div class="ramen-3d-stage" id="ramen-3d-stage" aria-label="Interactive 3D Signature Ramen Bowl">
-      <canvas id="ramen-canvas"></canvas>
-    </div>
-
-    <!-- Right Menu & Floating Cart -->
-    <div class="hero-right">
-      <div>
-        <div class="top-status-bar" id="top-status-bar">11:42 AM &bull; 4 OVERDUE &bull; 10 PENDING</div>
-        <header class="cat-bar">
-          <button type="button" class="cat-btn active" data-cat="Ramen">Ramen</button>
-          <button type="button" class="cat-btn" data-cat="Sushi">Sushi</button>
-          <button type="button" class="cat-btn" data-cat="Sides">Sides</button>
-          <button type="button" class="cat-btn" data-cat="Drinks">Drinks</button>
-          <span class="cat-divider" aria-hidden="true"></span>
-          <a class="table-link" id="table-badge" href="shift-overview.html" title="Back to Shift Overview">Table 04</a>
-        </header>
-      </div>
-
-      <div class="menu-list" id="menu-list"></div>
-
-      <div class="cart-bar">
-        <div>
-          <div class="cart-count" id="cart-count">2 ITEMS</div>
-          <div class="cart-total" id="cart-total">$29.00</div>
+        <div class="hero-copy">
+          <span class="chef-badge">CHEF SPECIAL</span>
+          <h1 class="hero-title">SIGNATURE<br />RAMEN</h1>
+          <p class="hero-sub">TONKOTSU &bull; HOUSE-MADE NOODLES &bull; CHASHU</p>
         </div>
-        <button type="button" class="order-now-btn" id="order-now-btn">ORDER NOW</button>
+      </div>
+
+      <!-- Center-Bridging Interactive 3D GLB Ramen Bowl + GLSL Liquid Mixing Shader -->
+      <div class="ramen-3d-stage" id="ramen-3d-stage" aria-label="Interactive 3D Signature Ramen Bowl">
+        <canvas id="ramen-canvas"></canvas>
+      </div>
+
+      <!-- Right Menu & Floating Cart -->
+      <div class="hero-right">
+        <div>
+          <div class="top-status-bar" id="top-status-bar">11:42 AM &bull; 4 OVERDUE &bull; 10 PENDING</div>
+          <header class="cat-bar">
+            <button type="button" class="cat-btn active" data-cat="Ramen">Ramen</button>
+            <button type="button" class="cat-btn" data-cat="Sushi">Sushi</button>
+            <button type="button" class="cat-btn" data-cat="Sides">Sides</button>
+            <button type="button" class="cat-btn" data-cat="Drinks">Drinks</button>
+            <span class="cat-divider" aria-hidden="true"></span>
+            <a class="table-link" id="table-badge" href="shift-overview.html" title="Back to Shift Overview">Table 04</a>
+          </header>
+        </div>
+
+        <div class="menu-list" id="menu-list"></div>
+
+        <div class="cart-bar">
+          <div>
+            <div class="cart-count" id="cart-count">2 ITEMS</div>
+            <div class="cart-total" id="cart-total">$29.00</div>
+          </div>
+          <button type="button" class="order-now-btn" id="order-now-btn">ORDER NOW</button>
+        </div>
       </div>
     </div>
   </section>
@@ -927,7 +939,7 @@
         if (snapLock) return;
         snapLock = true;
         const targetY = e.deltaY > 0 ? videoSection.offsetTop : heroSec.offsetTop;
-        smoothScrollToY(targetY, 720);
+        smoothScrollToY(targetY, 1050);
       }, { passive: false });
     })();
   </script>
@@ -1515,26 +1527,27 @@
       fluidUniforms.uStirVel.value.copy(velSmooth);
       fluidUniforms.uEnergy.value = energy;
 
-      // ================= REAL CANNON-ES STRAIGHT-DOWN GRAVITY DROP (CONTAINED IN PANEL 1) =================
+      // ================= REAL CANNON-ES STRAIGHT-DOWN GRAVITY DROP OVER EXTENDED 185VH RUNWAY =================
       const vh = Math.max(window.innerHeight, 1);
-      const scrollP = THREE.MathUtils.clamp(window.scrollY / vh, 0, 1);
+      // Runway spans 0 -> 0.85 * vh while .hero-sticky-frame stays pinned in place!
+      const scrollP = THREE.MathUtils.clamp(window.scrollY / (vh * 0.90), 0, 1);
       const isDropping = scrollP > 0.01;
 
       let stageTop = 50.5;
       let dropAlpha = 1.0;
 
       if (isDropping) {
-        const u = THREE.MathUtils.clamp(scrollP / 0.55, 0, 1);
+        const u = THREE.MathUtils.clamp(scrollP, 0, 1);
         const fIdx = u * (cannonTrack.length - 1);
         const i0 = Math.floor(fIdx);
         const i1 = Math.min(cannonTrack.length - 1, i0 + 1);
         const frac = fIdx - i0;
         const py = THREE.MathUtils.lerp(cannonTrack[i0].y, cannonTrack[i1].y, frac);
 
-        // Straight-down gravity drop out the bottom of Panel 1 (no bounce, no 90° rotation)
-        stageTop = 50.5 + (4.4 - py) * 7.2;
-        if (stageTop > 105) {
-          dropAlpha = THREE.MathUtils.clamp(1.0 - (stageTop - 105) / 22, 0, 1);
+        // Smooth visible gravity fall all the way down through the extended runway & out the bottom edge
+        stageTop = 50.5 + (4.4 - py) * 5.2;
+        if (stageTop > 112) {
+          dropAlpha = THREE.MathUtils.clamp(1.0 - (stageTop - 112) / 24, 0, 1);
         }
       }
 
