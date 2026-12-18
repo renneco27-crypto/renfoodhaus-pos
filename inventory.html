@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RenFOODHaus — Inventory &amp; 86</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-cream: #F6F5F0;
+      --bg-dark: #1E1E1C;
+      --bg-card: #FFFFFF;
+      --bg-card-locked: #2F3030;
+      --accent-red: #E53545;
+      --accent-red-deep: #D32F3F;
+      --accent-green: #45A85C;
+      --accent-amber: #DE9E3D;
+      --ink-dark: #181815;
+      --ink-muted: #76726D;
+      --ink-light-muted: rgba(255, 255, 255, 0.62);
+      --border-soft: #DCD8D0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-cream);
+      color: var(--ink-dark);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-cream);
+      display: grid;
+      grid-template-columns: 28.5% 71.5%;
+    }
+
+    /* Full-bleed dark sidebar with Page 5 chamfered tech-notch & glowing red vertical indicator */
+    .sidebar-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* ================= LEFT DARK SIDEBAR ================= */
+    .sidebar {
+      position: relative;
+      z-index: 3;
+      height: 100%;
+      padding: clamp(14px, 2vh, 22px) clamp(18px, 2vw, 28px) clamp(12px, 1.8vh, 20px) clamp(18px, 2vw, 28px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #FFFFFF;
+    }
+
+    .brand-block {
+      padding-top: 2px;
+      padding-bottom: clamp(10px, 1.5vh, 16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      max-width: 96%;
+    }
+
+    .brand-logo {
+      width: clamp(210px, 19.5vw, 275px);
+      height: auto;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .brand-sub {
+      font-size: clamp(9.5px, 0.76vw, 11.5px);
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      color: var(--ink-light-muted);
+      text-transform: uppercase;
+    }
+
+    .manager-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: clamp(7px, 1.1vh, 12px) 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      max-width: 82%;
+      cursor: pointer;
+    }
+
+    .manager-avatar {
+      width: clamp(32px, 2.5vw, 40px);
+      height: clamp(32px, 2.5vw, 40px);
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .manager-name {
+      font-size: clamp(12.5px, 0.96vw, 14.5px);
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .manager-role {
+      font-size: clamp(9.5px, 0.74vw, 11px);
+      color: var(--ink-light-muted);
+      margin-top: 1px;
+    }
+
+    .vault-stats {
+      padding: clamp(6px, 1vh, 12px) 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 1vh, 10px);
+      max-width: 80%;
+    }
+
+    .section-eyebrow {
+      font-size: clamp(9px, 0.72vw, 10.5px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.56);
+      text-transform: uppercase;
+    }
+
+    .vault-metric {
+      font-size: clamp(12px, 1.02vw, 15px);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.25;
+    }
+
+    .vault-metric.red   { color: #E84E5C; }
+    .vault-metric.amber { color: #E2A33E; }
+    .vault-metric.green { color: #54B96E; }
+
+    /* Global Vault Controls — guaranteed 100% inside dark sidebar at 1366x650 */
+    .command-bar {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(5px, 0.7vh, 7px);
+      padding-top: clamp(4px, 0.7vh, 8px);
+      max-width: 80%;
+    }
+
+    .cmd-btn {
+      width: 100%;
+      padding: clamp(5px, 0.72vh, 8px) 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.045);
+      color: #FFFFFF;
+      font-family: inherit;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+    }
+
+    .cmd-btn:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.30);
+      transform: translateX(2px);
+    }
+
+    .cmd-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .cmd-title {
+      font-size: clamp(10px, 0.78vw, 11.5px);
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+
+    .cmd-sub {
+      font-size: clamp(8.5px, 0.64vw, 9.5px);
+      color: rgba(255, 255, 255, 0.56);
+      margin-top: 1px;
+      line-height: 1.15;
+    }
+
+    /* ================= RIGHT WORKSPACE ================= */
+    .workspace {
+      position: relative;
+      z-index: 3;
+      height: 100%;
+      padding: clamp(12px, 1.8vh, 22px) clamp(24px, 3vw, 44px) clamp(14px, 2vh, 24px) clamp(26px, 2.8vw, 40px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .top-status-bar {
+      display: flex;
+      justify-content: flex-end;
+      font-size: clamp(11.5px, 0.96vw, 14.5px);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--ink-dark);
+      margin-bottom: 6px;
+    }
+
+    /* Consistent Folder-Cradle Top Nav Pill Bar (identical width & height across all manager pages) */
+    .top-nav-shell {
+      width: min(100%, clamp(680px, 60vw, 880px));
+      height: 48px;
+      margin-left: auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      padding: 0 6px;
+      position: relative;
+      overflow: visible;
+      flex-shrink: 0;
+    }
+
+    .nav-tab {
+      text-decoration: none;
+      text-align: center;
+      font-size: clamp(11.5px, 0.96vw, 14px);
+      font-weight: 500;
+      color: #2B2A27;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      transition: color 140ms ease, background 140ms ease;
+      position: relative;
+      z-index: 2;
+    }
+
+    .nav-tab:hover:not(.active) {
+      background: rgba(24, 24, 21, 0.05);
+    }
+
+    .nav-tab.active {
+      background: var(--accent-red);
+      color: #FFFFFF;
+      font-weight: 700;
+      height: 46px;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+      border-radius: 7px 7px 0 7px;
+      box-shadow: 0 6px 14px rgba(229, 53, 69, 0.28);
+    }
+
+    .page-header-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: clamp(10px, 1.5vh, 16px) 0 clamp(10px, 1.4vh, 16px);
+      flex-shrink: 0;
+    }
+
+    .page-heading {
+      font-size: clamp(17px, 1.45vw, 22px);
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      color: var(--ink-dark);
+      text-transform: uppercase;
+    }
+
+    .live-meta {
+      font-size: clamp(11px, 0.88vw, 13.5px);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--ink-dark);
+    }
+
+    .live-meta .locked { color: var(--accent-red); }
+    .live-meta .lowpar { color: var(--accent-amber); }
+
+    /* ================= 4 INVENTORY HORIZONTAL ROWS ================= */
+    .inv-list {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: repeat(4, 1fr);
+      gap: clamp(10px, 1.4vh, 16px);
+      padding-left: clamp(28px, 2.8vw, 42px);
+    }
+
+    .inv-row {
+      position: relative;
+      background: var(--bg-card);
+      border-radius: 13px;
+      padding: clamp(10px, 1.4vh, 16px) clamp(16px, 1.6vw, 24px) clamp(10px, 1.4vh, 16px) clamp(76px, 6.8vw, 98px);
+      box-shadow: 0 10px 26px rgba(24, 24, 21, 0.06), 0 2px 6px rgba(24, 24, 21, 0.04);
+      border: 1px solid rgba(220, 216, 208, 0.72);
+      display: grid;
+      grid-template-columns: minmax(210px, 1.35fr) auto auto auto;
+      align-items: center;
+      gap: clamp(10px, 1.3vw, 18px);
+      transition: background 180ms ease, color 180ms ease, transform 140ms ease, box-shadow 140ms ease;
+    }
+
+    .inv-row:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 32px rgba(24, 24, 21, 0.09);
+    }
+
+    .inv-row.locked-row {
+      background: var(--bg-card-locked);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      box-shadow: 0 12px 28px rgba(18, 18, 16, 0.24);
+    }
+
+    .inv-photo {
+      position: absolute;
+      left: clamp(-36px, -3vw, -24px);
+      top: 50%;
+      transform: translateY(-50%);
+      width: clamp(86px, 7.8vw, 114px);
+      height: clamp(68px, 6.2vw, 90px);
+      object-fit: contain;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.22));
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .inv-info {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(3px, 0.45vh, 6px);
+      min-width: 0;
+    }
+
+    .inv-name {
+      font-size: clamp(15px, 1.3vw, 19px);
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: var(--ink-dark);
+      line-height: 1.1;
+    }
+
+    .inv-row.locked-row .inv-name {
+      color: #FFFFFF;
+    }
+
+    .inv-sub {
+      font-size: clamp(10.5px, 0.84vw, 12.5px);
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .inv-row.locked-row .inv-sub {
+      color: rgba(255, 255, 255, 0.62);
+    }
+
+    .meter-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .meter-segs {
+      display: flex;
+      gap: 4px;
+    }
+
+    .seg {
+      width: clamp(18px, 1.65vw, 24px);
+      height: 8px;
+      border-radius: 2px;
+      background: #DEDBD4;
+    }
+
+    .seg.amber { background: #E4A23B; }
+    .seg.green { background: #46AA5E; }
+    .seg.locked-empty {
+      background: transparent;
+      border: 1.2px solid rgba(229, 78, 92, 0.65);
+    }
+
+    .meter-label {
+      font-size: clamp(10.5px, 0.84vw, 12.5px);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .meter-label.amber  { color: #C98A27; }
+    .meter-label.green  { color: #36924D; }
+    .meter-label.locked { color: #E55260; }
+
+    /* Stepper / 86'D Badge */
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      min-width: clamp(92px, 7.6vw, 114px);
+      height: clamp(34px, 4.4vh, 42px);
+      border: 1.5px solid #D3CEC5;
+      border-radius: 7px;
+      background: #FAF9F6;
+      padding: 0 4px;
+    }
+
+    .step-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      color: #45423E;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 5px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 120ms ease;
+    }
+
+    .step-btn:hover {
+      background: rgba(24, 24, 21, 0.08);
+    }
+
+    .qty-val {
+      font-size: clamp(14px, 1.18vw, 17px);
+      font-weight: 800;
+      color: var(--ink-dark);
+      min-width: 28px;
+      text-align: center;
+    }
+
+    .locked-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 14px;
+      border-radius: 6px;
+      background: var(--accent-red);
+      color: #FFFFFF;
+      font-size: clamp(10px, 0.8vw, 11.5px);
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .action-btn {
+      height: clamp(32px, 4.2vh, 38px);
+      padding: 0 clamp(12px, 1.15vw, 16px);
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: clamp(10px, 0.8vw, 11.5px);
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 120ms ease, filter 120ms ease, background 120ms ease;
+    }
+
+    .action-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+
+    .btn-dark {
+      background: #232321;
+      color: #FFFFFF;
+      border: 1px solid #232321;
+    }
+
+    .btn-red {
+      background: var(--accent-red);
+      color: #FFFFFF;
+      border: 1px solid var(--accent-red);
+      box-shadow: 0 6px 14px rgba(229, 53, 69, 0.30);
+    }
+
+    .btn-po {
+      background: #FFFFFF;
+      color: #2B2A27;
+      border: 1.5px solid #CCC7BE;
+    }
+
+    .inv-row.locked-row .btn-po {
+      background: rgba(255, 255, 255, 0.06);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.32);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Full-bleed Page 5 dark sidebar geometry with tech-notch & glowing red vertical status bar -->
+    <svg class="sidebar-svg" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <filter id="redBarGlow" x="-40%" y="-10%" width="180%" height="120%">
+          <feGaussianBlur stdDeviation="4" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <!-- Outer chamfered tech border -->
+      <path d="M 0,0 L 424,0 L 424,230 L 352,278 L 352,386 L 336,404 L 336,544 L 352,562 L 352,900 L 0,900 Z" fill="#1E1E1C" />
+      <!-- Subtle inner bevel stroke -->
+      <path d="M 412,0 L 412,222 L 340,270 L 340,382 L 324,400 L 324,548 L 340,566 L 340,900" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" />
+      <!-- Glowing red vertical indicator bar inside the notch (rect avoids 0-width objectBoundingBox filter clipping) -->
+      <rect x="328" y="414" width="6" height="120" rx="3" fill="#E53545" filter="url(#redBarGlow)" />
+    </svg>
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand-block">
+        <a href="order-menu.html" title="Customer Ordering Screen">
+          <img class="brand-logo" src="assets/logo-dark-bg.png" alt="RenFOODHaus" />
+        </a>
+        <div class="brand-sub">STOCK VAULT &bull; TERMINAL 04</div>
+      </div>
+
+      <div class="manager-row" id="manager-profile" title="Click to sign out / switch staff">
+        <img class="manager-avatar" src="assets/avatar-alex.png" alt="Alex M." />
+        <div>
+          <div class="manager-name">Alex M.</div>
+          <div class="manager-role">Shift Manager</div>
+        </div>
+      </div>
+
+      <div class="vault-stats">
+        <div class="section-eyebrow">VAULT HEALTH</div>
+        <div class="vault-metric red" id="stat-86">3 ITEMS 86'D</div>
+        <div class="vault-metric amber" id="stat-low">4 LOW PAR</div>
+        <div class="vault-metric green" id="stat-stocked">92% STOCKED</div>
+      </div>
+
+      <div class="command-bar">
+        <div class="section-eyebrow">GLOBAL VAULT CONTROLS</div>
+
+        <button type="button" class="cmd-btn" data-cmd="delivery">
+          <span class="cmd-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+          </span>
+          <span>
+            <div class="cmd-title">LOG DELIVERY</div>
+            <div class="cmd-sub">Receive crates &amp; update par</div>
+          </span>
+        </button>
+
+        <button type="button" class="cmd-btn" data-cmd="waste">
+          <span class="cmd-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+          </span>
+          <span>
+            <div class="cmd-title">LOG WASTE</div>
+            <div class="cmd-sub">Record spoilage or drops</div>
+          </span>
+        </button>
+
+        <button type="button" class="cmd-btn" data-cmd="restock">
+          <span class="cmd-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          </span>
+          <span>
+            <div class="cmd-title">SEND RESTOCK PO</div>
+            <div class="cmd-sub">Dispatch low-stock vendor order</div>
+          </span>
+        </button>
+
+        <button type="button" class="cmd-btn" data-cmd="sync">
+          <span class="cmd-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          </span>
+          <span>
+            <div class="cmd-title">SYNC ALL POS</div>
+            <div class="cmd-sub">Update all dining terminals</div>
+          </span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE -->
+    <main class="workspace">
+      <div class="top-status-bar" id="top-status-bar">11:42 AM &bull; 4 OVERDUE &bull; 10 PENDING</div>
+      <nav class="top-nav-shell" aria-label="Dashboard sections">
+        <a class="nav-tab" href="shift-overview.html">Shift Overview</a>
+        <a class="nav-tab" href="kitchen-queue.html">Kitchen Queue</a>
+        <a class="nav-tab" href="staff-floor.html">Staff Floor</a>
+        <a class="nav-tab active" href="inventory.html">Inventory &amp; 86</a>
+        <a class="nav-tab" href="live-orders.html">Live Orders</a>
+      </nav>
+
+      <div class="page-header-row">
+        <h1 class="page-heading">INVENTORY &amp; 86</h1>
+        <div class="live-meta">
+          11:42 AM &bull; <span class="locked" id="hdr-locked">3 LOCKED</span> &bull; <span class="lowpar" id="hdr-low">4 LOW PAR</span>
+        </div>
+      </div>
+
+      <section class="inv-list" id="inv-list"></section>
+    </main>
+  </div>
+
+  <script src="app-state.js"></script>
+  <script>
+    (function () {
+      const items = [
+        {
+          id: 'chashu',
+          name: 'Chashu Pork Belly',
+          category: 'Ramen Protein',
+          par: 40,
+          qty: 6,
+          lastQty: 6,
+          locked: false,
+          img: 'assets/dishes/inv-chashu.png'
+        },
+        {
+          id: 'noodles',
+          name: 'House-Made Noodles',
+          category: 'Dry & Fresh',
+          par: 60,
+          qty: 48,
+          lastQty: 48,
+          locked: false,
+          img: 'assets/dishes/inv-noodles.png'
+        },
+        {
+          id: 'eggs',
+          name: 'Ajitama Soft Eggs',
+          category: 'Toppings',
+          par: 30,
+          qty: 0,
+          lastQty: 12,
+          locked: true,
+          img: 'assets/dishes/inv-eggs.png'
+        },
+        {
+          id: 'mayu',
+          name: 'Black Garlic Mayu',
+          category: 'Sauces & Oils',
+          par: 25,
+          qty: 5,
+          lastQty: 5,
+          locked: false,
+          img: 'assets/dishes/inv-mayu.png'
+        }
+      ];
+
+      const listEl = document.getElementById('inv-list');
+
+      function updateCounters() {
+        const lockedVisible = items.filter((i) => i.locked || i.qty === 0).length;
+        const lowVisible = items.filter((i) => !i.locked && i.qty > 0 && i.qty / i.par <= 0.30).length;
+        // Offset by +2 background vault items so initial screen matches PDF (3 LOCKED / 4 LOW PAR) and stays live!
+        const totalLocked = lockedVisible + 2;
+        const totalLow = lowVisible + 2;
+        const stockedPct = Math.max(60, Math.min(100, Math.round(98 - totalLocked * 2)));
+
+        document.getElementById('stat-86').textContent = `${totalLocked} ITEMS 86'D`;
+        document.getElementById('stat-low').textContent = `${totalLow} LOW PAR`;
+        document.getElementById('stat-stocked').textContent = `${stockedPct}% STOCKED`;
+        document.getElementById('hdr-locked').textContent = `${totalLocked} LOCKED`;
+        document.getElementById('hdr-low').textContent = `${totalLow} LOW PAR`;
+      }
+
+      function renderRows() {
+        listEl.innerHTML = '';
+        items.forEach((item) => {
+          const isLocked = item.locked || item.qty <= 0;
+          const ratio = item.qty / item.par;
+          const isHealthy = !isLocked && ratio > 0.35;
+          const filledSegs = isLocked ? 0 : Math.max(1, Math.min(6, Math.round(ratio * 6)));
+          const segClass = isLocked ? 'locked-empty' : (isHealthy ? 'green' : 'amber');
+          const lblClass = isLocked ? 'locked' : (isHealthy ? 'green' : 'amber');
+
+          const segsHtml = Array.from({ length: 6 }, (_, idx) => {
+            if (isLocked) return `<span class="seg locked-empty"></span>`;
+            return `<span class="seg ${idx < filledSegs ? segClass : ''}"></span>`;
+          }).join('');
+
+          const row = document.createElement('article');
+          row.className = `inv-row ${isLocked ? 'locked-row' : ''}`;
+          row.innerHTML = `
+            <img class="inv-photo" src="${item.img}" alt="${item.name}" />
+            <div class="inv-info">
+              <div class="inv-name">${item.name}</div>
+              <div class="inv-sub">${item.category} &bull; ${isLocked ? 'Out of Stock' : `Par ${item.par}`}</div>
+              <div class="meter-row">
+                <div class="meter-segs">${segsHtml}</div>
+                <span class="meter-label ${lblClass}">${item.qty} left</span>
+              </div>
+            </div>
+
+            ${isLocked
+              ? `<span class="locked-pill">86'D &bull; LOCKED</span>`
+              : `<div class="qty-stepper" aria-label="${item.name} quantity">
+                  <button type="button" class="step-btn" data-act="dec" data-id="${item.id}" aria-label="Decrease">&minus;</button>
+                  <span class="qty-val">${item.qty}</span>
+                  <button type="button" class="step-btn" data-act="inc" data-id="${item.id}" aria-label="Increase">+</button>
+                </div>`
+            }
+
+            <button type="button" class="action-btn ${isLocked ? 'btn-red' : 'btn-dark'}" data-act="toggle86" data-id="${item.id}">
+              ${isLocked ? 'RESTORE' : '86 ITEM'}
+            </button>
+            <button type="button" class="action-btn btn-po" data-act="po" data-id="${item.id}">+ PO</button>
+          `;
+          listEl.appendChild(row);
+        });
+        updateCounters();
+      }
+
+      listEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        const item = items.find((x) => x.id === btn.dataset.id);
+        if (!item) return;
+        const act = btn.dataset.act;
+
+        if (act === 'inc') {
+          item.qty = Math.min(item.par * 2, item.qty + 1);
+          item.lastQty = item.qty;
+          item.locked = false;
+        } else if (act === 'dec') {
+          item.qty = Math.max(0, item.qty - 1);
+          if (item.qty === 0) {
+            item.locked = true;
+            RenFoodState.toast(`${item.name} hit 0 — auto-86'd across all POS terminals`, 'red');
+          } else {
+            item.lastQty = item.qty;
+          }
+        } else if (act === 'toggle86') {
+          if (item.locked || item.qty === 0) {
+            item.locked = false;
+            item.qty = Math.max(item.lastQty || 10, 10);
+            RenFoodState.toast(`${item.name} restored to live menu (${item.qty} portions)`, 'green');
+          } else {
+            item.lastQty = item.qty;
+            item.qty = 0;
+            item.locked = true;
+            RenFoodState.toast(`${item.name} 86'd & locked across all terminals`, 'red');
+          }
+        } else if (act === 'po') {
+          RenFoodState.toast(`Purchase Order queued for ${item.name} (Par ${item.par})`, 'dark');
+          return;
+        }
+        renderRows();
+      });
+
+      document.querySelectorAll('.cmd-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cmd = btn.dataset.cmd;
+          if (cmd === 'delivery') {
+            items.forEach((i) => {
+              if (!i.locked && i.qty < i.par) i.qty = Math.min(i.par, i.qty + 10);
+            });
+            renderRows();
+            RenFoodState.toast('Delivery crate logged — stock levels replenished (+10)', 'green');
+          } else if (cmd === 'waste') {
+            RenFoodState.toast('Waste & spoilage log opened for Terminal 04', 'dark');
+          } else if (cmd === 'restock') {
+            RenFoodState.toast('Vendor Restock PO dispatched for all low-par items', 'red');
+          } else if (cmd === 'sync') {
+            RenFoodState.toast('All dining & kiosk POS terminals synced with Stock Vault', 'green');
+          }
+        });
+      });
+
+      document.getElementById('manager-profile').addEventListener('click', () => {
+        window.location.href = 'order-menu.html#login-video-section';
+      });
+
+      renderRows();
+      RenFoodState.initFolderNav();
+      RenFoodState.initGlobalStatus();
+    })();
+  </script>
+</body>
+</html>
