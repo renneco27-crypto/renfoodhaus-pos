@@ -882,8 +882,8 @@
 
         newVid.play().catch(() => {});
 
-        const WIPE_MS = 1650; // Silky upward sweep matching slow rising smoke
-        const FEATHER = 18;   // Soft 18% feather around the horizontal line so there's zero hard edge
+        const WIPE_MS = 2100; // Long, continuous upward sweep while BOTH old & new smoke videos keep running!
+        const FEATHER = 22;   // Soft 22% feather around the moving horizontal line
         const startTime = performance.now();
 
         function step(now) {
@@ -917,23 +917,33 @@
         wipeRaf = requestAnimationFrame(step);
       }
 
-      // When intro finishes at 7.0s, hand off seamlessly to smokeA (starts at 7.0s = 0.0s of smoke loop!)
-      vidIntro.addEventListener('ended', () => {
+      // Begin handoff from intro -> smokeA while intro is STILL running (at 6.4s, before 7.05s end!)
+      function handoffFromIntro() {
+        if (introDone) return;
         introDone = true;
         smokeA.currentTime = 0;
         smokeA.style.opacity = '1';
         smokeA.style.zIndex = '2';
         clearMask(smokeA);
         if (isVideoVisible) smokeA.play().catch(() => {});
+        vidIntro.style.transition = 'opacity 550ms ease';
         vidIntro.style.opacity = '0';
-        vidIntro.style.zIndex = '0';
-      });
+        setTimeout(() => {
+          vidIntro.pause();
+          vidIntro.style.zIndex = '0';
+        }, 580);
+      }
 
-      // Trigger upward horizontal line wipe ~1.7s before the 4.0s slowed smoke clip ends (around t = 2.25s)
+      vidIntro.addEventListener('timeupdate', () => {
+        if (!introDone && vidIntro.currentTime >= 6.4) handoffFromIntro();
+      });
+      vidIntro.addEventListener('ended', handoffFromIntro);
+
+      // Start upward horizontal wipe at t = 1.5s while the 4.0s clip STILL has 2.5s left to run!
       function checkSmokeWipe(vid, other, nextName) {
         if (!introDone || !isVideoVisible || isWiping) return;
         if ((activeSmoke === 'A' && vid !== smokeA) || (activeSmoke === 'B' && vid !== smokeB)) return;
-        if (vid.currentTime >= 2.25) {
+        if (vid.currentTime >= 1.5) {
           startUpwardLineWipe(vid, other, nextName);
         }
       }
@@ -1156,7 +1166,7 @@
         }
 
         void main() {
-          float r = length(vPos) / 0.80;
+          float r = length(vPos) / 0.84;
           if (r > 1.0) discard;
 
           // Pure smooth circular wave from center (0) -> bowl rim (1), zero star distortion!
@@ -1183,14 +1193,15 @@
           float transCrest = exp(-pow((r - (waveFront - 0.11)) * 8.5, 2.0)) * sin(uWaveProgress * 3.14159);
           float ring = pow(0.5 + 0.5 * sin(d * 22.0 - uTime * 7.5), 5.0) * exp(-d * 2.0);
           col += vec3(0.28, 0.23, 0.14) * (ring * clamp(uEnergy, 0.0, 1.0) + transCrest * 0.85);
-          col *= mix(1.0, 0.62, smoothstep(0.74, 1.0, r));
+          col *= mix(1.0, 0.68, smoothstep(0.78, 1.0, r));
 
           gl_FragColor = vec4(col, waveMask);
         }
       `
     });
-    const brothSurfaceMesh = new THREE.Mesh(new THREE.CircleGeometry(0.80, 64), brothSurfaceMat);
-    brothSurfaceMesh.position.set(0, 0, -0.032);
+    // Radius 0.84 tucks cleanly under the black ceramic rim (zero dark top-left gap!) and z=-0.068 sits UNDER all toppings!
+    const brothSurfaceMesh = new THREE.Mesh(new THREE.CircleGeometry(0.84, 64), brothSurfaceMat);
+    brothSurfaceMesh.position.set(0, 0, -0.068);
     explodedGroup.add(brothSurfaceMesh);
 
     const intactMats = [];
@@ -1254,7 +1265,7 @@
           e1.subVectors(vB, vA);
           e2.subVectors(vC, vA);
           nrm.crossVectors(e1, e2).normalize();
-          const drop = (zMean < -0.028) || (Math.abs(nrm.z) > 0.95 && zMean < -0.015);
+          const drop = (zMean < -0.044) || (Math.abs(nrm.z) > 0.96 && zMean < -0.030);
           if (!drop) {
             newIdx.push(i0, i1, i2);
           }
@@ -1303,7 +1314,7 @@
           offX: 0, offY: 0, offZ: 0,
           velX: 0, velY: 0, velZ: 0,
           rotZ: 0, rotVelZ: 0,
-          explodeZ: isNori ? 0.015 : (0.025 + idx * 0.012),
+          explodeZ: isNori ? 0.02 : (0.045 + idx * 0.012),
           weight,
           maxTravel,
           phase: idx * 1.35
