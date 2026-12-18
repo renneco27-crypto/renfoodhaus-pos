@@ -250,6 +250,16 @@
       flex-direction: column;
     }
 
+    .top-status-bar {
+      display: flex;
+      justify-content: flex-end;
+      font-size: clamp(11.5px, 0.96vw, 14.5px);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--ink-dark);
+      margin-bottom: 6px;
+    }
+
     /* Consistent Folder-Cradle Top Nav Pill Bar (identical width & height across all manager pages) */
     .top-nav-shell {
       width: min(100%, clamp(680px, 60vw, 880px));
@@ -568,6 +578,7 @@
 
     <!-- RIGHT WORKSPACE -->
     <main class="workspace">
+      <div class="top-status-bar" id="top-status-bar">11:42 AM &bull; 4 OVERDUE &bull; 10 PENDING</div>
       <nav class="top-nav-shell" aria-label="Dashboard sections">
         <a class="nav-tab" href="shift-overview.html">Shift Overview</a>
         <a class="nav-tab" href="kitchen-queue.html">Kitchen Queue</a>
@@ -747,6 +758,7 @@
       renderStaff();
       updateHeaderStats();
       RenFoodState.initFolderNav();
+      RenFoodState.initGlobalStatus();
     })();
   </script>
 </body>

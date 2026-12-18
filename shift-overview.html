@@ -322,6 +322,16 @@
       justify-content: space-between;
     }
 
+    .top-status-bar {
+      display: flex;
+      justify-content: flex-end;
+      font-size: clamp(11.5px, 0.96vw, 14.5px);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--ink-dark);
+      margin-bottom: 6px;
+    }
+
     /* Consistent Folder-Cradle Top Nav Pill Bar (identical width & height across all manager pages) */
     .top-nav-shell {
       position: relative;
@@ -877,6 +887,7 @@
 
     <!-- RIGHT WORKSPACE -->
     <main class="workspace">
+      <div class="top-status-bar" id="top-status-bar">11:42 AM &bull; 4 OVERDUE &bull; 10 PENDING</div>
       <!-- Top Navigation Tab Bar -->
       <header class="top-nav-shell">
         <nav class="top-nav" aria-label="Dashboard sections">
@@ -1145,6 +1156,7 @@
         window.location.href = 'order-menu.html#login-video-section';
       });
       RenFoodState.initFolderNav();
+      RenFoodState.initGlobalStatus(state);
     })();
   </script>
 </body>

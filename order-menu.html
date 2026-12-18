@@ -92,7 +92,7 @@
     }
 
     .brand-logo {
-      width: clamp(235px, 21vw, 315px);
+      width: clamp(165px, 14vw, 210px);
       height: auto;
       display: block;
       filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45));
@@ -169,6 +169,16 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+    }
+
+    .top-status-bar {
+      display: flex;
+      justify-content: flex-end;
+      font-size: clamp(11px, 0.9vw, 13.5px);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--ink-dark);
+      margin-bottom: 8px;
     }
 
     .cat-bar {
@@ -613,14 +623,17 @@
 
     <!-- Right Menu & Floating Cart -->
     <div class="hero-right">
-      <header class="cat-bar">
-        <button type="button" class="cat-btn active" data-cat="Ramen">Ramen</button>
-        <button type="button" class="cat-btn" data-cat="Sushi">Sushi</button>
-        <button type="button" class="cat-btn" data-cat="Sides">Sides</button>
-        <button type="button" class="cat-btn" data-cat="Drinks">Drinks</button>
-        <span class="cat-divider" aria-hidden="true"></span>
-        <a class="table-link" id="table-badge" href="shift-overview.html" title="Back to Shift Overview">Table 04</a>
-      </header>
+      <div>
+        <div class="top-status-bar" id="top-status-bar">11:42 AM &bull; 4 OVERDUE &bull; 10 PENDING</div>
+        <header class="cat-bar">
+          <button type="button" class="cat-btn active" data-cat="Ramen">Ramen</button>
+          <button type="button" class="cat-btn" data-cat="Sushi">Sushi</button>
+          <button type="button" class="cat-btn" data-cat="Sides">Sides</button>
+          <button type="button" class="cat-btn" data-cat="Drinks">Drinks</button>
+          <span class="cat-divider" aria-hidden="true"></span>
+          <a class="table-link" id="table-badge" href="shift-overview.html" title="Back to Shift Overview">Table 04</a>
+        </header>
+      </div>
 
       <div class="menu-list" id="menu-list"></div>
 
@@ -724,6 +737,7 @@
   <script>
     (function () {
       const state = RenFoodState.load();
+      RenFoodState.initGlobalStatus(state);
       const params = new URLSearchParams(window.location.search);
       const tableName = params.get('table') || 'Table 04';
       document.getElementById('table-badge').textContent = tableName;
@@ -1050,6 +1064,7 @@
     // ONE unified light miso brown liquid broth surface tucked cleanly inside the black ceramic bowl rim
     const brothSurfaceMat = new THREE.ShaderMaterial({
       transparent: true,
+      depthTest: false,
       depthWrite: true,
       uniforms: {
         uTime:         fluidUniforms.uTime,
@@ -1103,13 +1118,14 @@
         }
 
         void main() {
-          float r = length(vPos) / 0.85;
+          float r = length(vPos) / 0.815;
           if (r > 1.0) discard;
 
-          // Pure smooth circular wave from center (0) -> bowl rim (1)
+          // Pure smooth circular wave from center (0) -> bowl rim (1) with silky anti-aliased circular edge
           float waveFront = uWaveProgress * 1.24;
           float waveMask = smoothstep(waveFront, waveFront - 0.22, r);
-          if (waveMask < 0.01) discard;
+          float circleEdge = smoothstep(1.0, 0.96, r);
+          if (waveMask * circleEdge < 0.01) discard;
 
           vec2 uv = vPos * 2.8;
           float d = length(vPos - uStirPos);
@@ -1134,13 +1150,13 @@
           col += vec3(0.36, 0.30, 0.19) * (stirRing * clamp(uEnergy, 0.0, 1.0) + transRings * activeRipple * 1.15);
           col *= mix(1.0, 0.68, smoothstep(0.78, 1.0, r));
 
-          gl_FragColor = vec4(col, waveMask);
+          gl_FragColor = vec4(col, waveMask * circleEdge);
         }
       `
     });
-    // Render exploded broth cleanly beneath ALL floating toppings (including bamboo shoots & all chashu slices!)
-    const brothSurfaceMesh = new THREE.Mesh(new THREE.CircleGeometry(0.85, 64), brothSurfaceMat);
-    brothSurfaceMesh.position.set(0, 0, -0.062);
+    // High-resolution 128-segment smooth circular broth disc (depthTest: false eliminates bumpy inner bowl jaggies!)
+    const brothSurfaceMesh = new THREE.Mesh(new THREE.CircleGeometry(0.815, 128), brothSurfaceMat);
+    brothSurfaceMesh.position.set(0, 0, -0.018);
     brothSurfaceMesh.renderOrder = 2;
     explodedGroup.add(brothSurfaceMesh);
 
@@ -1224,63 +1240,6 @@
         }
       }
 
-      // Split chashu mesh (model_part5) into 3 independent floating slice meshes so they drift separately!
-      function splitChashuSlices(mesh, parentNode, matList) {
-        const geom = mesh.geometry;
-        if (!geom || !geom.index) return null;
-        const pos = geom.attributes.position;
-        const idx = geom.index;
-        const matW = mesh.matrixWorld;
-        const buckets = [[], [], []]; // bottom slice, middle slice, top slice
-        const triCount = idx.count / 3;
-        for (let t = 0; t < triCount; t++) {
-          const i0 = idx.getX(t * 3), i1 = idx.getX(t * 3 + 1), i2 = idx.getX(t * 3 + 2);
-          vA.fromBufferAttribute(pos, i0).applyMatrix4(matW);
-          vB.fromBufferAttribute(pos, i1).applyMatrix4(matW);
-          vC.fromBufferAttribute(pos, i2).applyMatrix4(matW);
-          const yMean = (vA.y + vB.y + vC.y) / 3.0;
-          const bIdx = yMean < -0.14 ? 0 : (yMean < 0.16 ? 1 : 2);
-          buckets[bIdx].push(i0, i1, i2);
-        }
-        mesh.visible = false;
-        const sliceCenters = [
-          new THREE.Vector2(-0.32, -0.32),
-          new THREE.Vector2(-0.34, -0.02),
-          new THREE.Vector2(-0.14,  0.28)
-        ];
-        const created = [];
-        buckets.forEach((bIdxList, sIdx) => {
-          if (bIdxList.length < 30) return;
-          const subGeom = geom.clone();
-          subGeom.setIndex(bIdxList);
-          const subMat = Array.isArray(mesh.material)
-            ? mesh.material.map((m) => prepWaveMaterial(m, matList, 'exploded-part', false))
-            : prepWaveMaterial(mesh.material, matList, 'exploded-part', false);
-          const subMesh = new THREE.Mesh(subGeom, subMat);
-          subMesh.position.copy(mesh.position);
-          subMesh.rotation.copy(mesh.rotation);
-          subMesh.scale.copy(mesh.scale);
-          parentNode.add(subMesh);
-          created.push({
-            node: subMesh,
-            restPos: subMesh.position.clone(),
-            restRot: subMesh.rotation.clone(),
-            centerXY: sliceCenters[sIdx],
-            offX: 0, offY: 0, offZ: 0,
-            velX: 0, velY: 0, velZ: 0,
-            rotZ: 0, rotVelZ: 0,
-            // Slightly staggered heights & separation so the chashu slices visibly separate & float independently!
-            explodeZ: 0.088 + sIdx * 0.016,
-            spreadX: (sIdx - 1) * 0.028,
-            spreadY: (sIdx - 1) * 0.036,
-            weight: 0.75 + sIdx * 0.15,
-            maxTravel: 0.12,
-            phase: 2.1 + sIdx * 1.9
-          });
-        });
-        return created;
-      }
-
       const partNodes = [];
       root.traverse((obj) => {
         if (obj.name && obj.name.startsWith('model_part')) partNodes.push(obj);
@@ -1297,7 +1256,6 @@
         // Hide the 4 flat rim broth-spot remnant meshes (model_part0..3) so the miso broth is 100% pure & spotless!
         const isFlatRimRemnant = ['model_part0', 'model_part1', 'model_part2', 'model_part3'].includes(node.name);
 
-        let splitSlices = null;
         node.traverse((child) => {
           if (child.isMesh && child.material) {
             if (isBowlBase || isFlatRimRemnant) {
@@ -1305,10 +1263,7 @@
               return;
             }
             stripFlatBaseTriangles(child, isNori, isChashu);
-            if (isChashu) {
-              splitSlices = splitChashuSlices(child, node, matList);
-              return;
-            }
+            child.renderOrder = isNori ? 4 : 3;
             child.material = Array.isArray(child.material)
               ? child.material.map((m) => prepWaveMaterial(m, matList, 'exploded-part', isNori))
               : prepWaveMaterial(child.material, matList, 'exploded-part', isNori);
@@ -1316,10 +1271,6 @@
         });
 
         if (isBowlBase || isFlatRimRemnant) return;
-        if (splitSlices && splitSlices.length) {
-          splitSlices.forEach((s) => ingredientParts.push(s));
-          return;
-        }
 
         const weight = isNori ? 0.22 : (footprint > 1.0 ? 0.65 : 1.0);
         const maxTravel = isNori ? 0.04 : 0.11;

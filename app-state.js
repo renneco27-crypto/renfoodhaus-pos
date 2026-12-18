@@ -316,11 +316,29 @@
     }
   }
 
+  function getGlobalStatusText(state) {
+    const s = state || loadState();
+    const orders = Array.isArray(s.kitchenOrders) ? s.kitchenOrders : [];
+    const doneCount = orders.filter((o) => o.done).length;
+    const overdue = Math.max(0, 4 - (orders[0] && orders[0].done ? 1 : 0));
+    const pending = Math.max(0, 10 - doneCount);
+    return `11:42 AM • ${overdue} OVERDUE • ${pending} PENDING`;
+  }
+
+  function initGlobalStatus(state) {
+    const txt = getGlobalStatusText(state);
+    document.querySelectorAll('.top-status-bar, #top-status-bar').forEach((el) => {
+      el.textContent = txt;
+    });
+  }
+
   global.RenFoodState = {
     load: loadState,
     save: saveState,
     reset: resetState,
     toast: showToast,
-    initFolderNav: initFolderNav
+    initFolderNav: initFolderNav,
+    getGlobalStatusText: getGlobalStatusText,
+    initGlobalStatus: initGlobalStatus
   };
 })(window);
