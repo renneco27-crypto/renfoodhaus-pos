@@ -246,7 +246,7 @@
       position: relative;
       z-index: 3;
       height: 100%;
-      padding: clamp(20px, 3vh, 34px) clamp(24px, 3.2vw, 46px) clamp(20px, 2.8vh, 34px) clamp(18px, 2.4vw, 34px);
+      padding: clamp(12px, 1.8vh, 22px) clamp(24px, 3vw, 44px) clamp(14px, 2vh, 24px) clamp(18px, 2.4vw, 34px);
       display: flex;
       flex-direction: column;
     }
@@ -261,45 +261,49 @@
       margin-bottom: 6px;
     }
 
-    /* Consistent Folder-Cradle Top Nav Pill Bar (identical width & height across all manager pages) */
+    /* Consistent Folder-Cradle Top Nav Pill Bar (identical width, height & vertical position across all 5 manager pages) */
     .top-nav-shell {
       width: min(100%, clamp(680px, 60vw, 880px));
       height: 48px;
       margin-left: auto;
-      padding: 0 8px;
+      padding: 0 6px;
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       align-items: center;
-      gap: 6px;
-      margin-top: 4px;
+      position: relative;
+      overflow: visible;
+      flex-shrink: 0;
     }
 
     .nav-tab {
-      height: 100%;
-      display: inline-flex;
+      text-decoration: none;
+      text-align: center;
+      font-size: clamp(11.5px, 0.96vw, 14px);
+      font-weight: 500;
+      color: #2B2A27;
+      height: 40px;
+      display: flex;
       align-items: center;
       justify-content: center;
-      text-decoration: none;
-      font-size: clamp(12px, 1vw, 15px);
-      font-weight: 500;
-      color: #3E3B37;
-      border-radius: 7px;
-      transition: background 140ms ease, color 140ms ease;
+      border-radius: 6px;
+      transition: color 140ms ease, background 140ms ease;
       white-space: nowrap;
+      position: relative;
+      z-index: 2;
     }
 
     .nav-tab:hover:not(.active) {
-      background: rgba(30, 30, 29, 0.06);
-      color: #161513;
+      background: rgba(24, 24, 21, 0.05);
     }
 
     .nav-tab.active {
-      height: calc(100% + 6px);
-      background: linear-gradient(180deg, #EB4250 0%, #DA3442 100%);
+      background: var(--accent-red);
       color: #FFFFFF;
-      font-weight: 600;
-      clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
-      box-shadow: 0 6px 14px rgba(227, 58, 72, 0.28);
+      font-weight: 700;
+      height: 46px;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+      border-radius: 7px 7px 0 7px;
+      box-shadow: 0 6px 14px rgba(229, 53, 69, 0.28);
     }
 
     /* Header Status Bar */
