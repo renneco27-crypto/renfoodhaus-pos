@@ -68,14 +68,14 @@
     }
 
     .brand-block {
-      padding-bottom: clamp(14px, 2vh, 22px);
+      padding-bottom: clamp(10px, 1.4vh, 16px);
     }
 
     .brand-logo {
-      width: clamp(175px, 18.2vw, 245px);
+      width: clamp(190px, 19vw, 255px);
       height: auto;
       display: block;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
       transform: scaleY(1.07);
       transform-origin: left center;
     }
@@ -449,11 +449,11 @@
 </head>
 <body>
   <div class="screen">
-    <!-- Iconic Fiery Glowing Red Flame / Wave Sidebar Divider matching Page 3 -->
+    <!-- Exact Page 3 Fiery Glowing Red Flame / Wave Sidebar Divider (coordinates from page_03.png) -->
     <svg class="flame-bg" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
       <defs>
-        <filter id="redGlow" x="-30%" y="-10%" width="160%" height="120%">
-          <feGaussianBlur stdDeviation="5.5" result="blur" />
+        <filter id="redGlow" x="-30%" y="-15%" width="160%" height="130%">
+          <feGaussianBlur stdDeviation="5" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
@@ -461,41 +461,46 @@
         </filter>
       </defs>
 
-      <!-- Dark sidebar silhouette with flame/wave crest -->
+      <!-- Dark sidebar body matching exact page_03 outer curve: (508,0) -> (424,150) -> flame crest -> (364,255) -> (364,900) -->
       <path
-        d="M 0,0 L 478,0
-           C 464,74 430,118 394,148
-           C 406,178 398,218 372,248
-           C 380,210 364,195 352,226
-           C 340,256 348,292 344,335
-           L 344,900 L 0,900 Z"
+        d="M 0,0 L 508,0
+           C 496,68 468,112 428,142
+           C 436,162 432,188 412,208
+           C 418,184 406,174 394,196
+           C 380,220 374,246 364,274
+           L 364,900 L 0,900 Z"
         fill="#1E1E1D"
       />
 
-      <!-- Fiery glowing crimson contour line (horizontal -> flame -> vertical rail) -->
+      <!-- Fiery glowing crimson contour line: horizontal bar at y=145 -> 3 stylized flame licks -> straight glowing vertical rail at x=352 -->
       <path
-        d="M 0,180 L 218,180
-           C 246,180 256,204 248,226
-           C 262,212 278,184 292,196
-           C 304,208 282,250 296,264
-           C 312,276 328,226 340,238
-           C 348,248 332,302 344,342
-           L 344,900"
+        d="M 0,145 L 242,145
+           C 268,145 276,164 268,184
+           C 282,172 292,150 302,158
+           C 312,168 292,212 310,224
+           C 324,234 334,186 346,196
+           C 354,204 342,248 352,282
+           L 352,900"
         fill="none"
-        stroke="#FF4250"
+        stroke="#FF4452"
         stroke-width="3.2"
         stroke-linecap="round"
         stroke-linejoin="round"
         filter="url(#redGlow)"
       />
 
-      <!-- Upper glowing red rim curving down from top-right of logo -->
+      <!-- Upper glowing red rim curving down from (506,0) into the outer flame tip -->
       <path
-        d="M 476,0 C 462,74 428,118 392,148 C 406,178 398,218 370,250"
+        d="M 506,0
+           C 494,68 466,112 426,142
+           C 436,164 432,190 410,210
+           C 418,184 404,174 392,198
+           C 378,224 366,256 352,282"
         fill="none"
-        stroke="#FF4250"
+        stroke="#FF4452"
         stroke-width="3.2"
         stroke-linecap="round"
+        stroke-linejoin="round"
         filter="url(#redGlow)"
       />
     </svg>
@@ -641,7 +646,7 @@
           rushLabel: 'RUSH',
           rush: false,
           done: false,
-          img: 'assets/dishes/p6-spicy-miso.png'
+          img: 'assets/dishes/kq-112-spicy-miso.png'
         },
         {
           id: 118,
@@ -667,7 +672,7 @@
           rushLabel: 'RUSH',
           rush: false,
           done: false,
-          img: 'assets/dishes/kq-104-tonkotsu.png'
+          img: 'assets/dishes/kq-121-black-garlic.png'
         }
       ];
 
