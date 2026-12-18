@@ -876,36 +876,42 @@
         // Start next upward horizontal wipe every 2.0s while the 4.0s clip is still actively running!
         cycleTimer = setTimeout(() => {
           if (!isVideoVisible || !introDone) return;
-          if (activeSmoke === 'A') startUpwardLineWipe(smokeA, smokeB, 'B');
-          else startUpwardLineWipe(smokeB, smokeA, 'A');
+          if (activeSmoke === 'A') startInvisibleLineWipe(smokeA, smokeB, 'B');
+          else startInvisibleLineWipe(smokeB, smokeA, 'A');
         }, 1900);
       }
 
-      function startUpwardLineWipe(oldVid, newVid, nextName) {
+      function startInvisibleLineWipe(oldVid, newVid, nextName) {
         if (!isVideoVisible) return;
         if (wipeRaf) cancelAnimationFrame(wipeRaf);
 
+        // Apply 100%-hidden initial mask BEFORE showing newVid so there is ZERO 1-frame flash!
+        const FEATHER = 30;
+        const initGrad = `linear-gradient(to bottom, rgba(0,0,0,1) -60%, rgba(0,0,0,0) -30%)`;
+        newVid.style.webkitMaskImage = initGrad;
+        newVid.style.maskImage = initGrad;
+
         try { newVid.currentTime = 0; } catch {}
         newVid.style.zIndex = '3';
-        newVid.style.opacity = '1';
         oldVid.style.zIndex = '1';
         oldVid.style.opacity = '1';
         clearMask(oldVid);
 
-        // Keep BOTH old and new smoke videos actively playing during the upward wipe!
+        // Keep BOTH old and new smoke videos actively running simultaneously during the invisible sweep!
         if (oldVid.paused) oldVid.play().catch(() => {});
         newVid.play().catch(() => {});
+        newVid.style.opacity = '1';
 
-        const WIPE_MS = 1850;
-        const FEATHER = 22;
+        const WIPE_MS = 2000;
         const startTime = performance.now();
 
         function step(now) {
           if (!isVideoVisible) return;
           const t = Math.min(1, (now - startTime) / WIPE_MS);
-          // Line sweeps UPWARD from bowl rim (y=78%) -> above top (y=-20%)
-          const lineY = 78 - t * 98;
-          const grad = `linear-gradient(to bottom, rgba(0,0,0,0) ${lineY - FEATHER}%, rgba(0,0,0,1) ${lineY + FEATHER}%)`;
+          // Invisible horizontal line sweeps smoothly TOP (-30%) -> BOTTOM (130%)
+          // Above line = new smoke video; Below line = old smoke video kept!
+          const lineY = -30 + t * 160;
+          const grad = `linear-gradient(to bottom, rgba(0,0,0,1) ${lineY - FEATHER}%, rgba(0,0,0,0) ${lineY + FEATHER}%)`;
           newVid.style.webkitMaskImage = grad;
           newVid.style.maskImage = grad;
 
