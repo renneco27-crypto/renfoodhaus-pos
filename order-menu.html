@@ -1136,6 +1136,22 @@
             if (gl_FragColor.a < 0.01) discard;
           `;
 
+        if (mode === 'exploded-part' && !isNori) {
+          // Strip ONLY Meshy's dark green & black background blobs (~90% gradient match) at texel precision
+          // Evaluated on raw unlit diffuseColor.rgb right after <map_fragment> so 3D shadows never affect food!
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <map_fragment>',
+            `
+            #include <map_fragment>
+            vec3 sTex = pow(max(diffuseColor.rgb, 0.0), vec3(1.0 / 2.2));
+            float dBlobBlack = length(sTex - vec3(0.063, 0.059, 0.043));
+            float dBlobGreen = length(sTex - vec3(0.082, 0.129, 0.035));
+            bool isDarkBlob = (dBlobBlack < 0.195) || (dBlobGreen < 0.205) || (max(sTex.r, max(sTex.g, sTex.b)) < 0.215 && sTex.g >= sTex.b * 0.88);
+            if (isDarkBlob) discard;
+            `
+          );
+        }
+
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <dithering_fragment>',
           `
@@ -1269,11 +1285,16 @@
 
     function normalizeAndAttach(gltf, targetGroup, matList, isExploded) {
       const root = gltf.scene;
+      if (isExploded) {
+        // Meshy (4).glb is Y-up on the XZ plane -> rotate +90° around X to face the camera flat
+        root.rotation.x = Math.PI / 2;
+        root.updateMatrixWorld(true);
+      }
       const box = new THREE.Box3().setFromObject(root);
       const center = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
       const maxDim = Math.max(size.x, size.y, size.z);
-      const scale = 2.02 / maxDim;
+      const scale = (isExploded ? 1.52 : 2.02) / maxDim;
 
       root.scale.setScalar(scale);
       root.position.sub(center.multiplyScalar(scale));
@@ -1290,47 +1311,7 @@
         return;
       }
 
-      // Strip flat cardboard broth-base triangles directly in Three.js (preserves 100% original PBR WebP textures!)
       root.updateMatrixWorld(true);
-      const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
-      const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nrm = new THREE.Vector3();
-
-      function stripFlatBaseTriangles(mesh, isNori, isChashu) {
-        const geom = mesh.geometry;
-        if (!geom || !geom.attributes.position) return;
-        const pos = geom.attributes.position;
-        const idx = geom.index;
-        const matW = mesh.matrixWorld;
-        const newIdx = [];
-        const triCount = idx ? idx.count / 3 : pos.count / 3;
-        for (let t = 0; t < triCount; t++) {
-          const i0 = idx ? idx.getX(t * 3)     : t * 3;
-          const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
-          const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
-          vA.fromBufferAttribute(pos, i0).applyMatrix4(matW);
-          vB.fromBufferAttribute(pos, i1).applyMatrix4(matW);
-          vC.fromBufferAttribute(pos, i2).applyMatrix4(matW);
-          const xMean = (vA.x + vB.x + vC.x) / 3.0;
-          const yMean = (vA.y + vB.y + vC.y) / 3.0;
-          const zMean = (vA.z + vB.z + vC.z) / 3.0;
-          e1.subVectors(vB, vA);
-          e2.subVectors(vC, vA);
-          nrm.crossVectors(e1, e2).normalize();
-          const flatZ = Math.abs(nrm.z) > 0.92;
-          // Delete ALL flat 2D broth puddles (including the pale flat slab above the chashu!)
-          const drop = isNori
-            ? (zMean < -0.005)
-            : isChashu
-              ? ((zMean < -0.048) || (flatZ && zMean < -0.020) || (yMean > 0.16 && xMean < -0.14 && zMean < -0.008))
-              : ((zMean < -0.044) || (flatZ && zMean < -0.022));
-          if (!drop) {
-            newIdx.push(i0, i1, i2);
-          }
-        }
-        if (newIdx.length > 40) {
-          geom.setIndex(newIdx);
-        }
-      }
 
       const partNodes = [];
       root.traverse((obj) => {
@@ -1342,19 +1323,11 @@
         const partSize = partBox.getSize(new THREE.Vector3());
         const partCenter = partBox.getCenter(new THREE.Vector3());
         const footprint = partSize.x * partSize.y;
-        const isBowlBase = (node.name === 'model_part7' || footprint > 2.6);
-        const isNori = (node.name === 'model_part4');
-        const isChashu = (node.name === 'model_part5');
-        // Hide the 4 flat rim broth-spot remnant meshes (model_part0..3) so the miso broth is 100% pure & spotless!
-        const isFlatRimRemnant = ['model_part0', 'model_part1', 'model_part2', 'model_part3'].includes(node.name);
+        // Seaweed parts in Meshy (4).glb are protected from the green/black blob removal
+        const isNori = (node.name === 'model_part1' || node.name === 'model_part3');
 
         node.traverse((child) => {
           if (child.isMesh && child.material) {
-            if (isBowlBase || isFlatRimRemnant) {
-              child.visible = false;
-              return;
-            }
-            stripFlatBaseTriangles(child, isNori, isChashu);
             child.renderOrder = isNori ? 4 : 3;
             child.material = Array.isArray(child.material)
               ? child.material.map((m) => prepWaveMaterial(m, matList, 'exploded-part', isNori))
@@ -1362,10 +1335,8 @@
           }
         });
 
-        if (isBowlBase || isFlatRimRemnant) return;
-
-        const weight = isNori ? 0.22 : (footprint > 1.0 ? 0.65 : 1.0);
-        const maxTravel = isNori ? 0.04 : 0.11;
+        const weight = isNori ? 0.35 : 0.95;
+        const maxTravel = isNori ? 0.06 : 0.14;
         ingredientParts.push({
           node,
           restPos: node.position.clone(),
@@ -1374,8 +1345,7 @@
           offX: 0, offY: 0, offZ: 0,
           velX: 0, velY: 0, velZ: 0,
           rotZ: 0, rotVelZ: 0,
-          // Float bamboo shoots + egg + scallions clearly ABOVE the lowered miso broth!
-          explodeZ: isNori ? 0.03 : 0.105,
+          explodeZ: isNori ? 0.05 : 0.085,
           spreadX: 0,
           spreadY: 0,
           weight,
