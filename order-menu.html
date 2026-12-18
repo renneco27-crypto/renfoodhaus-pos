@@ -656,6 +656,7 @@
         class="scroll-video-layer"
         src="assets/ramen-smoke-loop.mp4"
         muted
+        loop
         playsinline
         preload="auto"
         style="z-index: 1;"
@@ -665,6 +666,7 @@
         class="scroll-video-layer"
         src="assets/ramen-smoke-loop.mp4"
         muted
+        loop
         playsinline
         preload="auto"
         style="z-index: 2; opacity: 0;"
@@ -850,8 +852,8 @@
         window.location.href = 'shift-overview.html';
       });
 
-      // Dissected 2-Video Smoke Loop with Exact Upward-Sweeping Horizontal Wipe Line
-      // Above the horizontal line = old smoke kept; Below the horizontal line = new smoke rising up!
+      // Bulletproof Dissected 2-Video Smoke Loop with Continuous Upward-Sweeping Horizontal Wipe Line
+      // Above the moving horizontal line = old smoke kept; Below the line = new smoke rising up!
       const vidIntro = document.getElementById('ramen-video-intro');
       const smokeA   = document.getElementById('ramen-smoke-a');
       const smokeB   = document.getElementById('ramen-smoke-b');
@@ -860,72 +862,80 @@
       let isVideoVisible = false;
       let introDone = false;
       let activeSmoke = 'A';
-      let isWiping = false;
       let wipeRaf = null;
+      let cycleTimer = null;
 
       function clearMask(el) {
         el.style.webkitMaskImage = 'none';
         el.style.maskImage = 'none';
       }
 
-      // Sweep a soft horizontal line UP from y=75% (bowl rim) to y=-18% (above top):
-      // Above line -> transparent (keeps old smoke underneath); Below line -> opaque (reveals new smoke!)
-      function startUpwardLineWipe(oldVid, newVid, nextName) {
-        if (isWiping || !isVideoVisible) return;
-        isWiping = true;
+      function scheduleNextWipe() {
+        if (cycleTimer) clearTimeout(cycleTimer);
+        if (!isVideoVisible || !introDone) return;
+        // Start next upward horizontal wipe every 2.0s while the 4.0s clip is still actively running!
+        cycleTimer = setTimeout(() => {
+          if (!isVideoVisible || !introDone) return;
+          if (activeSmoke === 'A') startUpwardLineWipe(smokeA, smokeB, 'B');
+          else startUpwardLineWipe(smokeB, smokeA, 'A');
+        }, 1900);
+      }
 
-        newVid.currentTime = 0;
+      function startUpwardLineWipe(oldVid, newVid, nextName) {
+        if (!isVideoVisible) return;
+        if (wipeRaf) cancelAnimationFrame(wipeRaf);
+
+        try { newVid.currentTime = 0; } catch {}
         newVid.style.zIndex = '3';
         newVid.style.opacity = '1';
         oldVid.style.zIndex = '1';
+        oldVid.style.opacity = '1';
         clearMask(oldVid);
 
+        // Keep BOTH old and new smoke videos actively playing during the upward wipe!
+        if (oldVid.paused) oldVid.play().catch(() => {});
         newVid.play().catch(() => {});
 
-        const WIPE_MS = 2100; // Long, continuous upward sweep while BOTH old & new smoke videos keep running!
-        const FEATHER = 22;   // Soft 22% feather around the moving horizontal line
+        const WIPE_MS = 1850;
+        const FEATHER = 22;
         const startTime = performance.now();
 
         function step(now) {
-          if (!isVideoVisible) {
-            isWiping = false;
-            return;
-          }
+          if (!isVideoVisible) return;
           const t = Math.min(1, (now - startTime) / WIPE_MS);
-          // Line Y sweeps UPWARD from 78% (bottom of smoke) -> -20% (above top of frame)
+          // Line sweeps UPWARD from bowl rim (y=78%) -> above top (y=-20%)
           const lineY = 78 - t * 98;
-          const topFade = lineY - FEATHER;
-          const btmSolid = lineY + FEATHER;
-          const grad = `linear-gradient(to bottom, rgba(0,0,0,0) ${topFade}%, rgba(0,0,0,1) ${btmSolid}%)`;
+          const grad = `linear-gradient(to bottom, rgba(0,0,0,0) ${lineY - FEATHER}%, rgba(0,0,0,1) ${lineY + FEATHER}%)`;
           newVid.style.webkitMaskImage = grad;
           newVid.style.maskImage = grad;
 
           if (t < 1) {
             wipeRaf = requestAnimationFrame(step);
           } else {
-            // Wipe finished: newVid is now the full base layer, reset oldVid to 0s for next cycle
             clearMask(newVid);
             newVid.style.zIndex = '2';
             oldVid.pause();
-            oldVid.currentTime = 0;
+            try { oldVid.currentTime = 0; } catch {}
             oldVid.style.opacity = '0';
             oldVid.style.zIndex = '1';
             activeSmoke = nextName;
-            isWiping = false;
+            scheduleNextWipe();
           }
         }
         wipeRaf = requestAnimationFrame(step);
       }
 
-      // Begin handoff from intro -> smokeA while intro is STILL running (at 6.4s, before 7.05s end!)
       function handoffFromIntro() {
         if (introDone) return;
         introDone = true;
-        smokeA.currentTime = 0;
+        try { smokeA.currentTime = 0; } catch {}
         smokeA.style.opacity = '1';
         smokeA.style.zIndex = '2';
         clearMask(smokeA);
-        if (isVideoVisible) smokeA.play().catch(() => {});
+        if (isVideoVisible) {
+          smokeA.play().catch(() => {});
+          scheduleNextWipe();
+        }
         vidIntro.style.transition = 'opacity 550ms ease';
         vidIntro.style.opacity = '0';
         setTimeout(() => {
@@ -935,23 +945,9 @@
       }
 
       vidIntro.addEventListener('timeupdate', () => {
-        if (!introDone && vidIntro.currentTime >= 6.4) handoffFromIntro();
+        if (!introDone && vidIntro.currentTime >= 6.35) handoffFromIntro();
       });
       vidIntro.addEventListener('ended', handoffFromIntro);
-
-      // Start upward horizontal wipe at t = 1.5s while the 4.0s clip STILL has 2.5s left to run!
-      function checkSmokeWipe(vid, other, nextName) {
-        if (!introDone || !isVideoVisible || isWiping) return;
-        if ((activeSmoke === 'A' && vid !== smokeA) || (activeSmoke === 'B' && vid !== smokeB)) return;
-        if (vid.currentTime >= 1.5) {
-          startUpwardLineWipe(vid, other, nextName);
-        }
-      }
-
-      smokeA.addEventListener('timeupdate', () => checkSmokeWipe(smokeA, smokeB, 'B'));
-      smokeB.addEventListener('timeupdate', () => checkSmokeWipe(smokeB, smokeA, 'A'));
-      smokeA.addEventListener('ended', () => startUpwardLineWipe(smokeA, smokeB, 'B'));
-      smokeB.addEventListener('ended', () => startUpwardLineWipe(smokeB, smokeA, 'A'));
 
       const videoObserver = new IntersectionObserver(
         (entries) => {
@@ -960,11 +956,16 @@
             if (!introDone) {
               vidIntro.play().catch(() => {});
             } else {
-              (activeSmoke === 'A' ? smokeA : smokeB).play().catch(() => {});
+              const cur = activeSmoke === 'A' ? smokeA : smokeB;
+              cur.style.opacity = '1';
+              cur.style.zIndex = '2';
+              clearMask(cur);
+              cur.play().catch(() => {});
+              scheduleNextWipe();
             }
           } else {
             if (wipeRaf) cancelAnimationFrame(wipeRaf);
-            isWiping = false;
+            if (cycleTimer) clearTimeout(cycleTimer);
             vidIntro.pause();
             smokeA.pause();
             smokeB.pause();
@@ -1073,9 +1074,9 @@
         const waveExpr = mode === 'intact'
           ? `
             float rVal = length(vCurrWorldXY);
-            // Outer black ceramic bowl rim (r > 0.80) stays 100% opaque & solid forever!
-            if (rVal < 0.81) {
-              float rNorm = rVal / 0.81;
+            // Outer black ceramic bowl rim (r > 0.83) stays 100% opaque & solid forever!
+            if (rVal < 0.835) {
+              float rNorm = rVal / 0.835;
               float waveFront = uWaveProgress * 1.28;
               float mask = smoothstep(waveFront - 0.24, waveFront, rNorm);
               float crest = exp(-pow((rNorm - (waveFront - 0.11)) * 9.0, 2.0)) * sin(uWaveProgress * 3.14159);
@@ -1086,7 +1087,7 @@
           `
           : `
             float rVal = length(vCurrWorldXY);
-            float rNorm = rVal / 0.82;
+            float rNorm = rVal / 0.84;
             float waveFront = uWaveProgress * 1.28;
             float mask = smoothstep(waveFront, waveFront - 0.24, rNorm);
             float crest = exp(-pow((rNorm - (waveFront - 0.11)) * 9.0, 2.0)) * sin(uWaveProgress * 3.14159);
@@ -1199,9 +1200,9 @@
         }
       `
     });
-    // Radius 0.84 tucks cleanly under the black ceramic rim (zero dark top-left gap!) and z=-0.068 sits UNDER all toppings!
-    const brothSurfaceMesh = new THREE.Mesh(new THREE.CircleGeometry(0.84, 64), brothSurfaceMat);
-    brothSurfaceMesh.position.set(0, 0, -0.068);
+    // Radius 0.85 tucks cleanly under the ceramic rim (zero top-left dark gap!) and z=-0.044 clears the dark bowl floor while staying below floating toppings!
+    const brothSurfaceMesh = new THREE.Mesh(new THREE.CircleGeometry(0.85, 64), brothSurfaceMat);
+    brothSurfaceMesh.position.set(0, 0, -0.044);
     explodedGroup.add(brothSurfaceMesh);
 
     const intactMats = [];
@@ -1246,7 +1247,7 @@
       const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
       const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nrm = new THREE.Vector3();
 
-      function stripFlatBaseTriangles(mesh) {
+      function stripFlatBaseTriangles(mesh, isNori) {
         const geom = mesh.geometry;
         if (!geom || !geom.attributes.position) return;
         const pos = geom.attributes.position;
@@ -1265,12 +1266,15 @@
           e1.subVectors(vB, vA);
           e2.subVectors(vC, vA);
           nrm.crossVectors(e1, e2).normalize();
-          const drop = (zMean < -0.044) || (Math.abs(nrm.z) > 0.96 && zMean < -0.030);
+          // Delete ALL flat 2D broth planes (including the jagged pale patch under nori!)
+          const drop = isNori
+            ? (zMean < -0.005)
+            : ((zMean < -0.036) || (Math.abs(nrm.z) > 0.88 && zMean < -0.016));
           if (!drop) {
             newIdx.push(i0, i1, i2);
           }
         }
-        if (newIdx.length > 60) {
+        if (newIdx.length > 40) {
           geom.setIndex(newIdx);
         }
       }
@@ -1295,7 +1299,7 @@
               child.visible = false;
               return;
             }
-            if (!isNori) stripFlatBaseTriangles(child);
+            stripFlatBaseTriangles(child, isNori);
             child.material = Array.isArray(child.material)
               ? child.material.map((m) => prepWaveMaterial(m, matList, 'exploded-part', isNori))
               : prepWaveMaterial(child.material, matList, 'exploded-part', isNori);
