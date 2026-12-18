@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RenFOODHaus — Signature Ramen Ordering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-dark: #1E1E1C;
+      --bg-light: #F6F5F0;
+      --bg-white: #F6F5F0;
+      --accent-red: #E53545;
+      --accent-red-hover: #D22939;
+      --accent-red-dark: #9B2C37;
+      --ink-dark: #181815;
+      --ink-muted: #7C7873;
+      --border-input: #C9C5BE;
+      --line-light: #E4E1DA;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      width: 100%;
+      overflow-x: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-white);
+      color: var(--ink-dark);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ================= SECTION 1: EXACT PAGE 6 HERO ================= */
+    .hero-section {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      min-height: 580px;
+      overflow: hidden;
+      background: var(--bg-white);
+    }
+
+    .diagonal-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Left Brand & Chef Special Copy */
+    .hero-left {
+      position: relative;
+      z-index: 4;
+      width: 42%;
+      height: 100%;
+      padding: clamp(24px, 4.5vh, 52px) clamp(24px, 3.8vw, 60px);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      pointer-events: none;
+    }
+
+    .brand-logo-link {
+      pointer-events: auto;
+      display: inline-block;
+      width: fit-content;
+    }
+
+    .brand-logo {
+      width: clamp(180px, 20vw, 295px);
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45));
+    }
+
+    .hero-copy {
+      margin: auto 0;
+      padding-bottom: 5vh;
+    }
+
+    .chef-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 4px;
+      background: var(--accent-red);
+      color: #FFFFFF;
+      font-size: clamp(10.5px, 0.85vw, 13px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: clamp(12px, 2vh, 20px);
+    }
+
+    .hero-title {
+      font-family: 'Oswald', 'Inter', sans-serif;
+      font-size: clamp(46px, 5.2vw, 84px);
+      font-weight: 700;
+      line-height: 0.96;
+      letter-spacing: -0.01em;
+      color: #FFFFFF;
+      text-transform: uppercase;
+      margin-bottom: clamp(12px, 2vh, 20px);
+    }
+
+    .hero-sub {
+      font-size: clamp(10.5px, 0.88vw, 13.5px);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.68);
+      text-transform: uppercase;
+    }
+
+    /* Center-Bridging Interactive 3D WebGL Ramen Bowl (matched to Page 6 exact bowl scale) */
+    .ramen-3d-stage {
+      position: absolute;
+      top: 50.5%;
+      left: 47.4%;
+      transform: translate(-50%, -50%);
+      width: clamp(260px, 28vw, 395px);
+      height: clamp(260px, 28vw, 395px);
+      z-index: 6;
+      cursor: grab;
+    }
+
+    .ramen-3d-stage:active {
+      cursor: grabbing;
+    }
+
+    #ramen-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Right Menu Panel */
+    .hero-right {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 44%;
+      height: 100%;
+      z-index: 5;
+      padding: clamp(18px, 2.8vh, 32px) clamp(24px, 3.6vw, 54px) clamp(20px, 3vh, 34px) clamp(28px, 4vw, 64px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .cat-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: clamp(14px, 2vw, 28px);
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line-light);
+    }
+
+    .cat-btn {
+      position: relative;
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: clamp(12.5px, 1vw, 15.5px);
+      font-weight: 500;
+      color: #6B6762;
+      cursor: pointer;
+      padding: 4px 2px;
+      transition: color 140ms ease;
+    }
+
+    .cat-btn:hover {
+      color: var(--ink-dark);
+    }
+
+    .cat-btn.active {
+      color: var(--ink-dark);
+      font-weight: 700;
+    }
+
+    .cat-btn.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -13px;
+      height: 3px;
+      background: var(--accent-red);
+      border-radius: 2px;
+    }
+
+    .cat-divider {
+      width: 1px;
+      height: 16px;
+      background: #DEDAD4;
+    }
+
+    .table-link {
+      font-size: clamp(12.5px, 1vw, 15.5px);
+      font-weight: 600;
+      color: #46433E;
+      text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .table-link:hover {
+      background: #F4F1EC;
+      color: var(--accent-red);
+    }
+
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(16px, 2.8vh, 32px);
+      margin: auto 0;
+      padding-left: clamp(26px, 4vw, 58px);
+    }
+
+    .menu-row {
+      display: flex;
+      align-items: center;
+      gap: clamp(14px, 1.8vw, 22px);
+    }
+
+    .menu-thumb {
+      width: clamp(60px, 5.6vw, 78px);
+      height: clamp(60px, 5.6vw, 78px);
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.16));
+      transition: transform 180ms ease;
+    }
+
+    .menu-row:hover .menu-thumb {
+      transform: scale(1.06);
+    }
+
+    .menu-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .menu-name {
+      font-size: clamp(15px, 1.28vw, 20px);
+      font-weight: 700;
+      color: var(--ink-dark);
+      line-height: 1.25;
+    }
+
+    .menu-price {
+      font-size: clamp(14px, 1.18vw, 18px);
+      font-weight: 600;
+      color: #363532;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .add-btn {
+      width: clamp(34px, 3vw, 44px);
+      height: clamp(34px, 3vw, 44px);
+      border: none;
+      border-radius: 8px;
+      background: #232321;
+      color: #FFFFFF;
+      font-size: 20px;
+      font-weight: 500;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 120ms ease, background 120ms ease;
+      flex-shrink: 0;
+    }
+
+    .add-btn:hover {
+      background: var(--accent-red);
+      transform: scale(1.06);
+    }
+
+    .add-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Floating Bottom Dark Cart Summary Bar */
+    .cart-bar {
+      margin-left: auto;
+      width: 100%;
+      max-width: 370px;
+      background: #222220;
+      color: #FFFFFF;
+      border-radius: 10px;
+      padding: 12px 14px 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .cart-count {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #A29F99;
+      text-transform: uppercase;
+    }
+
+    .cart-total {
+      font-size: clamp(18px, 1.65vw, 24px);
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .order-now-btn {
+      border: none;
+      border-radius: 6px;
+      background: var(--accent-red);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: clamp(11.5px, 0.9vw, 13.5px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 11px 22px;
+      cursor: pointer;
+      transition: background 140ms ease, transform 120ms ease;
+    }
+
+    .order-now-btn:hover {
+      background: var(--accent-red-hover);
+      transform: translateY(-1px);
+    }
+
+    /* Pure seamless white space between Panel 1 and Panel 2 (exact video match, zero layered overlays) */
+    .panel-spacer {
+      width: 100%;
+      height: clamp(72px, 10vh, 110px);
+      background: #F6F5F0;
+    }
+
+    /* ================= SECTION 2: EXACT STAFF LOGIN PAGE WITH FULL-HEIGHT SCROLL VIDEO ================= */
+    .login-video-section {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      min-height: 540px;
+      overflow: hidden;
+      background: #F6F5F0;
+      display: grid;
+      grid-template-columns: 54% 46%;
+    }
+
+    /* Dual-layer video stage: contain-anchored left so top roofline & drip are NEVER cropped on any aspect ratio */
+    .video-loop-stage {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      background: #F6F5F0;
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 76%, transparent 94%);
+      mask-image: linear-gradient(to right, #000 0%, #000 76%, transparent 94%);
+    }
+
+    .scroll-video-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: auto;
+      min-width: 100%;
+      max-width: none;
+      object-fit: contain;
+      object-position: left center;
+      background: transparent;
+      will-change: opacity, filter, -webkit-mask-position, mask-position;
+    }
+
+    /* Keep entire 16:9 frame uncropped on wide/short screens (like 1366x650) */
+    @media (min-aspect-ratio: 16/9) {
+      .scroll-video-layer {
+        width: auto;
+        min-width: 0;
+        height: 100%;
+      }
+    }
+
+    .scroll-video-layer.top-fade {
+      opacity: 0;
+      filter: blur(2.5px);
+      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 45%, rgba(0,0,0,0) 65%, rgba(0,0,0,0) 100%);
+      mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 45%, rgba(0,0,0,0) 65%, rgba(0,0,0,0) 100%);
+      -webkit-mask-size: 100% 260%;
+      mask-size: 100% 260%;
+      -webkit-mask-position: 0% 0%;
+      mask-position: 0% 0%;
+      transition: opacity 760ms ease, filter 760ms ease, -webkit-mask-position 820ms cubic-bezier(0.25, 0.8, 0.25, 1), mask-position 820ms cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .scroll-video-layer.top-fade.visible {
+      opacity: 1;
+      filter: blur(0px);
+      -webkit-mask-position: 0% 100%;
+      mask-position: 0% 100%;
+    }
+
+    .login-left-spacer {
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Exact Staff Login Form matching index.html on the right warm-white side */
+    .login-right-zone {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 7.5% 4% 4.5%;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    .login-heading {
+      font-size: clamp(32px, 3.6vw, 54px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+      color: var(--ink-dark);
+      margin-bottom: 10px;
+    }
+
+    .login-subtitle {
+      font-size: clamp(11.5px, 1vw, 15.5px);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--accent-red-dark);
+      margin-bottom: clamp(30px, 5.4vh, 64px);
+      text-transform: uppercase;
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .field-box {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-input);
+      border-radius: 14px;
+      padding: 12px 18px 13px;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .field-box:focus-within {
+      border-color: var(--accent-red);
+      box-shadow: 0 0 0 3px rgba(234, 55, 72, 0.14);
+    }
+
+    .field-label {
+      display: block;
+      font-size: clamp(10.5px, 0.84vw, 12.5px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #1F1F1C;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+    }
+
+    .field-input {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: clamp(15px, 1.32vw, 20px);
+      font-weight: 500;
+      color: var(--ink-dark);
+      letter-spacing: 0.02em;
+    }
+
+    .field-input::placeholder {
+      color: #8E8A84;
+      font-weight: 400;
+    }
+
+    .field-input[type="password"] {
+      letter-spacing: 0.16em;
+      font-weight: 700;
+    }
+
+    .form-aux-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: -6px;
+      padding: 0 2px;
+    }
+
+    .forgot-link {
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: clamp(12.5px, 1vw, 14.5px);
+      font-weight: 500;
+      color: #494642;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    .forgot-link:hover {
+      color: var(--accent-red);
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 46px;
+      height: 25px;
+      border-radius: 999px;
+      background: #DFDDD8;
+      border: 1px solid #C8C4BC;
+      cursor: pointer;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+
+    .toggle-switch[aria-checked="true"] {
+      background: var(--accent-red);
+      border-color: var(--accent-red);
+    }
+
+    .toggle-knob {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+      transform: translateX(3px);
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toggle-switch[aria-checked="true"] .toggle-knob {
+      transform: translateX(22px);
+    }
+
+    .submit-btn {
+      margin-top: 12px;
+      width: 100%;
+      height: clamp(52px, 6.4vh, 66px);
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #F03C4D 0%, #E33041 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: clamp(14px, 1.18vw, 18px);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(234, 55, 72, 0.32), 0 3px 8px rgba(234, 55, 72, 0.22);
+      transition: transform 140ms ease, box-shadow 140ms ease;
+    }
+
+    .submit-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(234, 55, 72, 0.38);
+    }
+  </style>
+</head>
+<body>
+  <!-- ================= SECTION 1: PAGE 6 ORDERING HERO + 3D LIQUID RAMEN ================= -->
+  <section class="hero-section" id="hero-section">
+    <svg class="diagonal-bg" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points="0,0 778,0 598,900 0,900" fill="#E53545" />
+      <polygon points="0,0 756,0 576,900 0,900" fill="#1E1E1C" />
+    </svg>
+
+    <div class="hero-left">
+      <a class="brand-logo-link" href="shift-overview.html" title="Manager Dashboard">
+        <img class="brand-logo" src="assets/logo-dark-bg.png" alt="RenFOODHaus" />
+      </a>
+
+      <div class="hero-copy">
+        <span class="chef-badge">CHEF SPECIAL</span>
+        <h1 class="hero-title">SIGNATURE<br />RAMEN</h1>
+        <p class="hero-sub">TONKOTSU &bull; HOUSE-MADE NOODLES &bull; CHASHU</p>
+      </div>
+    </div>
+
+    <!-- Center-Bridging Interactive 3D GLB Ramen Bowl + GLSL Liquid Mixing Shader -->
+    <div class="ramen-3d-stage" id="ramen-3d-stage" aria-label="Interactive 3D Signature Ramen Bowl">
+      <canvas id="ramen-canvas"></canvas>
+    </div>
+
+    <!-- Right Menu & Floating Cart -->
+    <div class="hero-right">
+      <header class="cat-bar">
+        <button type="button" class="cat-btn active" data-cat="Ramen">Ramen</button>
+        <button type="button" class="cat-btn" data-cat="Sushi">Sushi</button>
+        <button type="button" class="cat-btn" data-cat="Sides">Sides</button>
+        <button type="button" class="cat-btn" data-cat="Drinks">Drinks</button>
+        <span class="cat-divider" aria-hidden="true"></span>
+        <a class="table-link" id="table-badge" href="shift-overview.html" title="Back to Shift Overview">Table 04</a>
+      </header>
+
+      <div class="menu-list" id="menu-list"></div>
+
+      <div class="cart-bar">
+        <div>
+          <div class="cart-count" id="cart-count">2 ITEMS</div>
+          <div class="cart-total" id="cart-total">$29.00</div>
+        </div>
+        <button type="button" class="order-now-btn" id="order-now-btn">ORDER NOW</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Clean Seamless White Space Between Panel 1 & Panel 2 -->
+  <div class="panel-spacer" aria-hidden="true"></div>
+
+  <!-- ================= SECTION 2: EXACT STAFF LOGIN PAGE WITH SCROLL VIDEO (BOTTOM-TO-UP BLUR LOOP 7-9s) ================= -->
+  <section class="login-video-section" id="login-video-section">
+    <div class="video-loop-stage" aria-hidden="true">
+      <video
+        id="ramen-video-a"
+        class="scroll-video-layer"
+        src="assets/ramen-scroll.mp4"
+        muted
+        playsinline
+        preload="auto"
+        style="z-index: 1;"
+      ></video>
+      <video
+        id="ramen-video-b"
+        class="scroll-video-layer top-fade"
+        src="assets/ramen-scroll.mp4"
+        muted
+        playsinline
+        preload="auto"
+        style="z-index: 2;"
+      ></video>
+    </div>
+
+    <div class="login-left-spacer"></div>
+
+    <div class="login-right-zone" aria-label="Staff Login">
+      <div class="login-card">
+        <h2 class="login-heading">STAFF LOGIN</h2>
+        <p class="login-subtitle">TERMINAL 04 &bull; SYSTEM ACCESS</p>
+
+        <form id="login-form" class="form-stack" autocomplete="off">
+          <label class="field-box" for="staff-id">
+            <span class="field-label">STAFF ID</span>
+            <input
+              id="staff-id"
+              name="staffId"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              class="field-input"
+              placeholder="Enter 6-digit ID"
+            />
+          </label>
+
+          <label class="field-box" for="access-pin">
+            <span class="field-label">ACCESS PIN</span>
+            <input
+              id="access-pin"
+              name="accessPin"
+              type="password"
+              class="field-input"
+              value="••••••••••"
+              placeholder="Enter PIN"
+            />
+          </label>
+
+          <div class="form-aux-row">
+            <button type="button" id="forgot-pin-btn" class="forgot-link">Forgot PIN?</button>
+            <button
+              type="button"
+              id="reveal-pin-toggle"
+              class="toggle-switch"
+              role="switch"
+              aria-checked="false"
+              aria-label="Show access PIN"
+            >
+              <span class="toggle-knob"></span>
+            </button>
+          </div>
+
+          <button type="submit" class="submit-btn">
+            <span>SIGN IN TO SYSTEM</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Embedded GLB data script so 3D model works 100% natively on file:// AND http:// without CORS blocks -->
+  <script src="assets/ramen-3d-data.js"></script>
+  <script src="app-state.js"></script>
+
+  <!-- Interactive Menu + Cart + Staff Login + Scroll Video (7s-9s Infinite Tail Loop) -->
+  <script>
+    (function () {
+      const state = RenFoodState.load();
+      const params = new URLSearchParams(window.location.search);
+      const tableName = params.get('table') || 'Table 04';
+      document.getElementById('table-badge').textContent = tableName;
+
+      const MENU_CATALOG = {
+        Ramen: [
+          { id: 'spicy-miso', name: 'Spicy Miso Ramen', price: 16.50, img: 'assets/dishes/p6-spicy-miso.png' },
+          { id: 'salmon-roll', name: 'Salmon Roll', price: 12.50, img: 'assets/dishes/p6-salmon-roll.png' },
+          { id: 'crispy-gyoza', name: 'Crispy Gyoza', price: 9.00, img: 'assets/dishes/p6-crispy-gyoza.png' }
+        ],
+        Sushi: [
+          { id: 'salmon-roll', name: 'Salmon Roll', price: 12.50, img: 'assets/dishes/p6-salmon-roll.png' },
+          { id: 'dragon-platter', name: 'Dragon Sushi Platter', price: 19.50, img: 'assets/dishes/sushi-intact.png' },
+          { id: 'crispy-gyoza', name: 'Crispy Gyoza', price: 9.00, img: 'assets/dishes/p6-crispy-gyoza.png' }
+        ],
+        Sides: [
+          { id: 'crispy-gyoza', name: 'Crispy Gyoza', price: 9.00, img: 'assets/dishes/p6-crispy-gyoza.png' },
+          { id: 'takoyaki', name: 'Takoyaki', price: 8.50, img: 'assets/dishes/takoyaki-intact.png' },
+          { id: 'mango-rice', name: 'Mango Sticky Rice', price: 9.50, img: 'assets/dishes/mango-intact.png' }
+        ],
+        Drinks: [
+          { id: 'yuzu-soda', name: 'Yuzu Craft Soda', price: 4.50, img: 'assets/dishes/p6-spicy-miso.png' },
+          { id: 'iced-matcha', name: 'Iced Uji Matcha', price: 5.50, img: 'assets/dishes/mango-intact.png' },
+          { id: 'ramune', name: 'Original Ramune', price: 4.00, img: 'assets/dishes/p6-crispy-gyoza.png' }
+        ]
+      };
+
+      let activeCat = 'Ramen';
+      const menuHost = document.getElementById('menu-list');
+
+      function updateCartUI() {
+        const count = state.cart.reduce((acc, i) => acc + i.qty, 0);
+        const total = state.cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+        document.getElementById('cart-count').textContent = `${count} ${count === 1 ? 'ITEM' : 'ITEMS'}`;
+        document.getElementById('cart-total').textContent = `$${total.toFixed(2)}`;
+      }
+
+      function addToCart(item) {
+        const existing = state.cart.find((c) => c.id === item.id);
+        if (existing) existing.qty += 1;
+        else state.cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+        RenFoodState.save(state);
+        updateCartUI();
+        RenFoodState.toast(`Added ${item.name} to ${tableName}`, 'dark');
+      }
+
+      function renderMenu() {
+        menuHost.innerHTML = '';
+        (MENU_CATALOG[activeCat] || MENU_CATALOG.Ramen).forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'menu-row';
+          row.innerHTML = `
+            <img class="menu-thumb" src="${item.img}" alt="${item.name}" />
+            <div class="menu-info">
+              <div class="menu-name">${item.name}</div>
+              <div class="menu-price">$${item.price.toFixed(2)}</div>
+            </div>
+            <button type="button" class="add-btn" aria-label="Add ${item.name}">+</button>
+          `;
+          row.querySelector('.add-btn').addEventListener('click', () => addToCart(item));
+          menuHost.appendChild(row);
+        });
+      }
+
+      document.querySelectorAll('.cat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.cat-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeCat = btn.dataset.cat;
+          renderMenu();
+        });
+      });
+
+      document.getElementById('order-now-btn').addEventListener('click', () => {
+        if (!state.cart.length) {
+          RenFoodState.toast('Add at least one item to place an order', 'dark');
+          return;
+        }
+        const total = state.cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+        state.salesTotal = +(state.salesTotal + total).toFixed(2);
+        RenFoodState.save(state);
+        RenFoodState.toast(`Order sent to Kitchen for ${tableName} ($${total.toFixed(2)})!`, 'green');
+      });
+
+      renderMenu();
+      updateCartUI();
+
+      // Section 2 Staff Login Form (exact same wiring as index.html)
+      const loginForm = document.getElementById('login-form');
+      const staffIdInput = document.getElementById('staff-id');
+      const pinInput = document.getElementById('access-pin');
+      const toggleBtn = document.getElementById('reveal-pin-toggle');
+      let pinRevealed = false;
+
+      toggleBtn.addEventListener('click', () => {
+        pinRevealed = !pinRevealed;
+        toggleBtn.setAttribute('aria-checked', String(pinRevealed));
+        pinInput.type = pinRevealed ? 'text' : 'password';
+        if (pinRevealed && pinInput.value === '••••••••••') pinInput.value = '408219';
+      });
+
+      document.getElementById('forgot-pin-btn').addEventListener('click', () => {
+        RenFoodState.toast('Manager PIN reset code dispatched to Shift Manager (Alex M.)', 'dark');
+      });
+
+      loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.session.signedIn = true;
+        state.session.staffId = staffIdInput.value.trim() || '408219';
+        RenFoodState.save(state);
+        window.location.href = 'shift-overview.html';
+      });
+
+      // Scroll-Triggered Video with Dual-Layer Bottom-to-Up Soft-Blur Crossfade Loop (7.0s -> 9.0s)
+      const vidA = document.getElementById('ramen-video-a');
+      const vidB = document.getElementById('ramen-video-b');
+      const videoSection = document.getElementById('login-video-section');
+      const LOOP_START = 7.0;
+      const XFADE_TRIGGER = 8.15; // Start 0.85s bottom-to-up blur crossfade before 9.0s end
+      let isVideoVisible = false;
+      let activeLayer = 'A';
+      let isCrossfading = false;
+
+      // Pre-cue Layer B at 7.0s once metadata is ready
+      vidB.addEventListener('loadedmetadata', () => {
+        try { vidB.currentTime = LOOP_START; } catch {}
+      }, { once: true });
+
+      function triggerCrossfade(fromVid, toVid, nextName) {
+        if (isCrossfading || !isVideoVisible) return;
+        isCrossfading = true;
+
+        // Place incoming layer on top with bottom-to-up blur mask reset
+        toVid.classList.add('top-fade');
+        toVid.classList.remove('visible');
+        toVid.style.zIndex = '3';
+        fromVid.style.zIndex = '1';
+        fromVid.classList.remove('top-fade', 'visible');
+
+        toVid.currentTime = LOOP_START;
+        toVid.play().catch(() => {});
+
+        // Trigger smooth bottom-to-up dissolve + subtle blur-to-sharp fade
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            toVid.classList.add('visible');
+          });
+        });
+
+        setTimeout(() => {
+          fromVid.pause();
+          try { fromVid.currentTime = LOOP_START; } catch {}
+          toVid.style.zIndex = '2';
+          toVid.classList.remove('top-fade', 'visible');
+          activeLayer = nextName;
+          isCrossfading = false;
+        }, 840);
+      }
+
+      function onTick(vid, other, nextName) {
+        if (!isVideoVisible || isCrossfading) return;
+        if ((activeLayer === 'A' && vid !== vidA) || (activeLayer === 'B' && vid !== vidB)) return;
+        if (vid.currentTime >= XFADE_TRIGGER) {
+          triggerCrossfade(vid, other, nextName);
+        }
+      }
+
+      vidA.addEventListener('timeupdate', () => onTick(vidA, vidB, 'B'));
+      vidB.addEventListener('timeupdate', () => onTick(vidB, vidA, 'A'));
+      vidA.addEventListener('ended', () => triggerCrossfade(vidA, vidB, 'B'));
+      vidB.addEventListener('ended', () => triggerCrossfade(vidB, vidA, 'A'));
+
+      const videoObserver = new IntersectionObserver(
+        (entries) => {
+          isVideoVisible = entries[0].isIntersecting;
+          videoSection.classList.toggle('in-view', isVideoVisible);
+          const active = activeLayer === 'A' ? vidA : vidB;
+          if (isVideoVisible) {
+            active.play().catch(() => {});
+          } else {
+            vidA.pause();
+            vidB.pause();
+          }
+        },
+        { threshold: 0.22 }
+      );
+      videoObserver.observe(videoSection);
+    })();
+  </script>
+
+  <!-- Three.js Assembled Intact Ramen GLB + Direct Cursor-Driven GLSL Liquid Mixing Shader (NO overlay disc, NO auto-mix) -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const stage = document.getElementById('ramen-3d-stage');
+    const canvas = document.getElementById('ramen-canvas');
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 20);
+    camera.position.set(0, 0, 3.85);
+
+    const hemi = new THREE.HemisphereLight(0xfff7ee, 0x2b2420, 1.35);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xfff4e4, 2.1);
+    keyLight.position.set(2.0, 3.2, 4.6);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffc299, 0.95);
+    rimLight.position.set(-2.8, -1.6, 2.5);
+    scene.add(rimLight);
+
+    const bowlPivot = new THREE.Group();
+    scene.add(bowlPivot);
+
+    // Cursor-driven fluid mixing uniforms (ONLY moves when YOU stir with your pointer — zero auto-mix!)
+    const fluidUniforms = {
+      uTime:     { value: 0 },
+      uStirPos:  { value: new THREE.Vector2(0, 0) }, // cursor position in normalized bowl XY (-1..1)
+      uStirVel:  { value: new THREE.Vector2(0, 0) }, // cursor fluid drag velocity
+      uSwirl:    { value: 0 },                       // accumulated circular vortex swirl from your stirring
+      uEnergy:   { value: 0 }                        // current liquid ripple energy (0 at rest!)
+    };
+
+    function injectLiquidMixShader(material) {
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime    = fluidUniforms.uTime;
+        shader.uniforms.uStirPos = fluidUniforms.uStirPos;
+        shader.uniforms.uStirVel = fluidUniforms.uStirVel;
+        shader.uniforms.uSwirl   = fluidUniforms.uSwirl;
+        shader.uniforms.uEnergy  = fluidUniforms.uEnergy;
+
+        shader.vertexShader = `
+          uniform float uTime;
+          uniform vec2 uStirPos;
+          uniform vec2 uStirVel;
+          uniform float uSwirl;
+          uniform float uEnergy;
+          varying vec2 vBowlLocal;
+          varying float vLiquidMask;
+        ` + shader.vertexShader;
+
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `
+          #include <begin_vertex>
+          // Normalized radial coordinates inside the bowl (outer ceramic rim stays 100% rigid!)
+          vec2 bp = transformed.xy / 0.94;
+          float r = length(bp);
+          float insideBowl = smoothstep(0.76, 0.56, r);
+          vBowlLocal = bp;
+          vLiquidMask = insideBowl;
+
+          if (uEnergy > 0.0005 && insideBowl > 0.001) {
+            vec2 toCursor = bp - uStirPos;
+            float dist = length(toCursor);
+            float influence = exp(-dist * dist * 3.0) * insideBowl;
+
+            // 1. Viscous liquid push/drag directly along your cursor's motion vector
+            vec2 drag = uStirVel * influence * 0.42;
+
+            // 2. Natural curl-vortex swirl of ingredients around your stirring path
+            float swirlAngle = (uSwirl * 0.95 * insideBowl) + (uEnergy * 0.32 * influence);
+            float ca = cos(swirlAngle);
+            float sa = sin(swirlAngle);
+            vec2 swirled = mat2(ca, -sa, sa, ca) * bp;
+
+            vec2 finalXY = mix(bp, swirled, insideBowl * 0.90) + drag;
+            transformed.xy = finalXY * 0.94;
+
+            // 3. Tactile liquid ripple wave in Z radiating from your cursor stir point
+            float wave = sin(dist * 16.0 - uTime * 8.0) * 0.036 * influence * uEnergy;
+            transformed.z += wave;
+          }
+          `
+        );
+
+        shader.fragmentShader = `
+          uniform float uEnergy;
+          varying vec2 vBowlLocal;
+          varying float vLiquidMask;
+        ` + shader.fragmentShader;
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <dithering_fragment>',
+          `
+          // Subtle wet glossy sheen boost only while actively stirring the liquid
+          gl_FragColor.rgb += vec3(0.06, 0.05, 0.03) * vLiquidMask * clamp(uEnergy, 0.0, 1.0);
+          #include <dithering_fragment>
+          `
+        );
+      };
+      material.needsUpdate = true;
+    }
+
+    const intactGroup = new THREE.Group();
+    const explodedGroup = new THREE.Group();
+    explodedGroup.visible = false;
+    bowlPivot.add(intactGroup);
+    bowlPivot.add(explodedGroup);
+
+    const intactMats = [];
+    const explodedMats = [];
+    const ingredientParts = [];
+
+    function prepFadeMaterial(mat, list, initialOpacity) {
+      mat.transparent = true;
+      mat.opacity = initialOpacity;
+      mat.depthWrite = initialOpacity > 0.5;
+      list.push(mat);
+      injectLiquidMixShader(mat);
+    }
+
+    function normalizeAndAttach(gltf, targetGroup, matList, initialOpacity, collectParts) {
+      const root = gltf.scene;
+      const box = new THREE.Box3().setFromObject(root);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z);
+      const scale = 2.02 / maxDim;
+
+      root.scale.setScalar(scale);
+      root.position.sub(center.multiplyScalar(scale));
+
+      root.traverse((obj) => {
+        if (obj.isMesh && obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach((m) => prepFadeMaterial(m, matList, initialOpacity));
+          else prepFadeMaterial(obj.material, matList, initialOpacity);
+        }
+      });
+
+      targetGroup.add(root);
+
+      if (collectParts) {
+        const partNodes = [];
+        root.traverse((obj) => {
+          if (obj.name && obj.name.startsWith('model_part')) partNodes.push(obj);
+        });
+        partNodes.forEach((node, idx) => {
+          const partBox = new THREE.Box3().setFromObject(node);
+          const partSize = partBox.getSize(new THREE.Vector3());
+          const partCenter = partBox.getCenter(new THREE.Vector3());
+          const footprint = partSize.x * partSize.y;
+          if (node.name === 'model_part7' || footprint > 2.6) return;
+
+          const angle = Math.atan2(partCenter.y, partCenter.x);
+          ingredientParts.push({
+            node,
+            restPos: node.position.clone(),
+            restRot: node.rotation.clone(),
+            // Clean layered vertical explosion heights + subtle radial spread
+            explodeZ: 0.06 + idx * 0.032,
+            explodeX: Math.cos(angle) * 0.045,
+            explodeY: Math.sin(angle) * 0.045,
+            phase: idx * 1.1
+          });
+        });
+      }
+    }
+
+    function decodeB64(b64) {
+      const binStr = atob(b64);
+      const bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    const loader = new GLTFLoader();
+    if (window.RAMEN_INTACT_B64) {
+      loader.parse(decodeB64(window.RAMEN_INTACT_B64), '', (g) => normalizeAndAttach(g, intactGroup, intactMats, 1, false));
+    } else {
+      loader.load('assets/ramen-intact-3d.glb', (g) => normalizeAndAttach(g, intactGroup, intactMats, 1, false));
+    }
+
+    if (window.RAMEN_EXPLODED_B64) {
+      loader.parse(decodeB64(window.RAMEN_EXPLODED_B64), '', (g) => normalizeAndAttach(g, explodedGroup, explodedMats, 0, true));
+    } else {
+      loader.load('assets/ramen-3d-parts.glb', (g) => normalizeAndAttach(g, explodedGroup, explodedMats, 0, true));
+    }
+
+    // Pure user-driven hover explode + cursor stirring (NO auto-mix when mouse is still!)
+    const prevPtr = new THREE.Vector2(0, 0);
+    const currPtr = new THREE.Vector2(0, 0);
+    const velSmooth = new THREE.Vector2(0, 0);
+    let hasPointer = false;
+    let explodeBlend = 0; // 0 = intact assembled bowl, 1 = hovered exploded 8-part bowl
+    let swirlAccum = 0;
+    let energy = 0;
+
+    stage.addEventListener('pointerenter', (e) => {
+      const rect = stage.getBoundingClientRect();
+      currPtr.set(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -(((e.clientY - rect.top) / rect.height) * 2 - 1)
+      );
+      prevPtr.copy(currPtr);
+      hasPointer = true;
+    });
+
+    stage.addEventListener('pointerleave', () => {
+      hasPointer = false;
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+      const rect = stage.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+      if (!hasPointer) {
+        prevPtr.set(nx, ny);
+        hasPointer = true;
+      }
+      const dx = nx - prevPtr.x;
+      const dy = ny - prevPtr.y;
+      const speed = Math.hypot(dx, dy);
+
+      // Accumulate liquid drag velocity & tangential circular stir torque (r x v)
+      velSmooth.x = THREE.MathUtils.clamp(velSmooth.x + dx * 3.8, -1.6, 1.6);
+      velSmooth.y = THREE.MathUtils.clamp(velSmooth.y + dy * 3.8, -1.6, 1.6);
+      const torque = nx * dy - ny * dx;
+      swirlAccum = THREE.MathUtils.clamp(swirlAccum + torque * 2.8, -1.8, 1.8);
+      energy = Math.min(1.35, energy + speed * 5.2);
+
+      currPtr.set(nx, ny);
+      prevPtr.set(nx, ny);
+    });
+
+    function resize() {
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      if (w > 0 && h > 0) {
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let heroVisible = true;
+    new IntersectionObserver(
+      (entries) => { heroVisible = entries[0].isIntersecting; },
+      { threshold: 0.05 }
+    ).observe(document.getElementById('hero-section'));
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!heroVisible) return;
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const damp = Math.exp(-dt * 3.2);
+
+      // Viscous fluid damping: settles cleanly to 0 when you stop stirring!
+      velSmooth.multiplyScalar(damp);
+      swirlAccum *= Math.exp(-dt * 1.45);
+      energy *= Math.exp(-dt * 2.2);
+
+      fluidUniforms.uTime.value = clock.elapsedTime;
+      fluidUniforms.uStirPos.value.lerp(currPtr, Math.min(1, dt * 12.0));
+      fluidUniforms.uStirVel.value.copy(velSmooth);
+      fluidUniforms.uSwirl.value = swirlAccum;
+      fluidUniforms.uEnergy.value = energy;
+
+      // Smooth intact <-> exploded crossfade strictly driven by hover state
+      const targetExplode = hasPointer ? 1.0 : 0.0;
+      explodeBlend += (targetExplode - explodeBlend) * Math.min(1, dt * 6.5);
+
+      const intactOp = 1.0 - explodeBlend;
+      const explodedOp = explodeBlend;
+      intactGroup.visible = intactOp > 0.01;
+      explodedGroup.visible = explodedOp > 0.01;
+
+      for (let i = 0; i < intactMats.length; i++) {
+        intactMats[i].opacity = intactOp;
+        intactMats[i].depthWrite = intactOp > 0.5;
+      }
+      for (let i = 0; i < explodedMats.length; i++) {
+        explodedMats[i].opacity = explodedOp;
+        explodedMats[i].depthWrite = explodedOp > 0.5;
+      }
+
+      // Lift the 7 exploded ingredient layers smoothly on hover + move them directly with YOUR cursor stir!
+      if (explodedGroup.visible) {
+        const ease = explodeBlend * explodeBlend * (3.0 - 2.0 * explodeBlend);
+        for (let i = 0; i < ingredientParts.length; i++) {
+          const p = ingredientParts[i];
+          const stirPushX = velSmooth.x * 0.055 * (1 + i * 0.12);
+          const stirPushY = velSmooth.y * 0.055 * (1 + i * 0.12);
+          p.node.position.x = p.restPos.x + p.explodeX * ease + stirPushX;
+          p.node.position.y = p.restPos.y + p.explodeY * ease + stirPushY;
+          p.node.position.z = p.restPos.z + p.explodeZ * ease;
+          p.node.rotation.z = p.restRot.z + swirlAccum * 0.24 * (i % 2 === 0 ? 1 : -1);
+        }
+      }
+
+      // Subtle tactile 3D tilt ONLY while interacting, returning flat at rest
+      const targetRx = hasPointer ? -currPtr.y * 0.14 : 0;
+      const targetRy = hasPointer ?  currPtr.x * 0.14 : 0;
+      bowlPivot.rotation.x += (targetRx - bowlPivot.rotation.x) * Math.min(1, dt * 6.0);
+      bowlPivot.rotation.y += (targetRy - bowlPivot.rotation.y) * Math.min(1, dt * 6.0);
+
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>

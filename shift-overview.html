@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RenFOODHaus — Manager Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-dark: #252524;
+      --bg-dark-card: #32322F;
+      --bg-cream: #F5F1EB;
+      --bg-blush: #F2DDD2;
+      --accent-red: #DF3E4B;
+      --accent-red-bright: #EA3C4A;
+      --ink-dark: #1E1D1B;
+      --ink-muted: #6C6862;
+      --ink-light-muted: #9D9A94;
+      --green-pill: #2F4F3B;
+      --green-text: #7BE09B;
+      --surface-card: #FFFFFF;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-cream);
+      color: var(--ink-dark);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .screen {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 86% 88%, #F2D8CC 0%, #F5EFE8 44%, #F7F4EF 100%);
+      display: grid;
+      grid-template-columns: 35.5% 64.5%;
+    }
+
+    /* Full-bleed angled dark sidebar + crimson stripe divider SVG */
+    .divider-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* ================= LEFT DARK SIDEBAR ================= */
+    .sidebar {
+      position: relative;
+      z-index: 3;
+      height: 100%;
+      padding: clamp(20px, 3vh, 34px) clamp(24px, 2.8vw, 40px) clamp(18px, 2.6vh, 30px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #FFFFFF;
+    }
+
+    /* Top header block inside subtle lighter dark curved zone */
+    .sidebar-top {
+      position: relative;
+      padding-bottom: clamp(14px, 2vh, 22px);
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 13px;
+      border-radius: 6px;
+      background: var(--accent-red);
+      color: #FFFFFF;
+      font-size: clamp(10px, 0.8vw, 12px);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: clamp(12px, 1.8vh, 18px);
+    }
+
+    .dash-title {
+      font-size: clamp(26px, 2.75vw, 42px);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      margin-bottom: 8px;
+    }
+
+    .dash-status {
+      font-size: clamp(10px, 0.82vw, 12.5px);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--ink-light-muted);
+      margin-bottom: clamp(14px, 2.2vh, 24px);
+    }
+
+    .manager-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      width: fit-content;
+    }
+
+    .manager-avatar {
+      width: clamp(36px, 3vw, 44px);
+      height: clamp(36px, 3vw, 44px);
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .manager-name {
+      font-size: clamp(13px, 1vw, 15px);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #FFFFFF;
+    }
+
+    .manager-role {
+      font-size: clamp(10px, 0.78vw, 12px);
+      font-weight: 500;
+      color: var(--ink-light-muted);
+      margin-top: 2px;
+    }
+
+    /* Sales KPI Block */
+    .sales-block {
+      padding: clamp(10px, 1.6vh, 18px) 0 clamp(12px, 1.8vh, 20px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      max-width: 82%;
+    }
+
+    .section-eyebrow {
+      font-size: clamp(10px, 0.8vw, 12px);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--ink-light-muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .sales-figure {
+      font-size: clamp(32px, 3.3vw, 50px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.06;
+      color: #FFFFFF;
+      margin-bottom: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .delta-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(54, 114, 76, 0.42);
+      border: 1px solid rgba(114, 219, 146, 0.28);
+      color: var(--green-text);
+      font-size: clamp(11px, 0.82vw, 13px);
+      font-weight: 600;
+    }
+
+    /* Hourly Volume Bar Chart */
+    .chart-block {
+      padding: clamp(12px, 1.8vh, 20px) 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      max-width: 88%;
+    }
+
+    .chart-area {
+      position: relative;
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .y-axis {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: clamp(92px, 13.5vh, 132px);
+      font-size: 10px;
+      color: #87847E;
+      text-align: right;
+      padding-right: 2px;
+      padding-bottom: 2px;
+    }
+
+    .bars-wrap {
+      position: relative;
+      height: clamp(92px, 13.5vh, 132px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 0 2px;
+      background-image: linear-gradient(to top, rgba(255,255,255,0.08) 1px, transparent 1px);
+      background-size: 100% 25%;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .bar-col {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .bar-stack {
+      width: 100%;
+      max-width: 11px;
+      border-radius: 3px 3px 1px 1px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 140ms ease, filter 140ms ease;
+    }
+
+    .bar-col:hover .bar-stack {
+      transform: scaleY(1.04);
+      filter: brightness(1.12);
+    }
+
+    .bar-red {
+      width: 100%;
+      background: #E83C4A;
+    }
+
+    .bar-cream {
+      width: 100%;
+      background: #EAE5DC;
+    }
+
+    .x-axis {
+      grid-column: 2;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #87847E;
+      margin-top: 4px;
+      padding: 0 2px;
+    }
+
+    /* Tables Occupancy Row */
+    .tables-block {
+      padding-top: clamp(10px, 1.4vh, 16px);
+      max-width: 96%;
+    }
+
+    .table-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .table-pill {
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: clamp(10.5px, 0.82vw, 12.5px);
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #DDD8D0;
+      cursor: pointer;
+      transition: transform 120ms ease, filter 120ms ease, border-color 120ms ease;
+    }
+
+    .table-pill:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.15);
+    }
+
+    .table-pill.t-red {
+      background: rgba(168, 47, 57, 0.45);
+      border-color: rgba(226, 70, 82, 0.65);
+      color: #F9D2D5;
+    }
+
+    .table-pill.t-amber {
+      background: rgba(154, 114, 48, 0.42);
+      border-color: rgba(214, 164, 74, 0.62);
+      color: #F7E3BE;
+    }
+
+    .table-pill.t-green {
+      background: rgba(48, 108, 68, 0.46);
+      border-color: rgba(88, 179, 117, 0.62);
+      color: #CBEFD6;
+    }
+
+    /* ================= RIGHT MAIN WORKSPACE ================= */
+    .workspace {
+      position: relative;
+      z-index: 3;
+      height: 100%;
+      padding: clamp(22px, 3.2vh, 38px) clamp(24px, 3vw, 44px) clamp(20px, 2.8vh, 34px) clamp(12px, 1.6vw, 24px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Chamfered Top Navigation Bar */
+    .top-nav-shell {
+      position: relative;
+      width: 100%;
+      height: clamp(46px, 5.8vh, 60px);
+      display: flex;
+      align-items: center;
+      padding: 5px 8px;
+      background: rgba(255, 255, 255, 0.45);
+      border: 1.5px solid #D9D2C8;
+      border-radius: 10px;
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    }
+
+    .top-nav {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr 0.9fr 1.1fr 0.95fr;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-tab {
+      height: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      font-size: clamp(12px, 1.02vw, 15.5px);
+      font-weight: 500;
+      color: #3F3C38;
+      border-radius: 7px;
+      transition: background 140ms ease, color 140ms ease;
+      white-space: nowrap;
+      padding: 0 10px;
+    }
+
+    .nav-tab:hover:not(.active) {
+      background: rgba(35, 35, 32, 0.06);
+      color: #1A1917;
+    }
+
+    .nav-tab.active {
+      background: linear-gradient(180deg, #E64250 0%, #D43442 100%);
+      color: #FFFFFF;
+      font-weight: 600;
+      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      box-shadow: 0 4px 12px rgba(217, 65, 75, 0.28);
+    }
+
+    /* Main 2-Column Content Grid */
+    .content-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.52fr 0.88fr;
+      gap: clamp(20px, 2.6vw, 38px);
+      align-items: start;
+      padding-top: clamp(20px, 3.2vh, 38px);
+    }
+
+    .col-heading {
+      font-size: clamp(14px, 1.25vw, 19px);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--ink-dark);
+      margin-bottom: clamp(16px, 2.5vh, 26px);
+      text-transform: uppercase;
+    }
+
+    /* Priority Queue Scrollable Column with Next-Dish Peek at Bottom */
+    .queue-section {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .queue-viewport {
+      position: relative;
+      height: clamp(430px, 65vh, 610px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 26px 14px 52px 34px;
+      margin-left: -34px;
+      margin-top: 0;
+      scroll-snap-type: y proximity;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      mask-image: linear-gradient(to bottom, #000 0%, #000 84%, rgba(0,0,0,0.42) 95%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, rgba(0,0,0,0.42) 95%, transparent 100%);
+    }
+
+    .queue-viewport::-webkit-scrollbar {
+      display: none;
+    }
+
+    .queue-stack {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(28px, 3.6vh, 38px);
+    }
+
+    .dish-card-wrap {
+      position: relative;
+      padding-left: clamp(32px, 3vw, 44px);
+      scroll-snap-align: start;
+      cursor: pointer;
+    }
+
+    .dish-card {
+      position: relative;
+      z-index: 2;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(220, 212, 202, 0.85);
+      border-radius: 14px;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+      box-shadow: 0 14px 30px rgba(72, 54, 42, 0.08);
+      min-height: clamp(148px, 20.5vh, 192px);
+      display: grid;
+      grid-template-columns: 44% 56%;
+      align-items: center;
+      padding: clamp(14px, 2vh, 22px) clamp(16px, 2vw, 26px) clamp(14px, 2vh, 22px) 0;
+      transition: box-shadow 200ms ease, border-color 200ms ease;
+    }
+
+    .dish-card-wrap:hover .dish-card {
+      box-shadow: 0 18px 36px rgba(217, 65, 75, 0.14);
+      border-color: rgba(223, 62, 75, 0.35);
+    }
+
+    .dish-photo-slot {
+      position: relative;
+      height: 100%;
+    }
+
+    .dish-photo {
+      position: absolute;
+      z-index: 5;
+      top: 50%;
+      left: 10px;
+      transform: translateY(-50%) scale(1);
+      width: clamp(142px, 13.4vw, 192px);
+      height: clamp(132px, 17.5vh, 178px);
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.2));
+      transition: opacity 240ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dish-photo.exploded {
+      opacity: 0;
+      transform: translateY(-50%) scale(0.94);
+      width: clamp(150px, 14.2vw, 202px);
+      height: clamp(148px, 19.5vh, 196px);
+      left: 6px;
+      filter: drop-shadow(0 16px 20px rgba(0, 0, 0, 0.24));
+    }
+
+    .dish-card-wrap:hover .dish-photo.intact {
+      opacity: 0;
+      transform: translateY(-50%) scale(0.94);
+    }
+
+    .dish-card-wrap:hover .dish-photo.exploded {
+      opacity: 1;
+      transform: translateY(-50%) scale(1.03);
+    }
+
+    .dish-info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      padding-left: clamp(8px, 1.2vw, 18px);
+    }
+
+    .dish-title {
+      font-size: clamp(17px, 1.55vw, 23px);
+      font-weight: 700;
+      color: var(--ink-dark);
+      letter-spacing: -0.01em;
+    }
+
+    .dish-sub {
+      font-size: clamp(12.5px, 1.02vw, 15.5px);
+      font-weight: 500;
+      color: #46433F;
+    }
+
+    .dish-meta {
+      font-size: clamp(12px, 0.98vw, 14.5px);
+      font-weight: 600;
+      color: #B44B52;
+      margin-bottom: 6px;
+    }
+
+    .dish-meta.done {
+      color: #2E7D52;
+    }
+
+    .chamfer-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      padding: 10px 20px;
+      font-family: inherit;
+      font-size: clamp(11.5px, 0.92vw, 14px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #FFFFFF;
+      background: #282826;
+      border-radius: 6px;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+      cursor: pointer;
+      transition: transform 130ms ease, background 130ms ease, box-shadow 130ms ease;
+    }
+
+    .chamfer-btn:hover {
+      background: #171715;
+      transform: translateY(-1px);
+    }
+
+    .chamfer-btn:active {
+      transform: translateY(1px);
+    }
+
+    .chamfer-btn.expedited {
+      background: #2E7D52;
+    }
+
+    .chamfer-btn.btn-red {
+      background: linear-gradient(180deg, #EB4250 0%, #DA3442 100%);
+      box-shadow: 0 8px 20px rgba(223, 62, 75, 0.28);
+    }
+
+    .chamfer-btn.btn-red:hover {
+      background: linear-gradient(180deg, #F04B59 0%, #CE2C3A 100%);
+    }
+
+    /* ================= RIGHT COLUMN: STAFF ON SHIFT ================= */
+    .staff-col {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(14px, 2vh, 20px);
+    }
+
+    .station-card {
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(220, 212, 202, 0.85);
+      border-radius: 14px;
+      clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 12px);
+      box-shadow: 0 14px 28px rgba(72, 54, 42, 0.07);
+      padding: clamp(16px, 2.2vh, 22px) clamp(16px, 1.8vw, 22px);
+    }
+
+    .station-title {
+      font-size: clamp(11.5px, 0.92vw, 13.5px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #46433E;
+      text-transform: uppercase;
+      margin-bottom: clamp(12px, 1.8vh, 18px);
+    }
+
+    .staff-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .staff-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: clamp(10px, 1.4vh, 14px) 4px;
+      border-bottom: 1px solid #ECE7E0;
+      text-decoration: none;
+      color: inherit;
+      transition: background 130ms ease;
+      border-radius: 8px;
+    }
+
+    .staff-item:last-child {
+      border-bottom: none;
+      padding-bottom: 2px;
+    }
+
+    .staff-item:hover {
+      background: rgba(223, 62, 75, 0.05);
+    }
+
+    .staff-avatar {
+      width: clamp(38px, 3.2vw, 48px);
+      height: clamp(38px, 3.2vw, 48px);
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1.5px solid #EAE4DC;
+    }
+
+    .staff-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .staff-name {
+      font-size: clamp(13.5px, 1.05vw, 16px);
+      font-weight: 700;
+      color: var(--ink-dark);
+      line-height: 1.2;
+    }
+
+    .staff-sub {
+      font-size: clamp(11px, 0.84vw, 13px);
+      color: var(--ink-muted);
+      line-height: 1.32;
+    }
+
+    /* Mini load bar sparkline for Ken J. */
+    .mini-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .mini-bars span {
+      width: 4px;
+      border-radius: 2px;
+      background: #D7D1C9;
+    }
+
+    .mini-bars span.hi {
+      background: #DF4B57;
+    }
+
+    /* Dark Status Box (Order Backlog / Kitchen Temp) */
+    .status-dark-card {
+      background: #2C2C2A;
+      color: #EAE6DF;
+      border-radius: 12px;
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 10px);
+      padding: clamp(14px, 1.8vh, 18px) clamp(16px, 1.8vw, 20px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.14);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: clamp(12.5px, 0.98vw, 15px);
+      font-weight: 500;
+    }
+
+    .status-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: #DCD7CF;
+    }
+
+    .status-val-low {
+      color: #7BE09B;
+      font-weight: 700;
+    }
+
+    .status-val-temp {
+      color: #F4A261;
+      font-weight: 700;
+    }
+
+    /* ================= BOTTOM FOOTER ACTIONS ================= */
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 14px;
+      padding-top: 10px;
+    }
+
+    .footer-actions .chamfer-btn {
+      height: clamp(42px, 5.2vh, 52px);
+      padding: 0 clamp(18px, 2vw, 26px);
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    }
+
+    /* ================= END SHIFT REPORT MODAL ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 20, 18, 0.58);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 26px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .modal-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-bottom: 18px;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .modal-stat {
+      background: #F7F4EF;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .modal-stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+
+    .modal-stat-val {
+      font-size: 18px;
+      font-weight: 800;
+      margin-top: 3px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="screen">
+    <!-- Angled Dark Sidebar + Curved Crimson Ribbon Divider (from dissect_02) -->
+    <svg class="divider-bg" viewBox="0 0 1440 920" preserveAspectRatio="none" aria-hidden="true">
+      <!-- Crimson accent edge ribbon -->
+      <path
+        d="M 0,0 L 502,0
+           L 402,212
+           C 386,246 386,282 400,320
+           L 682,920
+           L 0,920 Z"
+        fill="#DF3E4B"
+      />
+      <!-- Main charcoal sidebar body -->
+      <path
+        d="M 0,0 L 478,0
+           L 386,208
+           C 372,242 372,278 386,318
+           L 652,920
+           L 0,920 Z"
+        fill="#252524"
+      />
+      <!-- Lighter charcoal upper header shelf with curved bottom-right corner -->
+      <path
+        d="M 0,0 L 460,0
+           L 332,296
+           C 316,330 288,348 248,348
+           L 0,348 Z"
+        fill="#323230"
+        stroke="rgba(255,255,255,0.08)"
+        stroke-width="1.2"
+      />
+    </svg>
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="live-badge">LIVE SHIFT &bull; TERMINAL 04</div>
+        <h1 class="dash-title">MANAGER<br />DASHBOARD</h1>
+        <p class="dash-status">11:42 AM &bull; SYSTEM ACTIVE</p>
+
+        <div class="manager-row" id="manager-profile" title="Click to sign out / switch staff">
+          <img class="manager-avatar" src="assets/avatar-alex.png" alt="Alex M." />
+          <div>
+            <div class="manager-name">ALEX M.</div>
+            <div class="manager-role">SHIFT MANAGER</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sales-block">
+        <div class="section-eyebrow">TOTAL SHIFT SALES</div>
+        <div class="sales-figure" id="sales-figure">$12,788.56</div>
+        <span class="delta-pill">+8.2% vs yesterday</span>
+      </div>
+
+      <div class="chart-block">
+        <div class="section-eyebrow">HOURLY VOLUME (8 AM – 11 PM)</div>
+        <div class="chart-area">
+          <div class="y-axis">
+            <span>100</span>
+            <span>75</span>
+            <span>50</span>
+            <span>25</span>
+            <span>0</span>
+          </div>
+          <div class="bars-wrap" id="hourly-bars"></div>
+          <div class="x-axis">
+            <span>8 AM</span>
+            <span>12 PM</span>
+            <span>4 PM</span>
+            <span>6 PM</span>
+            <span>10 PM</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tables-block">
+        <div class="section-eyebrow">TABLES: 18 / 24 OCCUPIED</div>
+        <div class="table-pills">
+          <button class="table-pill t-red" data-table="Table 04">Table 04</button>
+          <button class="table-pill" data-table="Table 12">Table 12</button>
+          <button class="table-pill t-amber" data-table="Table 07">Table 07</button>
+          <button class="table-pill t-green" data-table="Table 09">Table 09</button>
+          <button class="table-pill" data-table="Table 15">Table 15</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE -->
+    <main class="workspace">
+      <!-- Top Navigation Tab Bar -->
+      <header class="top-nav-shell">
+        <nav class="top-nav" aria-label="Dashboard sections">
+          <a class="nav-tab active" href="shift-overview.html">Shift Overview</a>
+          <a class="nav-tab" href="kitchen-queue.html">Kitchen Queue</a>
+          <a class="nav-tab" href="staff-floor.html">Staff Floor</a>
+          <a class="nav-tab" href="inventory.html">Sales Analytics</a>
+          <a class="nav-tab" href="live-orders.html">Live Orders</a>
+        </nav>
+      </header>
+
+      <!-- Main Grid -->
+      <div class="content-grid">
+        <!-- Kitchen Priority Queue (scrolls through 6 dishes with peek at bottom + hover explode) -->
+        <section class="queue-section" aria-label="Kitchen Priority Queue">
+          <h2 class="col-heading" style="margin-bottom: 10px;">KITCHEN PRIORITY QUEUE</h2>
+          <div class="queue-viewport">
+            <div class="queue-stack" id="priority-queue"></div>
+          </div>
+        </section>
+
+        <!-- Staff on Shift -->
+        <section class="staff-col" aria-label="Staff on Shift">
+          <h2 class="col-heading" style="margin-bottom: 4px;">STAFF ON SHIFT</h2>
+
+          <div class="station-card">
+            <div class="station-title">STATION LOAD</div>
+            <div class="staff-list">
+              <a class="staff-item" href="staff-floor.html">
+                <img class="staff-avatar" src="assets/avatar-ken.png" alt="Ken J." />
+                <div class="staff-meta">
+                  <div class="staff-name">Ken J.</div>
+                  <div class="staff-sub">Cashier<br />Register 01</div>
+                </div>
+                <div class="mini-bars" aria-hidden="true">
+                  <span style="height: 36%;"></span>
+                  <span style="height: 55%;"></span>
+                  <span style="height: 92%;" class="hi"></span>
+                  <span style="height: 45%;"></span>
+                  <span style="height: 62%;"></span>
+                  <span style="height: 82%;" class="hi"></span>
+                  <span style="height: 48%;"></span>
+                </div>
+              </a>
+
+              <a class="staff-item" href="staff-floor.html">
+                <img class="staff-avatar" src="assets/avatar-maya.png" alt="Maya L." />
+                <div class="staff-meta">
+                  <div class="staff-name">Maya L.</div>
+                  <div class="staff-sub">Waitstaff<br />6 Tables</div>
+                </div>
+              </a>
+
+              <a class="staff-item" href="staff-floor.html">
+                <img class="staff-avatar" src="assets/avatar-hiro.png" alt="Chef Hiro" />
+                <div class="staff-meta">
+                  <div class="staff-name">Chef Hiro</div>
+                  <div class="staff-sub">Kitchen Head<br />8 Orders Pending</div>
+                </div>
+              </a>
+            </div>
+          </div>
+
+          <div class="status-dark-card">
+            <div class="status-row">
+              <span class="status-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 3L2 20h20L12 3z" fill="#F2B830" />
+                  <path d="M12 9v5M12 17h.01" stroke="#252524" stroke-width="2.2" stroke-linecap="round" />
+                </svg>
+                Order Backlog:
+              </span>
+              <span class="status-val-low" id="backlog-status">Low</span>
+            </div>
+            <div class="status-row">
+              <span class="status-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0z" stroke="#DF4B57" stroke-width="2" />
+                  <circle cx="12" cy="17.5" r="2" fill="#DF4B57" />
+                </svg>
+                Kitchen Temp:
+              </span>
+              <span class="status-val-temp">22&deg;C</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Footer Action Buttons -->
+      <footer class="footer-actions">
+        <button type="button" id="alert-floor-btn" class="chamfer-btn">ALERT FLOOR</button>
+        <button type="button" id="end-shift-btn" class="chamfer-btn btn-red">
+          <span>END SHIFT REPORT</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </button>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Interactive End Shift Report Modal -->
+  <div class="modal-backdrop" id="shift-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <h3 class="modal-title" id="modal-title">End Shift Summary — Terminal 04</h3>
+      <p class="modal-sub">Shift Manager: Alex M. &bull; 11:42 AM Snapshot</p>
+      <div class="modal-stats">
+        <div class="modal-stat">
+          <div class="modal-stat-label">Total Sales</div>
+          <div class="modal-stat-val" id="modal-sales">$12,788.56</div>
+        </div>
+        <div class="modal-stat">
+          <div class="modal-stat-label">Tables Occupied</div>
+          <div class="modal-stat-val">18 / 24</div>
+        </div>
+        <div class="modal-stat">
+          <div class="modal-stat-label">Order Backlog</div>
+          <div class="modal-stat-val" style="color: #2E7D52;">Low</div>
+        </div>
+        <div class="modal-stat">
+          <div class="modal-stat-label">Active Staff</div>
+          <div class="modal-stat-val">11 On Floor</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="chamfer-btn" id="close-modal-btn">CLOSE</button>
+        <button type="button" class="chamfer-btn btn-red" id="signout-btn">SIGN OUT &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app-state.js"></script>
+  <script>
+    (function () {
+      const state = RenFoodState.load();
+
+      // Render Hourly Volume Bar Chart matching Page 2 exact bar heights
+      const hourlyData = [
+        { hour: '8 AM',  cream: 14, red: 4 },
+        { hour: '9 AM',  cream: 10, red: 4 },
+        { hour: '10 AM', cream: 16, red: 5 },
+        { hour: '11 AM', cream: 32, red: 22 },
+        { hour: '12 PM', cream: 24, red: 18 },
+        { hour: '1 PM',  cream: 52, red: 28 },
+        { hour: '2 PM',  cream: 26, red: 16 },
+        { hour: '3 PM',  cream: 40, red: 24 },
+        { hour: '4 PM',  cream: 24, red: 18 },
+        { hour: '5 PM',  cream: 15, red: 14 },
+        { hour: '6 PM',  cream: 36, red: 26 },
+        { hour: '7 PM',  cream: 48, red: 34 },
+        { hour: '8 PM',  cream: 56, red: 38 },
+        { hour: '9 PM',  cream: 36, red: 30 },
+        { hour: '10 PM', cream: 24, red: 22 },
+        { hour: '11 PM', cream: 16, red: 18 },
+        { hour: '12 AM', cream: 12, red: 6 }
+      ];
+
+      const barsHost = document.getElementById('hourly-bars');
+      hourlyData.forEach((d) => {
+        const col = document.createElement('div');
+        col.className = 'bar-col';
+        col.title = `${d.hour}: ${d.cream + d.red} orders`;
+        col.innerHTML = `
+          <div class="bar-stack" style="height: ${d.cream + d.red}%;">
+            <div class="bar-red" style="flex: ${d.red};"></div>
+            <div class="bar-cream" style="flex: ${d.cream};"></div>
+          </div>
+        `;
+        col.addEventListener('click', () => {
+          RenFoodState.toast(`${d.hour} Volume: ${d.cream + d.red} orders (${d.red} rush)`, 'dark');
+        });
+        barsHost.appendChild(col);
+      });
+
+      // Render Kitchen Priority Queue Cards
+      const queueHost = document.getElementById('priority-queue');
+      function renderPriorityQueue() {
+        queueHost.innerHTML = '';
+        state.priorityQueue.forEach((item, idx) => {
+          const isExpedited = item.status === 'expedited' || item.status === 'served';
+          const wrap = document.createElement('div');
+          wrap.className = 'dish-card-wrap';
+          wrap.innerHTML = `
+            <img
+              class="dish-photo intact"
+              src="${item.image}"
+              alt="${item.title}"
+            />
+            <img
+              class="dish-photo exploded"
+              src="${item.explodedImage || item.image}"
+              alt="${item.title} exploded"
+            />
+            <article class="dish-card">
+              <div class="dish-photo-slot"></div>
+              <div class="dish-info">
+                <h3 class="dish-title">${item.title}</h3>
+                <p class="dish-sub">${item.subtitle}</p>
+                <p class="dish-meta ${isExpedited ? 'done' : ''}">
+                  ${isExpedited ? (item.hasArrow ? 'Expedited • Priority Sent' : 'Served • Table 14') : item.meta}
+                </p>
+                <button type="button" class="chamfer-btn ${isExpedited ? 'expedited' : ''}" data-idx="${idx}">
+                  <span>${isExpedited ? (item.hasArrow ? 'EXPEDITED' : 'SERVED') : item.actionLabel}</span>
+                  ${item.hasArrow && !isExpedited ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' : ''}
+                </button>
+              </div>
+            </article>
+          `;
+          wrap.querySelector('button').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (item.hasArrow) {
+              item.status = item.status === 'expedited' ? 'rush' : 'expedited';
+              RenFoodState.toast(
+                item.status === 'expedited'
+                  ? `${item.title} expedited to pass!`
+                  : `${item.title} returned to Rush queue`,
+                item.status === 'expedited' ? 'green' : 'dark'
+              );
+            } else {
+              item.status = item.status === 'served' ? 'ready' : 'served';
+              RenFoodState.toast(
+                item.status === 'served'
+                  ? `${item.title} marked served!`
+                  : `${item.title} marked Ready`,
+                item.status === 'served' ? 'green' : 'dark'
+              );
+            }
+            RenFoodState.save(state);
+            renderPriorityQueue();
+          });
+          queueHost.appendChild(wrap);
+        });
+      }
+      renderPriorityQueue();
+
+      // Table pill clicks -> open Customer Order Menu (Page 6) for that table!
+      document.querySelectorAll('.table-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tbl = btn.dataset.table;
+          window.location.href = `order-menu.html?table=${encodeURIComponent(tbl)}`;
+        });
+      });
+
+      // Alert Floor button
+      document.getElementById('alert-floor-btn').addEventListener('click', () => {
+        RenFoodState.toast('Floor Alert broadcasted to all 11 active staff handhelds', 'red');
+      });
+
+      // End Shift Report Modal
+      const modal = document.getElementById('shift-modal');
+      document.getElementById('end-shift-btn').addEventListener('click', () => {
+        document.getElementById('modal-sales').textContent =
+          '$' + state.salesTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        modal.classList.add('open');
+      });
+      document.getElementById('close-modal-btn').addEventListener('click', () => {
+        modal.classList.remove('open');
+      });
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.remove('open');
+      });
+      document.getElementById('signout-btn').addEventListener('click', () => {
+        window.location.href = 'index.html';
+      });
+      document.getElementById('manager-profile').addEventListener('click', () => {
+        window.location.href = 'index.html';
+      });
+    })();
+  </script>
+</body>
+</html>
