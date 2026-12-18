@@ -637,17 +637,14 @@
 
       <!-- Right Menu & Floating Cart -->
       <div class="hero-right">
-        <div>
-          <div class="top-status-bar" id="top-status-bar">11:42 AM &bull; 4 OVERDUE &bull; 10 PENDING</div>
-          <header class="cat-bar">
-            <button type="button" class="cat-btn active" data-cat="Ramen">Ramen</button>
-            <button type="button" class="cat-btn" data-cat="Sushi">Sushi</button>
-            <button type="button" class="cat-btn" data-cat="Sides">Sides</button>
-            <button type="button" class="cat-btn" data-cat="Drinks">Drinks</button>
-            <span class="cat-divider" aria-hidden="true"></span>
-            <a class="table-link" id="table-badge" href="shift-overview.html" title="Back to Shift Overview">Table 04</a>
-          </header>
-        </div>
+        <header class="cat-bar">
+          <button type="button" class="cat-btn active" data-cat="Ramen">Ramen</button>
+          <button type="button" class="cat-btn" data-cat="Sushi">Sushi</button>
+          <button type="button" class="cat-btn" data-cat="Sides">Sides</button>
+          <button type="button" class="cat-btn" data-cat="Drinks">Drinks</button>
+          <span class="cat-divider" aria-hidden="true"></span>
+          <a class="table-link" id="table-badge" href="shift-overview.html" title="Back to Shift Overview">Table 04</a>
+        </header>
 
         <div class="menu-list" id="menu-list"></div>
 
@@ -1254,6 +1251,65 @@
       return cloned;
     }
 
+    // Subtle organic 3D ramen noodle strands peeking through the miso broth (3 gentle drifting clusters)
+    const noodleBaseMat = new THREE.MeshStandardMaterial({
+      color: 0xE6D19C,
+      roughness: 0.36,
+      metalness: 0.02
+    });
+    const noodleClusters = [
+      { cx: -0.04, cy: -0.18, count: 6, radius: 0.24, angleBase: 0.35, phase: 0.4 },
+      { cx:  0.10, cy:  0.08, count: 5, radius: 0.22, angleBase: 2.15, phase: 2.2 },
+      { cx: -0.14, cy: -0.02, count: 5, radius: 0.20, angleBase: 4.10, phase: 4.1 }
+    ];
+    noodleClusters.forEach((cl) => {
+      const grp = new THREE.Group();
+      for (let s = 0; s < cl.count; s++) {
+        const pts = [];
+        const ang = cl.angleBase + (s - cl.count * 0.5) * 0.34;
+        const cosA = Math.cos(ang), sinA = Math.sin(ang);
+        const perpX = -sinA, perpY = cosA;
+        const len = cl.radius * (1.25 + ((s * 37) % 10) * 0.045);
+        const waveAmp = 0.032 + (s % 3) * 0.012;
+        const waveFreq = 1.6 + (s % 2) * 0.55;
+        const offsetP = (s - (cl.count - 1) * 0.5) * 0.032;
+        for (let k = 0; k <= 12; k++) {
+          const u = k / 12;
+          const along = (u - 0.5) * len;
+          const across = offsetP + Math.sin(u * Math.PI * waveFreq + s * 1.1) * waveAmp;
+          const x = cl.cx + cosA * along + perpX * across;
+          const y = cl.cy + sinA * along + perpY * across;
+          // Gently arch in and out of the miso broth surface (-0.026 submerged -> +0.008 peeking through!)
+          const z = -0.016 + Math.sin(u * Math.PI) * 0.024 + Math.cos(u * Math.PI * 2.0 + s) * 0.006;
+          pts.push(new THREE.Vector3(x, y, z));
+        }
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const tubeGeom = new THREE.TubeGeometry(curve, 24, 0.0085, 7, false);
+        const mat = prepWaveMaterial(noodleBaseMat, explodedMats, 'exploded-part', 'nori');
+        mat.color.setHex(s % 2 === 0 ? 0xEAD6A2 : 0xDEC489);
+        const mesh = new THREE.Mesh(tubeGeom, mat);
+        mesh.renderOrder = 3;
+        grp.add(mesh);
+      }
+      explodedGroup.add(grp);
+      ingredientParts.push({
+        node: grp,
+        isWorldSpace: true,
+        restPos: grp.position.clone(),
+        restRot: grp.rotation.clone(),
+        centerXY: new THREE.Vector2(cl.cx, cl.cy),
+        offX: 0, offY: 0, offZ: 0,
+        velX: 0, velY: 0, velZ: 0,
+        rotZ: 0, rotVelZ: 0,
+        explodeZ: 0.012,
+        spreadX: 0,
+        spreadY: 0,
+        weight: 0.52,
+        maxTravel: 0.09,
+        phase: cl.phase
+      });
+    });
+
     function normalizeAndAttach(gltf, targetGroup, matList, isExploded) {
       const root = gltf.scene;
       if (isExploded) {
@@ -1382,7 +1438,7 @@
         }
       }
 
-      // Trim ONLY the light-green blob strictly between the egg & bamboo (x: 0.22..0.44, y <= 0.055) — never touches any onion leaves!
+      // Keep ONLY the green onion region on model_part6 (X >= 0.08, Y >= 0.065) — deletes lower light-green blob & badly cut bamboo!
       function trimScallionLowerBlob(mesh) {
         const geom = mesh.geometry;
         if (!geom || !geom.attributes.position) return;
@@ -1400,8 +1456,7 @@
           vC.fromBufferAttribute(pos, i2).applyMatrix4(matW);
           const xMean = (vA.x + vB.x + vC.x) / 3.0;
           const yMean = (vA.y + vB.y + vC.y) / 3.0;
-          const inLowerBambooBlob = (xMean >= 0.20 && xMean <= 0.46 && yMean <= 0.06);
-          if (!inLowerBambooBlob) {
+          if (xMean >= 0.08 && yMean >= 0.065) {
             newIdx.push(i0, i1, i2);
           }
         }
@@ -1518,8 +1573,6 @@
             }
             if (isScallions) {
               trimScallionLowerBlob(child);
-              // Keep ONLY the main green onion cluster mainland — deletes all detached green & badly-cut bamboo islands!
-              keepLargestComponent(child.geometry);
             }
             child.renderOrder = isNori ? 4 : 3;
             child.material = Array.isArray(child.material)
@@ -1750,14 +1803,22 @@
           p.offZ += p.velZ * dt;
           p.rotZ += p.rotVelZ * dt;
 
-          // root.rotation.x = +PI/2 (Y-up GLB facing camera):
-          //   World +X = Local +X, World +Y = Local -Z, World +Z (float above broth!) = Local +Y
-          p.node.position.x = p.restPos.x + p.offX;
-          p.node.position.y = p.restPos.y + p.offZ;
-          p.node.position.z = p.restPos.z - p.offY;
-          p.node.rotation.y = p.restRot.y + p.rotZ;
-          p.node.rotation.x = p.restRot.x - p.offY * 0.18;
-          p.node.rotation.z = p.restRot.z - p.offX * 0.18;
+          if (p.isWorldSpace) {
+            // World-space procedural noodle clusters (directly under explodedGroup, Z-up)
+            p.node.position.x = p.restPos.x + p.offX;
+            p.node.position.y = p.restPos.y + p.offY;
+            p.node.position.z = p.restPos.z + p.offZ;
+            p.node.rotation.z = p.restRot.z + p.rotZ * 0.6;
+          } else {
+            // root.rotation.x = +PI/2 (Y-up GLB facing camera):
+            //   World +X = Local +X, World +Y = Local -Z, World +Z (float above broth!) = Local +Y
+            p.node.position.x = p.restPos.x + p.offX;
+            p.node.position.y = p.restPos.y + p.offZ;
+            p.node.position.z = p.restPos.z - p.offY;
+            p.node.rotation.y = p.restRot.y + p.rotZ;
+            p.node.rotation.x = p.restRot.x - p.offY * 0.18;
+            p.node.rotation.z = p.restRot.z - p.offX * 0.18;
+          }
         }
       }
 
