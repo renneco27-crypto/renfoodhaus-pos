@@ -1228,6 +1228,8 @@
 
     function prepWaveMaterial(mat, list, mode, isNori) {
       const cloned = mat.clone();
+      // Unique shader cache key so seaweed (isNori=true) NEVER reuses the blob-discard shader compiled for other parts!
+      cloned.customProgramCacheKey = () => `${mode}_${isNori ? 'nori' : 'food'}`;
       // Intact backing bowl stays 100% opaque (transparent: false) so UI background NEVER bleeds through!
       cloned.transparent = (mode !== 'intact');
       cloned.opacity = 1.0;
@@ -1272,22 +1274,111 @@
         if (obj.name && obj.name.startsWith('model_part')) partNodes.push(obj);
       });
 
+      const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
+
+      // Split model_part4 (the 3 separate Chashu slices) into 3 independent rigid floating meshes
+      // (Egg is safely in its own separate model_part0, so it is NEVER touched!)
+      function splitThreeChashuSlices(mesh, parentNode, matList) {
+        const geom = mesh.geometry;
+        if (!geom || !geom.attributes.position) return null;
+        const pos = geom.attributes.position;
+        const idx = geom.index;
+        const matW = mesh.matrixWorld;
+        const sliceCenters = [
+          new THREE.Vector2(-0.42,  0.02), // Top-left chashu slice
+          new THREE.Vector2(-0.34, -0.26), // Middle-left chashu slice
+          new THREE.Vector2(-0.14, -0.45)  // Bottom chashu slice
+        ];
+        const buckets = [[], [], []];
+        const triCount = idx ? idx.count / 3 : pos.count / 3;
+        for (let t = 0; t < triCount; t++) {
+          const i0 = idx ? idx.getX(t * 3)     : t * 3;
+          const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+          const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+          vA.fromBufferAttribute(pos, i0).applyMatrix4(matW);
+          vB.fromBufferAttribute(pos, i1).applyMatrix4(matW);
+          vC.fromBufferAttribute(pos, i2).applyMatrix4(matW);
+          const xMean = (vA.x + vB.x + vC.x) / 3.0;
+          const yMean = (vA.y + vB.y + vC.y) / 3.0;
+          // Assign each triangle to its nearest chashu slice center
+          let bestIdx = 0, bestDist = Infinity;
+          for (let s = 0; s < 3; s++) {
+            const d = Math.hypot(xMean - sliceCenters[s].x, yMean - sliceCenters[s].y);
+            if (d < bestDist) { bestDist = d; bestIdx = s; }
+          }
+          buckets[bestIdx].push(i0, i1, i2);
+        }
+        mesh.visible = false;
+        const created = [];
+        const weights = [0.82, 1.12, 0.96];
+        const phases  = [0.7,  2.8,  4.9];
+        const travels = [0.13, 0.16, 0.14];
+        buckets.forEach((bIdxList, sIdx) => {
+          if (bIdxList.length < 30) return;
+          const subGeom = geom.clone();
+          subGeom.setIndex(bIdxList);
+          const subMat = Array.isArray(mesh.material)
+            ? mesh.material.map((m) => prepWaveMaterial(m, matList, 'exploded-part', false))
+            : prepWaveMaterial(mesh.material, matList, 'exploded-part', false);
+          const subMesh = new THREE.Mesh(subGeom, subMat);
+          subMesh.renderOrder = 3;
+          subMesh.position.copy(mesh.position);
+          subMesh.rotation.copy(mesh.rotation);
+          subMesh.scale.copy(mesh.scale);
+          parentNode.add(subMesh);
+          created.push({
+            node: subMesh,
+            restPos: subMesh.position.clone(),
+            restRot: subMesh.rotation.clone(),
+            centerXY: sliceCenters[sIdx],
+            offX: 0, offY: 0, offZ: 0,
+            velX: 0, velY: 0, velZ: 0,
+            rotZ: 0, rotVelZ: 0,
+            explodeZ: 0.085 + sIdx * 0.012,
+            spreadX: (sIdx - 1) * 0.018,
+            spreadY: (sIdx - 1) * 0.022,
+            weight: weights[sIdx],
+            maxTravel: travels[sIdx],
+            phase: phases[sIdx]
+          });
+        });
+        return created;
+      }
+
       partNodes.forEach((node, idx) => {
         const partBox = new THREE.Box3().setFromObject(node);
         const partSize = partBox.getSize(new THREE.Vector3());
         const partCenter = partBox.getCenter(new THREE.Vector3());
-        const footprint = partSize.x * partSize.y;
-        // Seaweed parts in Meshy (4).glb are protected from the green/black blob removal
-        const isNori = (node.name === 'model_part1' || node.name === 'model_part3');
+        // model_part5 is the circular outer soup-blob residue ring -> hide it completely for spotless broth!
+        const isCircularResidue = (node.name === 'model_part5');
+        // model_part2 & model_part3 are BOTH seaweed sheets -> skip green/black blob removal so ZERO holes inside seaweed!
+        const isNori = (node.name === 'model_part2' || node.name === 'model_part3');
+        // model_part4 is the 3 Chashu slices -> split into 3 independently moving slices!
+        const isChashu = (node.name === 'model_part4');
 
+        let splitSlices = null;
         node.traverse((child) => {
           if (child.isMesh && child.material) {
+            if (isCircularResidue) {
+              child.visible = false;
+              return;
+            }
+            if (isChashu) {
+              splitSlices = splitThreeChashuSlices(child, node, matList);
+              return;
+            }
             child.renderOrder = isNori ? 4 : 3;
             child.material = Array.isArray(child.material)
               ? child.material.map((m) => prepWaveMaterial(m, matList, 'exploded-part', isNori))
               : prepWaveMaterial(child.material, matList, 'exploded-part', isNori);
           }
         });
+
+        if (isCircularResidue) return;
+        if (splitSlices && splitSlices.length) {
+          splitSlices.forEach((s) => ingredientParts.push(s));
+          return;
+        }
 
         const weight = isNori ? 0.35 : 0.95;
         const maxTravel = isNori ? 0.06 : 0.14;
@@ -1299,7 +1390,7 @@
           offX: 0, offY: 0, offZ: 0,
           velX: 0, velY: 0, velZ: 0,
           rotZ: 0, rotVelZ: 0,
-          explodeZ: isNori ? 0.05 : 0.085,
+          explodeZ: isNori ? 0.055 : 0.085,
           spreadX: 0,
           spreadY: 0,
           weight,
