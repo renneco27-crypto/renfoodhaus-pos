@@ -322,11 +322,12 @@
       justify-content: space-between;
     }
 
-    /* Consistent Folder-Cradle Top Nav Pill Bar */
+    /* Consistent Folder-Cradle Top Nav Pill Bar (identical width & height across all manager pages) */
     .top-nav-shell {
       position: relative;
-      width: 100%;
-      height: clamp(44px, 5.4vh, 52px);
+      width: min(100%, clamp(680px, 60vw, 880px));
+      height: 48px;
+      margin-left: auto;
       display: flex;
       align-items: center;
       padding: 0 8px;
