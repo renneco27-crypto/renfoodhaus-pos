@@ -870,15 +870,14 @@
         el.style.maskImage = 'none';
       }
 
-      function scheduleNextWipe() {
+      function scheduleNextWipe(delayMs) {
         if (cycleTimer) clearTimeout(cycleTimer);
         if (!isVideoVisible || !introDone) return;
-        // Start next upward horizontal wipe every 2.0s while the 4.0s clip is still actively running!
         cycleTimer = setTimeout(() => {
           if (!isVideoVisible || !introDone) return;
           if (activeSmoke === 'A') startInvisibleLineWipe(smokeA, smokeB, 'B');
           else startInvisibleLineWipe(smokeB, smokeA, 'A');
-        }, 1900);
+        }, delayMs);
       }
 
       function startInvisibleLineWipe(oldVid, newVid, nextName) {
@@ -897,19 +896,18 @@
         oldVid.style.opacity = '1';
         clearMask(oldVid);
 
-        // Keep BOTH old and new smoke videos actively running simultaneously during the invisible sweep!
         if (oldVid.paused) oldVid.play().catch(() => {});
         newVid.play().catch(() => {});
         newVid.style.opacity = '1';
 
-        const WIPE_MS = 2000;
+        // Exact math: 4.0s clip -> wipe runs 1.9s while old plays 1.9s->3.8s & new plays 0.0s->1.9s!
+        // When wipe finishes, newVid is already at 1.9s -> start next wipe 50ms later so NEITHER clip EVER hits 4.0s!
+        const WIPE_MS = 1900;
         const startTime = performance.now();
 
         function step(now) {
           if (!isVideoVisible) return;
           const t = Math.min(1, (now - startTime) / WIPE_MS);
-          // Invisible horizontal line sweeps smoothly TOP (-30%) -> BOTTOM (130%)
-          // Above line = new smoke video; Below line = old smoke video kept!
           const lineY = -30 + t * 160;
           const grad = `linear-gradient(to bottom, rgba(0,0,0,1) ${lineY - FEATHER}%, rgba(0,0,0,0) ${lineY + FEATHER}%)`;
           newVid.style.webkitMaskImage = grad;
@@ -925,7 +923,7 @@
             oldVid.style.opacity = '0';
             oldVid.style.zIndex = '1';
             activeSmoke = nextName;
-            scheduleNextWipe();
+            scheduleNextWipe(50);
           }
         }
         wipeRaf = requestAnimationFrame(step);
@@ -940,7 +938,7 @@
         clearMask(smokeA);
         if (isVideoVisible) {
           smokeA.play().catch(() => {});
-          scheduleNextWipe();
+          scheduleNextWipe(1900);
         }
         vidIntro.style.transition = 'opacity 550ms ease';
         vidIntro.style.opacity = '0';
@@ -967,7 +965,7 @@
               cur.style.zIndex = '2';
               clearMask(cur);
               cur.play().catch(() => {});
-              scheduleNextWipe();
+              scheduleNextWipe(400);
             }
           } else {
             if (wipeRaf) cancelAnimationFrame(wipeRaf);
