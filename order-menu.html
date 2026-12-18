@@ -1291,6 +1291,76 @@
 
       const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
 
+      // Remove tiny disconnected stray triangle islands (< minTris) via fast Union-Find on vertex indices
+      function stripStrayIslands(geom, minTris) {
+        if (!geom || !geom.attributes.position) return;
+        const pos = geom.attributes.position;
+        const idx = geom.index;
+        const vCount = pos.count;
+        const triCount = idx ? idx.count / 3 : vCount / 3;
+        const parent = new Int32Array(vCount);
+        for (let i = 0; i < vCount; i++) parent[i] = i;
+        function find(x) {
+          while (parent[x] !== x) {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+          }
+          return x;
+        }
+        for (let t = 0; t < triCount; t++) {
+          const a = idx ? idx.getX(t * 3)     : t * 3;
+          const b = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+          const c = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+          const ra = find(a), rb = find(b), rc = find(c);
+          if (rb !== ra) parent[rb] = ra;
+          if (rc !== ra) parent[rc] = ra;
+        }
+        const counts = new Map();
+        for (let t = 0; t < triCount; t++) {
+          const a = idx ? idx.getX(t * 3) : t * 3;
+          const r = find(a);
+          counts.set(r, (counts.get(r) || 0) + 1);
+        }
+        const newIdx = [];
+        for (let t = 0; t < triCount; t++) {
+          const a = idx ? idx.getX(t * 3)     : t * 3;
+          const b = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+          const c = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+          if ((counts.get(find(a)) || 0) >= minTris) {
+            newIdx.push(a, b, c);
+          }
+        }
+        if (newIdx.length > 30) {
+          geom.setIndex(newIdx);
+        }
+      }
+
+      // Trim the remaining light-green blob on model_part6 (scallions) strictly below Y = +0.07 (all scallions sit above Y = +0.07!)
+      function trimScallionLowerBlob(mesh) {
+        const geom = mesh.geometry;
+        if (!geom || !geom.attributes.position) return;
+        const pos = geom.attributes.position;
+        const idx = geom.index;
+        const matW = mesh.matrixWorld;
+        const triCount = idx ? idx.count / 3 : pos.count / 3;
+        const newIdx = [];
+        for (let t = 0; t < triCount; t++) {
+          const i0 = idx ? idx.getX(t * 3)     : t * 3;
+          const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+          const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+          vA.fromBufferAttribute(pos, i0).applyMatrix4(matW);
+          vB.fromBufferAttribute(pos, i1).applyMatrix4(matW);
+          vC.fromBufferAttribute(pos, i2).applyMatrix4(matW);
+          const yMean = (vA.y + vB.y + vC.y) / 3.0;
+          if (yMean >= 0.065) {
+            newIdx.push(i0, i1, i2);
+          }
+        }
+        if (newIdx.length > 30) {
+          geom.setIndex(newIdx);
+        }
+      }
+
       // Split model_part4 (the 3 separate Chashu slices) into 3 independent rigid floating meshes
       // (Egg is safely in its own separate model_part0, so it is NEVER touched!)
       function splitThreeChashuSlices(mesh, parentNode, matList) {
@@ -1334,6 +1404,8 @@
           if (bIdxList.length < 30) return;
           const subGeom = geom.clone();
           subGeom.setIndex(bIdxList);
+          // Remove tiny stray detached specks next to chashu slices
+          stripStrayIslands(subGeom, 80);
           const subMat = Array.isArray(mesh.material)
             ? mesh.material.map((m) => prepWaveMaterial(m, matList, 'exploded-part', 'food'))
             : prepWaveMaterial(mesh.material, matList, 'exploded-part', 'food');
@@ -1372,6 +1444,8 @@
         const isNori = (node.name === 'model_part2' || node.name === 'model_part3');
         // model_part1 is the bamboo shoots -> isolated light-green blob removal ONLY on bamboo (never touches scallions!)
         const isBamboo = (node.name === 'model_part1');
+        // model_part6 is the scallions -> trim lower light-green blob below Y=+0.065 (all scallions sit above Y=+0.07!)
+        const isScallions = (node.name === 'model_part6');
         // model_part4 is the 3 Chashu slices -> split cleanly along plotted diagonal gaps!
         const isChashu = (node.name === 'model_part4');
         const partKind = isNori ? 'nori' : (isBamboo ? 'bamboo' : 'food');
@@ -1386,6 +1460,13 @@
             if (isChashu) {
               splitSlices = splitThreeChashuSlices(child, node, matList);
               return;
+            }
+            if (isNori) {
+              // Remove tiny disconnected floating leftover texture specks around the seaweed sheets!
+              stripStrayIslands(child.geometry, 250);
+            }
+            if (isScallions) {
+              trimScallionLowerBlob(child);
             }
             child.renderOrder = isNori ? 4 : 3;
             child.material = Array.isArray(child.material)
