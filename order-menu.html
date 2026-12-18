@@ -1335,6 +1335,53 @@
         }
       }
 
+      // Keep ONLY the single largest connected polygon mainland (deletes all detached stray islands)
+      function keepLargestComponent(geom) {
+        if (!geom || !geom.attributes.position) return;
+        const pos = geom.attributes.position;
+        const idx = geom.index;
+        const vCount = pos.count;
+        const triCount = idx ? idx.count / 3 : vCount / 3;
+        const parent = new Int32Array(vCount);
+        for (let i = 0; i < vCount; i++) parent[i] = i;
+        function find(x) {
+          while (parent[x] !== x) {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+          }
+          return x;
+        }
+        for (let t = 0; t < triCount; t++) {
+          const a = idx ? idx.getX(t * 3)     : t * 3;
+          const b = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+          const c = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+          const ra = find(a), rb = find(b), rc = find(c);
+          if (rb !== ra) parent[rb] = ra;
+          if (rc !== ra) parent[rc] = ra;
+        }
+        const counts = new Map();
+        let bestRoot = -1, bestCount = 0;
+        for (let t = 0; t < triCount; t++) {
+          const a = idx ? idx.getX(t * 3) : t * 3;
+          const r = find(a);
+          const next = (counts.get(r) || 0) + 1;
+          counts.set(r, next);
+          if (next > bestCount) { bestCount = next; bestRoot = r; }
+        }
+        const newIdx = [];
+        for (let t = 0; t < triCount; t++) {
+          const a = idx ? idx.getX(t * 3)     : t * 3;
+          const b = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+          const c = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+          if (find(a) === bestRoot) {
+            newIdx.push(a, b, c);
+          }
+        }
+        if (newIdx.length > 30) {
+          geom.setIndex(newIdx);
+        }
+      }
+
       // Trim ONLY the light-green blob strictly between the egg & bamboo (x: 0.22..0.44, y <= 0.055) — never touches any onion leaves!
       function trimScallionLowerBlob(mesh) {
         const geom = mesh.geometry;
@@ -1471,6 +1518,8 @@
             }
             if (isScallions) {
               trimScallionLowerBlob(child);
+              // Keep ONLY the main green onion cluster mainland — deletes all detached green & badly-cut bamboo islands!
+              keepLargestComponent(child.geometry);
             }
             child.renderOrder = isNori ? 4 : 3;
             child.material = Array.isArray(child.material)
