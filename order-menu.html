@@ -1076,28 +1076,30 @@
           `
         );
 
-        // Pure smooth circular liquid wave (NO star lobes!) ONLY inside the inner bowl broth; ceramic rim stays 100% solid!
+        // Pure smooth circular liquid ripple wave (NO transparent hole! Intact bowl stays 100% opaque underneath!)
         const waveExpr = mode === 'intact'
           ? `
+            // Intact assembled bowl ALWAYS stays 100% opaque so UI background NEVER bleeds through!
             float rVal = length(vCurrWorldXY);
-            // Outer black ceramic bowl rim (r > 0.83) stays 100% opaque & solid forever!
-            if (rVal < 0.835) {
-              float rNorm = rVal / 0.835;
-              float waveFront = uWaveProgress * 1.28;
-              float mask = smoothstep(waveFront - 0.24, waveFront, rNorm);
-              float crest = exp(-pow((rNorm - (waveFront - 0.11)) * 9.0, 2.0)) * sin(uWaveProgress * 3.14159);
-              gl_FragColor.rgb += vec3(0.26, 0.21, 0.14) * crest;
-              gl_FragColor.a *= mask;
-              if (gl_FragColor.a < 0.01) discard;
+            if (rVal < 0.84) {
+              float rNorm = rVal / 0.84;
+              float waveFront = uWaveProgress * 1.24;
+              // Real concentric water ripple glint on BOTH hover-in AND hover-out back to assembled!
+              float activeRipple = sin(uWaveProgress * 3.14159);
+              float distToFront = abs(rNorm - (waveFront - 0.10));
+              float rings = pow(0.5 + 0.5 * sin(distToFront * 36.0 - uTime * 11.0), 4.0) * exp(-distToFront * 7.5);
+              gl_FragColor.rgb += vec3(0.34, 0.28, 0.18) * rings * activeRipple;
             }
           `
           : `
             float rVal = length(vCurrWorldXY);
             float rNorm = rVal / 0.84;
-            float waveFront = uWaveProgress * 1.28;
-            float mask = smoothstep(waveFront, waveFront - 0.24, rNorm);
-            float crest = exp(-pow((rNorm - (waveFront - 0.11)) * 9.0, 2.0)) * sin(uWaveProgress * 3.14159);
-            gl_FragColor.rgb += vec3(0.26, 0.21, 0.14) * crest;
+            float waveFront = uWaveProgress * 1.24;
+            float mask = smoothstep(waveFront, waveFront - 0.22, rNorm);
+            float activeRipple = sin(uWaveProgress * 3.14159);
+            float distToFront = abs(rNorm - (waveFront - 0.10));
+            float rings = pow(0.5 + 0.5 * sin(distToFront * 36.0 - uTime * 11.0), 4.0) * exp(-distToFront * 7.5);
+            gl_FragColor.rgb += vec3(0.36, 0.30, 0.19) * rings * activeRipple;
             gl_FragColor.a *= mask;
             if (gl_FragColor.a < 0.01) discard;
           `;
@@ -1141,10 +1143,12 @@
           vec3 p = position;
           float d = length(p.xy - uStirPos);
           float ripple = sin(d * 18.0 - uTime * 7.2) * 0.018 * exp(-d * 2.2) * uEnergy;
-          // Expanding wave crest in Z during the center->edge transition
-          float rNorm = length(p.xy) / 0.80;
-          float waveCrest = exp(-pow((rNorm - uWaveProgress * 1.15) * 7.0, 2.0)) * 0.028 * sin(uWaveProgress * 3.14159);
-          p.z += ripple + waveCrest;
+          // Real 3D concentric liquid ripple wave during BOTH hover-in AND return-to-assembled!
+          float rNorm = length(p.xy) / 0.85;
+          float activeRipple = sin(uWaveProgress * 3.14159);
+          float distFront = rNorm - (uWaveProgress * 1.18 - 0.08);
+          float transWave = sin(distFront * 28.0 - uTime * 10.0) * exp(-distFront * distFront * 28.0) * 0.042 * activeRipple;
+          p.z += ripple + transWave;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         }
       `,
@@ -1173,12 +1177,12 @@
         }
 
         void main() {
-          float r = length(vPos) / 0.84;
+          float r = length(vPos) / 0.85;
           if (r > 1.0) discard;
 
-          // Pure smooth circular wave from center (0) -> bowl rim (1), zero star distortion!
-          float waveFront = uWaveProgress * 1.28;
-          float waveMask = smoothstep(waveFront, waveFront - 0.24, r);
+          // Pure smooth circular wave from center (0) -> bowl rim (1)
+          float waveFront = uWaveProgress * 1.24;
+          float waveMask = smoothstep(waveFront, waveFront - 0.22, r);
           if (waveMask < 0.01) discard;
 
           vec2 uv = vPos * 2.8;
@@ -1188,27 +1192,30 @@
           float n2 = fbm(flowUv * 2.2 + n1 * 1.4);
 
           // Light warm Miso Brown broth palette with soft savory depth & subtle golden oil droplets
-          vec3 brothLightMiso = vec3(0.79, 0.64, 0.43); // #C9A36E light miso brown
-          vec3 brothDeepMiso  = vec3(0.58, 0.42, 0.24); // #946B3D savory miso depth
-          vec3 oilWarmGold    = vec3(0.89, 0.76, 0.54); // #E3C28A subtle miso oil sheen
+          vec3 brothLightMiso = vec3(0.79, 0.64, 0.43);
+          vec3 brothDeepMiso  = vec3(0.58, 0.42, 0.24);
+          vec3 oilWarmGold    = vec3(0.89, 0.76, 0.54);
 
           vec3 col = mix(brothDeepMiso, brothLightMiso, smoothstep(0.20, 0.80, n1));
           float droplets = smoothstep(0.66, 0.78, n2);
           col = mix(col, oilWarmGold, droplets * 0.38);
 
-          // Expanding pure-circle transition ripple glint + cursor stir wave glint
-          float transCrest = exp(-pow((r - (waveFront - 0.11)) * 8.5, 2.0)) * sin(uWaveProgress * 3.14159);
-          float ring = pow(0.5 + 0.5 * sin(d * 22.0 - uTime * 7.5), 5.0) * exp(-d * 2.0);
-          col += vec3(0.28, 0.23, 0.14) * (ring * clamp(uEnergy, 0.0, 1.0) + transCrest * 0.85);
+          // Real concentric liquid wave rings visible on BOTH hover-in AND return-to-assembled!
+          float activeRipple = sin(uWaveProgress * 3.14159);
+          float distFront = abs(r - (waveFront - 0.10));
+          float transRings = pow(0.5 + 0.5 * sin(distFront * 36.0 - uTime * 11.0), 4.0) * exp(-distFront * 7.0);
+          float stirRing = pow(0.5 + 0.5 * sin(d * 22.0 - uTime * 7.5), 5.0) * exp(-d * 2.0);
+          col += vec3(0.36, 0.30, 0.19) * (stirRing * clamp(uEnergy, 0.0, 1.0) + transRings * activeRipple * 1.15);
           col *= mix(1.0, 0.68, smoothstep(0.78, 1.0, r));
 
           gl_FragColor = vec4(col, waveMask);
         }
       `
     });
-    // Radius 0.85 tucks cleanly under the ceramic rim (zero top-left dark gap!) and z=-0.044 clears the dark bowl floor while staying below floating toppings!
+    // Render exploded broth + floating toppings cleanly on top of the 100% opaque intact backing bowl (ZERO UI bleed-through!)
     const brothSurfaceMesh = new THREE.Mesh(new THREE.CircleGeometry(0.85, 64), brothSurfaceMat);
-    brothSurfaceMesh.position.set(0, 0, -0.044);
+    brothSurfaceMesh.position.set(0, 0, -0.022);
+    brothSurfaceMesh.renderOrder = 2;
     explodedGroup.add(brothSurfaceMesh);
 
     const intactMats = [];
@@ -1217,7 +1224,8 @@
 
     function prepWaveMaterial(mat, list, mode, isNori) {
       const cloned = mat.clone();
-      cloned.transparent = true;
+      // Intact backing bowl stays 100% opaque (transparent: false) so UI background NEVER bleeds through!
+      cloned.transparent = (mode !== 'intact');
       cloned.opacity = 1.0;
       cloned.depthWrite = true;
       injectWaveTransitionShader(cloned, mode, isNori);
@@ -1324,7 +1332,7 @@
           offX: 0, offY: 0, offZ: 0,
           velX: 0, velY: 0, velZ: 0,
           rotZ: 0, rotVelZ: 0,
-          explodeZ: isNori ? 0.02 : (0.045 + idx * 0.012),
+          explodeZ: isNori ? 0.035 : (0.075 + idx * 0.014),
           weight,
           maxTravel,
           phase: idx * 1.35
