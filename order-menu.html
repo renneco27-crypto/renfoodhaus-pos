@@ -1140,9 +1140,9 @@
         }
       `
     });
-    // Render exploded broth cleanly beneath ALL floating toppings while intact inner toppings sink below it (zero double egg, zero submerged chashu!)
+    // Render exploded broth cleanly beneath ALL floating toppings (including bamboo shoots & all chashu slices!)
     const brothSurfaceMesh = new THREE.Mesh(new THREE.CircleGeometry(0.85, 64), brothSurfaceMat);
-    brothSurfaceMesh.position.set(0, 0, -0.048);
+    brothSurfaceMesh.position.set(0, 0, -0.062);
     brothSurfaceMesh.renderOrder = 2;
     explodedGroup.add(brothSurfaceMesh);
 
@@ -1204,16 +1204,19 @@
           vA.fromBufferAttribute(pos, i0).applyMatrix4(matW);
           vB.fromBufferAttribute(pos, i1).applyMatrix4(matW);
           vC.fromBufferAttribute(pos, i2).applyMatrix4(matW);
+          const xMean = (vA.x + vB.x + vC.x) / 3.0;
+          const yMean = (vA.y + vB.y + vC.y) / 3.0;
           const zMean = (vA.z + vB.z + vC.z) / 3.0;
           e1.subVectors(vB, vA);
           e2.subVectors(vC, vA);
           nrm.crossVectors(e1, e2).normalize();
-          // Delete flat 2D broth planes while keeping BOTH chashu pork slices (model_part5) 100% intact!
+          const flatZ = Math.abs(nrm.z) > 0.92;
+          // Delete ALL flat 2D broth puddles (including the pale flat slab above the chashu!)
           const drop = isNori
             ? (zMean < -0.005)
             : isChashu
-              ? (zMean < -0.052)
-              : ((zMean < -0.032) || (Math.abs(nrm.z) > 0.88 && zMean < -0.014));
+              ? ((zMean < -0.048) || (flatZ && zMean < -0.020) || (yMean > 0.16 && xMean < -0.14 && zMean < -0.008))
+              : ((zMean < -0.044) || (flatZ && zMean < -0.022));
           if (!drop) {
             newIdx.push(i0, i1, i2);
           }
@@ -1221,6 +1224,63 @@
         if (newIdx.length > 40) {
           geom.setIndex(newIdx);
         }
+      }
+
+      // Split chashu mesh (model_part5) into 3 independent floating slice meshes so they drift separately!
+      function splitChashuSlices(mesh, parentNode, matList) {
+        const geom = mesh.geometry;
+        if (!geom || !geom.index) return null;
+        const pos = geom.attributes.position;
+        const idx = geom.index;
+        const matW = mesh.matrixWorld;
+        const buckets = [[], [], []]; // bottom slice, middle slice, top slice
+        const triCount = idx.count / 3;
+        for (let t = 0; t < triCount; t++) {
+          const i0 = idx.getX(t * 3), i1 = idx.getX(t * 3 + 1), i2 = idx.getX(t * 3 + 2);
+          vA.fromBufferAttribute(pos, i0).applyMatrix4(matW);
+          vB.fromBufferAttribute(pos, i1).applyMatrix4(matW);
+          vC.fromBufferAttribute(pos, i2).applyMatrix4(matW);
+          const yMean = (vA.y + vB.y + vC.y) / 3.0;
+          const bIdx = yMean < -0.14 ? 0 : (yMean < 0.16 ? 1 : 2);
+          buckets[bIdx].push(i0, i1, i2);
+        }
+        mesh.visible = false;
+        const sliceCenters = [
+          new THREE.Vector2(-0.32, -0.32),
+          new THREE.Vector2(-0.34, -0.02),
+          new THREE.Vector2(-0.14,  0.28)
+        ];
+        const created = [];
+        buckets.forEach((bIdxList, sIdx) => {
+          if (bIdxList.length < 30) return;
+          const subGeom = geom.clone();
+          subGeom.setIndex(bIdxList);
+          const subMat = Array.isArray(mesh.material)
+            ? mesh.material.map((m) => prepWaveMaterial(m, matList, 'exploded-part', false))
+            : prepWaveMaterial(mesh.material, matList, 'exploded-part', false);
+          const subMesh = new THREE.Mesh(subGeom, subMat);
+          subMesh.position.copy(mesh.position);
+          subMesh.rotation.copy(mesh.rotation);
+          subMesh.scale.copy(mesh.scale);
+          parentNode.add(subMesh);
+          created.push({
+            node: subMesh,
+            restPos: subMesh.position.clone(),
+            restRot: subMesh.rotation.clone(),
+            centerXY: sliceCenters[sIdx],
+            offX: 0, offY: 0, offZ: 0,
+            velX: 0, velY: 0, velZ: 0,
+            rotZ: 0, rotVelZ: 0,
+            // Slightly staggered heights & separation so the chashu slices visibly separate & float independently!
+            explodeZ: 0.088 + sIdx * 0.016,
+            spreadX: (sIdx - 1) * 0.028,
+            spreadY: (sIdx - 1) * 0.036,
+            weight: 0.75 + sIdx * 0.15,
+            maxTravel: 0.12,
+            phase: 2.1 + sIdx * 1.9
+          });
+        });
+        return created;
       }
 
       const partNodes = [];
@@ -1239,6 +1299,7 @@
         // Hide the 4 flat rim broth-spot remnant meshes (model_part0..3) so the miso broth is 100% pure & spotless!
         const isFlatRimRemnant = ['model_part0', 'model_part1', 'model_part2', 'model_part3'].includes(node.name);
 
+        let splitSlices = null;
         node.traverse((child) => {
           if (child.isMesh && child.material) {
             if (isBowlBase || isFlatRimRemnant) {
@@ -1246,6 +1307,10 @@
               return;
             }
             stripFlatBaseTriangles(child, isNori, isChashu);
+            if (isChashu) {
+              splitSlices = splitChashuSlices(child, node, matList);
+              return;
+            }
             child.material = Array.isArray(child.material)
               ? child.material.map((m) => prepWaveMaterial(m, matList, 'exploded-part', isNori))
               : prepWaveMaterial(child.material, matList, 'exploded-part', isNori);
@@ -1253,6 +1318,10 @@
         });
 
         if (isBowlBase || isFlatRimRemnant) return;
+        if (splitSlices && splitSlices.length) {
+          splitSlices.forEach((s) => ingredientParts.push(s));
+          return;
+        }
 
         const weight = isNori ? 0.22 : (footprint > 1.0 ? 0.65 : 1.0);
         const maxTravel = isNori ? 0.04 : 0.11;
@@ -1264,8 +1333,10 @@
           offX: 0, offY: 0, offZ: 0,
           velX: 0, velY: 0, velZ: 0,
           rotZ: 0, rotVelZ: 0,
-          // Float BOTH chashu slices + egg + bamboo + scallions clearly ABOVE the miso broth!
-          explodeZ: isNori ? 0.03 : (isChashu ? 0.095 : 0.08),
+          // Float bamboo shoots + egg + scallions clearly ABOVE the lowered miso broth!
+          explodeZ: isNori ? 0.03 : 0.105,
+          spreadX: 0,
+          spreadY: 0,
           weight,
           maxTravel,
           phase: idx * 1.35
@@ -1405,8 +1476,8 @@
 
         for (let i = 0; i < ingredientParts.length; i++) {
           const p = ingredientParts[i];
-          let targetX = 0;
-          let targetY = 0;
+          let targetX = (p.spreadX || 0) * ease;
+          let targetY = (p.spreadY || 0) * ease;
           let targetZ = p.explodeZ * ease;
           let targetRotZ = 0;
 
@@ -1418,14 +1489,13 @@
             let pushX = (dx / dist) * repel - currPtr.x * 0.045 * p.weight * ease;
             let pushY = (dy / dist) * repel - currPtr.y * 0.045 * p.weight * ease;
 
-            // Clamp displacement strictly within maxTravel so NO ingredient ever leaves the bowl rim!
             const mag = Math.hypot(pushX, pushY);
             if (mag > p.maxTravel) {
               pushX = (pushX / mag) * p.maxTravel;
               pushY = (pushY / mag) * p.maxTravel;
             }
-            targetX = pushX;
-            targetY = pushY;
+            targetX += pushX;
+            targetY += pushY;
             targetZ += Math.sin(t * 3.4 + p.phase) * 0.014 * ease;
             targetRotZ = THREE.MathUtils.clamp((dx * velSmooth.y - dy * velSmooth.x) * 0.22 + Math.sin(t * 2.2 + p.phase) * 0.04 * ease, -0.18, 0.18);
           }
