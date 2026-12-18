@@ -39,6 +39,7 @@
 
     html {
       scroll-behavior: smooth;
+      scroll-snap-type: y mandatory;
     }
 
     body {
@@ -55,9 +56,11 @@
       position: relative;
       width: 100vw;
       height: 100vh;
-      min-height: 580px;
+      min-height: 540px;
       overflow: hidden;
       background: var(--bg-white);
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
     }
 
     .diagonal-bg {
@@ -356,13 +359,6 @@
       transform: translateY(-1px);
     }
 
-    /* Pure seamless white space between Panel 1 and Panel 2 (exact video match, zero layered overlays) */
-    .panel-spacer {
-      width: 100%;
-      height: clamp(72px, 10vh, 110px);
-      background: #F6F5F0;
-    }
-
     /* ================= SECTION 2: EXACT STAFF LOGIN PAGE WITH FULL-HEIGHT SCROLL VIDEO ================= */
     .login-video-section {
       position: relative;
@@ -373,6 +369,8 @@
       background: #F6F5F0;
       display: grid;
       grid-template-columns: 54% 46%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
     }
 
     /* Dual-layer video stage: contain-anchored left so top roofline & drip are NEVER cropped on any aspect ratio */
@@ -636,9 +634,6 @@
     </div>
   </section>
 
-  <!-- Clean Seamless White Space Between Panel 1 & Panel 2 -->
-  <div class="panel-spacer" aria-hidden="true"></div>
-
   <!-- ================= SECTION 2: EXACT STAFF LOGIN PAGE (INTRO + SEAMLESS BOOMERANG SMOKE LOOP) ================= -->
   <section class="login-video-section" id="login-video-section">
     <div class="video-loop-stage" aria-hidden="true">
@@ -882,6 +877,21 @@
         { threshold: 0.25 }
       );
       videoObserver.observe(videoSection);
+      // Snappy single-gesture full-screen transitions between Signature Ramen & Staff Login
+      const heroSec = document.getElementById('hero-section');
+      let snapLock = false;
+      window.addEventListener('wheel', (e) => {
+        if (Math.abs(e.deltaY) < 12) return;
+        e.preventDefault();
+        if (snapLock) return;
+        snapLock = true;
+        if (e.deltaY > 0) {
+          videoSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          heroSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        setTimeout(() => { snapLock = false; }, 650);
+      }, { passive: false });
     })();
   </script>
 
