@@ -1387,6 +1387,8 @@
           vC.fromBufferAttribute(pos, i2).applyMatrix4(matW);
           const xMean = (vA.x + vB.x + vC.x) / 3.0;
           const yMean = (vA.y + vB.y + vC.y) / 3.0;
+          // Drop stray leftover particles from Chashu #1 above its top edge (y > 0.22) or in empty center pocket (0.0,0.3):(0.1,0.2)
+          if (yMean > 0.22 || (xMean > -0.10 && yMean > 0.05)) continue;
           // Exact plotted diagonal empty-gap lines between Chashu #1, Chashu #2, and Chashu #3 (zero edge clipping!):
           // Gap 1 (#1 vs #2): y = 0.37 * x + 0.015
           // Gap 2 (#2 vs #3): y = 0.80 * x - 0.180
