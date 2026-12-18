@@ -1351,8 +1351,10 @@
           vA.fromBufferAttribute(pos, i0).applyMatrix4(matW);
           vB.fromBufferAttribute(pos, i1).applyMatrix4(matW);
           vC.fromBufferAttribute(pos, i2).applyMatrix4(matW);
+          const xMean = (vA.x + vB.x + vC.x) / 3.0;
           const yMean = (vA.y + vB.y + vC.y) / 3.0;
-          if (yMean >= 0.065) {
+          const inStrayPocket = (xMean >= -0.04 && xMean <= 0.12 && yMean >= 0.14 && yMean <= 0.36);
+          if (yMean >= 0.065 && !inStrayPocket) {
             newIdx.push(i0, i1, i2);
           }
         }
@@ -1467,6 +1469,7 @@
             }
             if (isScallions) {
               trimScallionLowerBlob(child);
+              stripStrayIslands(child.geometry, 80);
             }
             child.renderOrder = isNori ? 4 : 3;
             child.material = Array.isArray(child.material)
