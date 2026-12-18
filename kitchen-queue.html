@@ -16,7 +16,7 @@
 
     :root {
       --bg-dark: #1E1E1D;
-      --bg-light: #F5F5F6;
+      --bg-light: #F5F6F8;
       --accent-red: #E53B48;
       --accent-red-glow: #FF4654;
       --accent-green: #69D186;
@@ -45,14 +45,20 @@
       grid-template-columns: 24.5% 75.5%;
     }
 
-    /* Full-bleed dark sidebar with iconic fiery glowing red flame/wave border matching Page 3 */
-    .flame-bg {
+    /* Picture-perfect flame sidebar background image anchored to left, 100% height */
+    .flame-bg-img {
       position: absolute;
-      inset: 0;
-      width: 100%;
+      top: 0;
+      left: 0;
       height: 100%;
+      width: auto;
+      max-width: 38vw;
+      object-fit: cover;
+      object-position: left top;
       pointer-events: none;
-      z-index: 2;
+      z-index: 1;
+      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
+      mask-image: linear-gradient(to right, #000 0%, #000 88%, transparent 100%);
     }
 
     /* ================= LEFT DARK SIDEBAR ================= */
@@ -60,7 +66,7 @@
       position: relative;
       z-index: 4;
       height: 100%;
-      padding: clamp(16px, 2.4vh, 26px) clamp(20px, 2.2vw, 30px) clamp(14px, 2vh, 22px) clamp(18px, 2vw, 28px);
+      padding: clamp(12px, 1.8vh, 20px) clamp(24px, 2.5vw, 34px) clamp(12px, 1.8vh, 20px) clamp(16px, 1.8vw, 26px);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -68,16 +74,16 @@
     }
 
     .brand-block {
-      padding-bottom: clamp(16px, 2.4vh, 26px);
-      margin-top: -6px;
+      padding-bottom: clamp(10px, 1.6vh, 18px);
+      margin-top: 0;
     }
 
     .brand-logo {
-      width: clamp(190px, 19vw, 255px);
+      width: clamp(170px, 17.5vw, 235px);
       height: auto;
       display: block;
       margin-bottom: 4px;
-      transform: scaleY(1.07);
+      transform: scaleY(1.06);
       transform-origin: left center;
     }
 
@@ -451,80 +457,8 @@
 </head>
 <body>
   <div class="screen">
-    <!-- Exact Traced Page 3 Glowing Red Neon Flame / Wave Sidebar Divider (from plotted centerline coordinates) -->
-    <svg class="flame-bg" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <filter id="redGlow" x="-30%" y="-15%" width="160%" height="130%">
-          <feGaussianBlur stdDeviation="5" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-
-      <!-- Dark sidebar silhouette hugging the exact plotted outer flame contour -->
-      <path
-        d="M 0,0 L 490,0
-           C 482,36 472,68 456,96
-           C 442,118 428,130 418,144
-           C 412,154 414,166 420,180
-           C 424,194 420,210 412,222
-           C 406,228 398,230 393,234
-           C 392,248 394,262 390,274
-           C 386,284 374,288 364,296
-           L 364,900 L 0,900 Z"
-        fill="#1E1E1D"
-      />
-
-      <!-- Traced glowing red flame line (cleanly below KITCHEN CONTROL - TERMINAL 04 at y=180!) -->
-      <g transform="translate(0, 38)">
-      <path
-        d="M 0,143 L 239,143
-           C 256,143 260,158 264,168
-           C 271,166 273,155 272,145
-           C 276,142 286,147 289,156
-           C 291,166 284,185 287,192
-           C 292,196 300,189 306,193
-           C 312,197 311,206 306,216
-           C 314,208 321,203 320,194
-           C 318,182 314,165 318,159
-           C 323,154 333,158 338,168
-           C 343,178 342,192 337,212
-           C 332,232 332,248 338,258
-           C 344,268 352,278 351,294
-           C 356,282 358,266 355,248
-           C 352,232 356,221 363,217
-           C 369,215 372,224 375,245
-           C 382,244 391,240 393,227
-           C 393,214 389,192 390,182
-           C 382,176 376,166 379,154
-           C 382,144 392,141 398,150
-           C 402,158 398,174 394,182
-           C 402,184 414,182 418,174
-           C 423,164 424,148 418,135
-           C 412,126 414,114 424,104
-           C 438,94 456,82 471,65
-           C 482,48 486,10 489,-38"
-        fill="none"
-        stroke="#FF4452"
-        stroke-width="3.4"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        filter="url(#redGlow)"
-      />
-      </g>
-
-      <!-- Glowing vertical neon rail below the bottom flame tip -->
-      <path
-        d="M 352,350 L 352,900"
-        fill="none"
-        stroke="#FF4452"
-        stroke-width="3.2"
-        stroke-linecap="round"
-        filter="url(#redGlow)"
-      />
-    </svg>
+    <!-- Picture-perfect glowing red flame sidebar background -->
+    <img class="flame-bg-img" src="assets/kitchen-flame-bg.webp" alt="" aria-hidden="true" />
 
     <!-- LEFT SIDEBAR -->
     <aside class="sidebar">
