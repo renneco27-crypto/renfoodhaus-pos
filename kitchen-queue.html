@@ -449,7 +449,7 @@
 </head>
 <body>
   <div class="screen">
-    <!-- Exact Page 3 Fiery Glowing Red Flame / Wave Sidebar Divider (coordinates from page_03.png) -->
+    <!-- Exact Traced Page 3 Glowing Red Neon Flame / Wave Sidebar Divider (from plotted centerline coordinates) -->
     <svg class="flame-bg" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <filter id="redGlow" x="-30%" y="-15%" width="160%" height="130%">
@@ -461,46 +461,63 @@
         </filter>
       </defs>
 
-      <!-- Dark sidebar body matching exact page_03 outer curve: (508,0) -> (424,150) -> flame crest -> (364,255) -> (364,900) -->
+      <!-- Dark sidebar silhouette hugging the exact plotted outer flame contour -->
       <path
-        d="M 0,0 L 508,0
-           C 496,68 468,112 428,142
-           C 436,162 432,188 412,208
-           C 418,184 406,174 394,196
-           C 380,220 374,246 364,274
-           L 364,900 L 0,900 Z"
+        d="M 0,0 L 512,0
+           C 502,24 494,46 476,70
+           C 460,90 442,100 428,112
+           C 418,120 417,128 422,140
+           C 428,154 426,170 418,182
+           C 412,188 400,190 395,192
+           C 394,206 396,220 394,232
+           C 391,244 378,248 366,256
+           L 366,900 L 0,900 Z"
         fill="#1E1E1D"
       />
 
-      <!-- Fiery glowing crimson contour line: horizontal bar at y=145 -> 3 stylized flame licks -> straight glowing vertical rail at x=352 -->
+      <!-- Traced glowing red flame line (horizontal y=143 -> 3 flame licks -> sharp tip y=294 -> right flame tongue -> upper curve to 499,0) -->
       <path
-        d="M 0,145 L 242,145
-           C 268,145 276,164 268,184
-           C 282,172 292,150 302,158
-           C 312,168 292,212 310,224
-           C 324,234 334,186 346,196
-           C 354,204 342,248 352,282
-           L 352,900"
+        d="M 0,143 L 239,143
+           C 256,143 260,158 264,168
+           C 271,166 273,155 272,145
+           C 276,142 286,147 289,156
+           C 291,166 284,185 287,192
+           C 292,196 300,189 306,193
+           C 312,197 311,206 306,216
+           C 314,208 321,203 320,194
+           C 318,182 314,165 318,159
+           C 323,154 333,158 338,168
+           C 343,178 342,192 337,212
+           C 332,232 332,248 338,258
+           C 344,268 352,278 351,294
+           C 356,282 358,266 355,248
+           C 352,232 356,221 363,217
+           C 369,215 372,224 375,245
+           C 382,244 391,240 393,227
+           C 393,214 389,192 390,182
+           C 382,176 376,166 379,154
+           C 382,144 392,141 398,150
+           C 402,158 398,174 394,182
+           C 402,184 414,182 418,174
+           C 423,164 424,148 418,135
+           C 412,126 414,114 424,104
+           C 438,94 456,82 471,65
+           C 484,48 494,24 499,0"
         fill="none"
         stroke="#FF4452"
-        stroke-width="3.2"
+        stroke-width="3.4"
         stroke-linecap="round"
         stroke-linejoin="round"
         filter="url(#redGlow)"
       />
 
-      <!-- Upper glowing red rim curving down from (506,0) into the outer flame tip -->
+      <!-- Glowing vertical neon rail below the bottom flame tip -->
       <path
-        d="M 506,0
-           C 494,68 466,112 426,142
-           C 436,164 432,190 410,210
-           C 418,184 404,174 392,198
-           C 378,224 366,256 352,282"
+        d="M 352,312 L 352,900"
         fill="none"
         stroke="#FF4452"
         stroke-width="3.2"
         stroke-linecap="round"
-        stroke-linejoin="round"
         filter="url(#redGlow)"
       />
     </svg>
