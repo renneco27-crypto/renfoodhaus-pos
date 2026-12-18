@@ -224,10 +224,103 @@
     }, 2400);
   }
 
+  /**
+   * Renders the exact chamfered folder-tab outline SVG that wraps around
+   * the taller active crimson parallelogram tab on all manager pages.
+   */
+  function initFolderNav() {
+    const shell = document.querySelector('.top-nav-shell');
+    if (!shell) return;
+    const activeTab = shell.querySelector('.nav-tab.active');
+    if (!activeTab) return;
+
+    // Ensure shared styling for folder-cradle shell
+    shell.style.position = 'relative';
+    shell.style.background = 'transparent';
+    shell.style.border = 'none';
+    shell.style.clipPath = 'none';
+    shell.style.overflow = 'visible';
+
+    let svg = shell.querySelector('.rfh-nav-cradle');
+    if (!svg) {
+      svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'rfh-nav-cradle');
+      Object.assign(svg.style, {
+        position: 'absolute',
+        left: '0',
+        top: '-8px',
+        width: '100%',
+        height: 'calc(100% + 16px)',
+        pointerEvents: 'none',
+        zIndex: '0',
+        overflow: 'visible'
+      });
+      shell.insertBefore(svg, shell.firstChild);
+    }
+
+    // Ensure nav links sit above the SVG outline
+    shell.querySelectorAll('.nav-tab').forEach((tab) => {
+      tab.style.position = 'relative';
+      tab.style.zIndex = tab.classList.contains('active') ? '3' : '2';
+    });
+
+    function drawOutline() {
+      const sRect = shell.getBoundingClientRect();
+      const aRect = activeTab.getBoundingClientRect();
+      if (sRect.width < 10) return;
+
+      const W = sRect.width;
+      const H = sRect.height;
+      const padY = 8; // extra SVG height top & bottom
+      const r = 10;   // outer pill corner radius
+      const step = 6; // raised cradle bulge above & below bar
+      const ch = 7;   // 45-deg chamfer horizontal run
+      const ax1 = Math.max(r + ch + 2, (aRect.left - sRect.left) - 6);
+      const ax2 = Math.min(W - r - ch - 2, (aRect.right - sRect.left) + 6);
+
+      const yTop = padY;
+      const yBtm = padY + H;
+      const yHi = yTop - step;
+      const yLo = yBtm + step;
+
+      // Single crisp closed path: rounded outer bar that steps UP & DOWN with 45-deg chamfers around the active crimson tab!
+      const d = [
+        `M ${r},${yTop}`,
+        `L ${ax1 - ch},${yTop}`,
+        `L ${ax1},${yHi}`,
+        `L ${ax2},${yHi}`,
+        `L ${ax2 + ch},${yTop}`,
+        `L ${W - r},${yTop}`,
+        `Q ${W},${yTop} ${W},${yTop + r}`,
+        `L ${W},${yBtm - r}`,
+        `Q ${W},${yBtm} ${W - r},${yBtm}`,
+        `L ${ax2 + ch},${yBtm}`,
+        `L ${ax2},${yLo}`,
+        `L ${ax1},${yLo}`,
+        `L ${ax1 - ch},${yBtm}`,
+        `L ${r},${yBtm}`,
+        `Q 0,${yBtm} 0,${yBtm - r}`,
+        `L 0,${yTop + r}`,
+        `Q 0,${yTop} ${r},${yTop}`,
+        'Z'
+      ].join(' ');
+
+      svg.setAttribute('viewBox', `0 0 ${W} ${H + padY * 2}`);
+      svg.innerHTML = `<path d="${d}" fill="rgba(255,255,255,0.62)" stroke="#CFC9BF" stroke-width="1.5" stroke-linejoin="round" />`;
+    }
+
+    drawOutline();
+    window.addEventListener('resize', drawOutline);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(drawOutline);
+    }
+  }
+
   global.RenFoodState = {
     load: loadState,
     save: saveState,
     reset: resetState,
-    toast: showToast
+    toast: showToast,
+    initFolderNav: initFolderNav
   };
 })(window);

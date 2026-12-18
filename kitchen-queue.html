@@ -72,10 +72,12 @@
     }
 
     .brand-logo {
-      width: clamp(145px, 15.2vw, 215px);
+      width: clamp(175px, 18.2vw, 245px);
       height: auto;
       display: block;
       margin-bottom: 5px;
+      transform: scaleY(1.07);
+      transform-origin: left center;
     }
 
     .brand-sub {
@@ -239,19 +241,16 @@
       margin-bottom: clamp(12px, 1.8vh, 20px);
     }
 
-    /* Centered Nav Pill Bar */
+    /* Consistent Folder-Cradle Top Nav Pill Bar */
     .top-nav-shell {
-      width: min(86%, 760px);
-      margin: 0 auto;
-      height: clamp(42px, 5.2vh, 52px);
-      background: #EFECE5;
-      border: 1px solid #DFDAD0;
-      border-radius: 10px;
-      padding: 4px 6px;
+      width: 100%;
+      height: clamp(44px, 5.4vh, 52px);
+      padding: 0 8px;
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       align-items: center;
-      gap: 4px;
+      gap: 6px;
+      margin-top: 2px;
     }
 
     .nav-tab {
@@ -260,7 +259,7 @@
       align-items: center;
       justify-content: center;
       text-decoration: none;
-      font-size: clamp(11.5px, 0.96vw, 14.5px);
+      font-size: clamp(12px, 1vw, 15px);
       font-weight: 500;
       color: #3E3B37;
       border-radius: 7px;
@@ -274,11 +273,12 @@
     }
 
     .nav-tab.active {
-      background: linear-gradient(180deg, #E84250 0%, #D73442 100%);
+      height: calc(100% + 6px);
+      background: linear-gradient(180deg, #EB4250 0%, #DA3442 100%);
       color: #FFFFFF;
       font-weight: 600;
-      clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
-      box-shadow: 0 4px 12px rgba(229, 59, 72, 0.28);
+      clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+      box-shadow: 0 6px 14px rgba(229, 59, 72, 0.28);
     }
 
     .page-heading {
@@ -768,6 +768,7 @@
 
       renderOrders();
       updateCounters();
+      RenFoodState.initFolderNav();
     })();
   </script>
 </body>

@@ -322,27 +322,24 @@
       justify-content: space-between;
     }
 
-    /* Chamfered Top Navigation Bar */
+    /* Consistent Folder-Cradle Top Nav Pill Bar */
     .top-nav-shell {
       position: relative;
       width: 100%;
-      height: clamp(46px, 5.8vh, 60px);
+      height: clamp(44px, 5.4vh, 52px);
       display: flex;
       align-items: center;
-      padding: 5px 8px;
-      background: rgba(255, 255, 255, 0.45);
-      border: 1.5px solid #D9D2C8;
-      border-radius: 10px;
-      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+      padding: 0 8px;
+      margin-top: 4px;
     }
 
     .top-nav {
       width: 100%;
       height: 100%;
       display: grid;
-      grid-template-columns: 1.05fr 1fr 0.9fr 1.1fr 0.95fr;
+      grid-template-columns: repeat(5, 1fr);
       align-items: center;
-      gap: 4px;
+      gap: 6px;
     }
 
     .nav-tab {
@@ -351,7 +348,7 @@
       align-items: center;
       justify-content: center;
       text-decoration: none;
-      font-size: clamp(12px, 1.02vw, 15.5px);
+      font-size: clamp(12px, 1vw, 15px);
       font-weight: 500;
       color: #3F3C38;
       border-radius: 7px;
@@ -366,11 +363,12 @@
     }
 
     .nav-tab.active {
-      background: linear-gradient(180deg, #E64250 0%, #D43442 100%);
+      height: calc(100% + 6px);
+      background: linear-gradient(180deg, #EB4250 0%, #DA3442 100%);
       color: #FFFFFF;
       font-weight: 600;
-      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-      box-shadow: 0 4px 12px rgba(217, 65, 75, 0.28);
+      clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+      box-shadow: 0 6px 14px rgba(217, 65, 75, 0.28);
     }
 
     /* Main 2-Column Content Grid */
@@ -884,7 +882,7 @@
           <a class="nav-tab active" href="shift-overview.html">Shift Overview</a>
           <a class="nav-tab" href="kitchen-queue.html">Kitchen Queue</a>
           <a class="nav-tab" href="staff-floor.html">Staff Floor</a>
-          <a class="nav-tab" href="inventory.html">Sales Analytics</a>
+          <a class="nav-tab" href="inventory.html">Inventory &amp; 86</a>
           <a class="nav-tab" href="live-orders.html">Live Orders</a>
         </nav>
       </header>
@@ -1145,6 +1143,7 @@
       document.getElementById('manager-profile').addEventListener('click', () => {
         window.location.href = 'index.html';
       });
+      RenFoodState.initFolderNav();
     })();
   </script>
 </body>
