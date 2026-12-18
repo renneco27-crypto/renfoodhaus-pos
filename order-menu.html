@@ -13,7 +13,8 @@
   {
     "imports": {
       "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/",
+      "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
     }
   }
   </script>
@@ -136,7 +137,7 @@
       text-transform: uppercase;
     }
 
-    /* Generous invisible canvas margin around the bowl so nori seaweed NEVER gets clipped even when tilted/exploded */
+    /* Contained inside Panel 1 (#hero-section has overflow: hidden) so the bowl falls, bounces left, and exits out the bottom edge BEFORE Panel 2 */
     .ramen-3d-stage {
       position: absolute;
       top: 50.5%;
@@ -146,6 +147,7 @@
       height: clamp(340px, 37vw, 520px);
       z-index: 6;
       cursor: grab;
+      will-change: left, top, transform, opacity;
     }
 
     .ramen-3d-stage:active {
@@ -892,20 +894,40 @@
         { threshold: 0.25 }
       );
       videoObserver.observe(videoSection);
-      // Snappy single-gesture full-screen transitions between Signature Ramen & Staff Login
+      // Snappy single-gesture full-screen scroll driver (720ms) so 90° bowl drop + bounce physics always plays smoothly & visibly
       const heroSec = document.getElementById('hero-section');
       let snapLock = false;
+      function smoothScrollToY(targetY, durationMs = 720) {
+        const startY = window.scrollY;
+        const delta = targetY - startY;
+        if (Math.abs(delta) < 2) { snapLock = false; return; }
+        const t0 = performance.now();
+        // Temporarily disable native scroll-snap during scripted flight so it never fights rAF
+        document.documentElement.style.scrollSnapType = 'none';
+        function step(now) {
+          const raw = Math.min(1, (now - t0) / durationMs);
+          // Crisp acceleration into fall + smooth settle
+          const eased = raw < 0.5
+            ? 2 * raw * raw
+            : 1 - Math.pow(-2 * raw + 2, 2) / 2;
+          window.scrollTo(0, startY + delta * eased);
+          if (raw < 1) {
+            requestAnimationFrame(step);
+          } else {
+            document.documentElement.style.scrollSnapType = 'y mandatory';
+            snapLock = false;
+          }
+        }
+        requestAnimationFrame(step);
+      }
+
       window.addEventListener('wheel', (e) => {
         if (Math.abs(e.deltaY) < 12) return;
         e.preventDefault();
         if (snapLock) return;
         snapLock = true;
-        if (e.deltaY > 0) {
-          videoSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } else {
-          heroSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-        setTimeout(() => { snapLock = false; }, 650);
+        const targetY = e.deltaY > 0 ? videoSection.offsetTop : heroSec.offsetTop;
+        smoothScrollToY(targetY, 720);
       }, { passive: false });
     })();
   </script>
@@ -914,6 +936,75 @@
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import * as CANNON from 'cannon-es';
+
+    // ================= REAL CANNON-ES 3D RIGID-BODY PHYSICS SIMULATION =================
+    // Simulates a 1.4kg ceramic ramen bowl falling straight down under gravity, pitching 90° into side profile,
+    // colliding with the bottom edge of Panel 1 (restitution = 0.72), bouncing UP & LEFT toward L: 19.95%,
+    // and dropping off the bottom-left edge before Panel 2 arrives!
+    const cannonTrack = (() => {
+      const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -34, 0) });
+      world.broadphase = new CANNON.SAPBroadphase(world);
+      world.allowSleep = false;
+
+      const bowlMat = new CANNON.Material('ceramicBowl');
+      const floorMat = new CANNON.Material('panelEdgeFloor');
+      world.addContactMaterial(new CANNON.ContactMaterial(bowlMat, floorMat, {
+        restitution: 0.72,
+        friction: 0.12
+      }));
+
+      // Rigid-body floor ledge right under the bowl's straight-down drop zone (ends on the left so bowl exits off bottom-left!)
+      const ledgeBody = new CANNON.Body({
+        mass: 0,
+        material: floorMat,
+        shape: new CANNON.Box(new CANNON.Vec3(1.8, 0.25, 2.0))
+      });
+      ledgeBody.position.set(0.35, -0.25, 0);
+      // Slight leftward tilt (+19°) so straight-down impact deflects cleanly UP & LEFT via real rigid-body contact normals
+      ledgeBody.quaternion.setFromEuler(0, 0, 0.33);
+      world.addBody(ledgeBody);
+
+      // Real 3D rigid-body ramen bowl (cylinder collider matching bowl aspect ratio)
+      const bowlBody = new CANNON.Body({
+        mass: 1.4,
+        material: bowlMat,
+        shape: new CANNON.Cylinder(0.72, 0.48, 0.38, 16),
+        linearDamping: 0.02,
+        angularDamping: 0.28
+      });
+      bowlBody.position.set(0, 4.4, 0);
+      bowlBody.velocity.set(0.15, -1.2, 0);
+      // Pitch forward into 90-degree side profile as it falls
+      bowlBody.angularVelocity.set(-3.1, 0, 0);
+      world.addBody(bowlBody);
+
+      const frames = [];
+      const dtStep = 1 / 120;
+      for (let i = 0; i < 165; i++) {
+        // Keep the bowl upright at ~88-90° side profile (never flipping upside down to show the underside)
+        const eul = new CANNON.Vec3();
+        bowlBody.quaternion.toEuler(eul);
+        if (eul.x < -Math.PI * 0.485) {
+          eul.x = -Math.PI * 0.485;
+          bowlBody.quaternion.setFromEuler(eul.x, eul.y * 0.4, THREE.MathUtils.clamp(eul.z, -0.35, 0.35));
+          bowlBody.angularVelocity.x = 0;
+        }
+        frames.push({
+          x: bowlBody.position.x,
+          y: bowlBody.position.y,
+          q: new THREE.Quaternion(
+            bowlBody.quaternion.x,
+            bowlBody.quaternion.y,
+            bowlBody.quaternion.z,
+            bowlBody.quaternion.w
+          )
+        });
+        world.step(dtStep);
+      }
+      return frames;
+    })();
+    const physicsQ = new THREE.Quaternion();
 
     const stage = document.getElementById('ramen-3d-stage');
     const canvas = document.getElementById('ramen-canvas');
@@ -1409,9 +1500,49 @@
       fluidUniforms.uStirVel.value.copy(velSmooth);
       fluidUniforms.uEnergy.value = energy;
 
-      // Only fill with liquid & float ingredients AFTER hovering continuously for 1.0 second
-      const targetExplode = (hasPointer && hoverHoldTime >= 1.0) ? 1.0 : 0.0;
-      explodeBlend += (targetExplode - explodeBlend) * Math.min(1, dt * 3.8);
+      // ================= REAL CANNON-ES RIGID-BODY DROP & BOUNCE PLAYBACK (CONTAINED IN PANEL 1) =================
+      // Scrubs smoothly through the real cannon-es simulated rigid-body trajectory as you scroll down (p: 0 -> 0.65)
+      const vh = Math.max(window.innerHeight, 1);
+      const scrollP = THREE.MathUtils.clamp(window.scrollY / vh, 0, 1);
+      const isDropping = scrollP > 0.01;
+
+      let stageLeft = 47.4;
+      let stageTop  = 50.5;
+      let dropScale = 1.0;
+      let dropAlpha = 1.0;
+
+      if (isDropping) {
+        const u = THREE.MathUtils.clamp(scrollP / 0.65, 0, 1);
+        const fIdx = u * (cannonTrack.length - 1);
+        const i0 = Math.floor(fIdx);
+        const i1 = Math.min(cannonTrack.length - 1, i0 + 1);
+        const frac = fIdx - i0;
+        const f0 = cannonTrack[i0];
+        const f1 = cannonTrack[i1];
+
+        const px = THREE.MathUtils.lerp(f0.x, f1.x, frac);
+        const py = THREE.MathUtils.lerp(f0.y, f1.y, frac);
+        physicsQ.copy(f0.q).slerp(f1.q, frac);
+
+        // Map Cannon world coordinates (start: x=0, y=4.4 -> floor: y=0) directly onto Panel 1 viewport percentages
+        // Floor contact at y=0 -> T=88.6%, bounce left reaches L≈19.95% before dropping out bottom edge!
+        stageLeft = 47.4 + px * 7.8;
+        stageTop  = 50.5 + (4.4 - py) * 8.65;
+        dropScale = 1.0 - 0.14 * u;
+        if (stageTop > 96) {
+          dropAlpha = THREE.MathUtils.clamp(1.0 - (stageTop - 96) / 22, 0, 1);
+        }
+      }
+
+      stage.style.left = `${stageLeft.toFixed(2)}%`;
+      stage.style.top  = `${stageTop.toFixed(2)}%`;
+      stage.style.transform = `translate(-50%, -50%) scale(${dropScale.toFixed(3)})`;
+      stage.style.opacity = dropAlpha.toFixed(3);
+      stage.style.pointerEvents = scrollP > 0.02 ? 'none' : 'auto';
+
+      // Force intact assembled bowl while dropping so liquid doesn't spill mid-air
+      const targetExplode = (!isDropping && hasPointer && hoverHoldTime >= 1.0) ? 1.0 : 0.0;
+      explodeBlend += (targetExplode - explodeBlend) * Math.min(1, dt * (isDropping ? 12.0 : 3.8));
       fluidUniforms.uWaveProgress.value = explodeBlend;
 
       intactGroup.visible = true;
@@ -1469,11 +1600,15 @@
         }
       }
 
-      // Subtle tactile 3D tilt ONLY while interacting, returning flat at rest
-      const targetRx = hasPointer ? -currPtr.y * 0.14 : 0;
-      const targetRy = hasPointer ?  currPtr.x * 0.14 : 0;
-      bowlPivot.rotation.x += (targetRx - bowlPivot.rotation.x) * Math.min(1, dt * 6.0);
-      bowlPivot.rotation.y += (targetRy - bowlPivot.rotation.y) * Math.min(1, dt * 6.0);
+      // Apply real Cannon-es 3D quaternion rotation during scroll drop, or subtle hover tilt when at rest on Panel 1
+      if (isDropping) {
+        bowlPivot.quaternion.slerp(physicsQ, Math.min(1, dt * 22.0));
+      } else {
+        const targetRx = hasPointer ? -currPtr.y * 0.14 : 0;
+        const targetRy = hasPointer ?  currPtr.x * 0.14 : 0;
+        const restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(targetRx, targetRy, 0));
+        bowlPivot.quaternion.slerp(restQ, Math.min(1, dt * 8.0));
+      }
 
       renderer.render(scene, camera);
     }
