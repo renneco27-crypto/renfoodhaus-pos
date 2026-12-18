@@ -1276,12 +1276,14 @@
       loader.load('assets/ramen-3d-parts.glb', (g) => normalizeAndAttach(g, explodedGroup, explodedMats, true));
     }
 
-    // Pure user-driven hover explode + cursor stirring (NO auto-mix when mouse is still!)
+    // Pure user-driven hover (1.0s assembled-tilt hold -> liquid fill) + lagged trailing ripple rings
     const prevPtr = new THREE.Vector2(0, 0);
     const currPtr = new THREE.Vector2(0, 0);
     const velSmooth = new THREE.Vector2(0, 0);
+    const rippleLagPos = new THREE.Vector2(0, 0);
     let hasPointer = false;
-    let explodeBlend = 0; // 0 = intact assembled bowl, 1 = hovered exploded 8-part bowl
+    let hoverHoldTime = 0; // Counts up to 1.0s while hovering so user can tilt/inspect assembled bowl first!
+    let explodeBlend = 0;  // 0 = intact assembled bowl, 1 = liquid-filled exploded bowl
     let swirlAccum = 0;
     let energy = 0;
 
@@ -1297,6 +1299,7 @@
 
     stage.addEventListener('pointerleave', () => {
       hasPointer = false;
+      hoverHoldTime = 0;
     });
 
     stage.addEventListener('pointermove', (e) => {
@@ -1351,17 +1354,26 @@
       // Viscous fluid damping: settles cleanly to 0 when you stop stirring!
       velSmooth.multiplyScalar(damp);
       swirlAccum *= Math.exp(-dt * 1.45);
-      energy *= Math.exp(-dt * 2.2);
+      energy *= Math.exp(-dt * 1.65);
+
+      // 1.0s delay while hovering so you can tilt/move the assembled bowl before the liquid fills in!
+      if (hasPointer) {
+        hoverHoldTime += dt;
+      } else {
+        hoverHoldTime = 0;
+      }
+
+      // Lazy fluid-inertia lag on ripple ring center so growing rings trail behind your cursor naturally!
+      rippleLagPos.lerp(currPtr, Math.min(1, dt * 2.2));
 
       fluidUniforms.uTime.value = clock.elapsedTime;
-      fluidUniforms.uStirPos.value.lerp(currPtr, Math.min(1, dt * 12.0));
+      fluidUniforms.uStirPos.value.copy(rippleLagPos);
       fluidUniforms.uStirVel.value.copy(velSmooth);
       fluidUniforms.uEnergy.value = energy;
 
-      // Smooth pure-circle liquid-wave transition from center -> edge between intact and exploded bowls
-      // intactGroup stays visible so its black ceramic bowl rim (r > 0.80) NEVER disappears!
-      const targetExplode = hasPointer ? 1.0 : 0.0;
-      explodeBlend += (targetExplode - explodeBlend) * Math.min(1, dt * 4.2);
+      // Only fill with liquid & float ingredients AFTER hovering continuously for 1.0 second
+      const targetExplode = (hasPointer && hoverHoldTime >= 1.0) ? 1.0 : 0.0;
+      explodeBlend += (targetExplode - explodeBlend) * Math.min(1, dt * 3.8);
       fluidUniforms.uWaveProgress.value = explodeBlend;
 
       intactGroup.visible = true;
