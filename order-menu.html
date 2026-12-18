@@ -1015,7 +1015,7 @@
     };
 
     // Inject radial center-to-edge liquid wave dissolve + rim containment on intact & exploded parts
-    function injectWaveTransitionShader(material, mode, isNori) {
+    function injectWaveTransitionShader(material, mode, partKind) {
       // mode: 'intact' | 'exploded-base' | 'exploded-part'
       material.onBeforeCompile = (shader) => {
         shader.uniforms.uTime         = fluidUniforms.uTime;
@@ -1062,7 +1062,7 @@
           varying vec2 vCurrWorldXY;
         ` + shader.fragmentShader;
 
-        const rimClip = (mode === 'exploded-part' && !isNori)
+        const rimClip = (mode === 'exploded-part' && partKind !== 'nori')
           ? 'if (length(vCurrWorldXY) > 0.79) discard;'
           : '';
 
@@ -1102,9 +1102,12 @@
             if (gl_FragColor.a < 0.01) discard;
           `;
 
-        if (mode === 'exploded-part' && !isNori) {
+        if (mode === 'exploded-part' && partKind !== 'nori') {
           // Strip ONLY Meshy's dark green & black background blobs (~90% gradient match) at texel precision
-          // Evaluated on raw unlit diffuseColor.rgb right after <map_fragment> so 3D shadows never affect food!
+          // Plus, ISOLATED strictly to bamboo (model_part1), strip its attached light olive/yellow-green blob (R < G*1.12, high G vs B)!
+          const bambooLightGreenCheck = partKind === 'bamboo'
+            ? `|| (sTex.g > sTex.r * 0.835 && sTex.g > sTex.b * 1.22)`
+            : '';
           shader.fragmentShader = shader.fragmentShader.replace(
             '#include <map_fragment>',
             `
@@ -1112,7 +1115,7 @@
             vec3 sTex = pow(max(diffuseColor.rgb, 0.0), vec3(1.0 / 2.2));
             float dBlobBlack = length(sTex - vec3(0.063, 0.059, 0.043));
             float dBlobGreen = length(sTex - vec3(0.082, 0.129, 0.035));
-            bool isDarkBlob = (dBlobBlack < 0.195) || (dBlobGreen < 0.205) || (max(sTex.r, max(sTex.g, sTex.b)) < 0.215 && sTex.g >= sTex.b * 0.88);
+            bool isDarkBlob = (dBlobBlack < 0.195) || (dBlobGreen < 0.205) || (max(sTex.r, max(sTex.g, sTex.b)) < 0.215 && sTex.g >= sTex.b * 0.88) ${bambooLightGreenCheck};
             if (isDarkBlob) discard;
             `
           );
@@ -1238,15 +1241,15 @@
     const explodedMats = [];
     const ingredientParts = [];
 
-    function prepWaveMaterial(mat, list, mode, isNori) {
+    function prepWaveMaterial(mat, list, mode, partKind) {
       const cloned = mat.clone();
-      // Unique shader cache key so seaweed (isNori=true) NEVER reuses the blob-discard shader compiled for other parts!
-      cloned.customProgramCacheKey = () => `${mode}_${isNori ? 'nori' : 'food'}`;
+      // Unique shader cache key per partKind ('nori', 'bamboo', 'food') so shaders NEVER bleed across meshes!
+      cloned.customProgramCacheKey = () => `${mode}_${partKind}`;
       // Intact backing bowl stays 100% opaque (transparent: false) so UI background NEVER bleeds through!
       cloned.transparent = (mode !== 'intact');
       cloned.opacity = 1.0;
       cloned.depthWrite = true;
-      injectWaveTransitionShader(cloned, mode, isNori);
+      injectWaveTransitionShader(cloned, mode, partKind);
       list.push(cloned);
       return cloned;
     }
@@ -1272,8 +1275,8 @@
         root.traverse((obj) => {
           if (obj.isMesh && obj.material) {
             obj.material = Array.isArray(obj.material)
-              ? obj.material.map((m) => prepWaveMaterial(m, matList, 'intact', false))
-              : prepWaveMaterial(obj.material, matList, 'intact', false);
+              ? obj.material.map((m) => prepWaveMaterial(m, matList, 'intact', 'intact'))
+              : prepWaveMaterial(obj.material, matList, 'intact', 'intact');
           }
         });
         return;
@@ -1312,12 +1315,14 @@
           vC.fromBufferAttribute(pos, i2).applyMatrix4(matW);
           const xMean = (vA.x + vB.x + vC.x) / 3.0;
           const yMean = (vA.y + vB.y + vC.y) / 3.0;
-          // Assign each triangle to its nearest chashu slice center
-          let bestIdx = 0, bestDist = Infinity;
-          for (let s = 0; s < 3; s++) {
-            const d = Math.hypot(xMean - sliceCenters[s].x, yMean - sliceCenters[s].y);
-            if (d < bestDist) { bestDist = d; bestIdx = s; }
-          }
+          // Exact plotted diagonal empty-gap lines between Chashu #1, Chashu #2, and Chashu #3 (zero edge clipping!):
+          // Gap 1 (#1 vs #2): y = 0.37 * x + 0.015
+          // Gap 2 (#2 vs #3): y = 0.80 * x - 0.180
+          const bestIdx = (yMean > 0.37 * xMean + 0.015)
+            ? 0
+            : (yMean > 0.80 * xMean - 0.180)
+              ? 1
+              : 2;
           buckets[bestIdx].push(i0, i1, i2);
         }
         mesh.visible = false;
@@ -1330,8 +1335,8 @@
           const subGeom = geom.clone();
           subGeom.setIndex(bIdxList);
           const subMat = Array.isArray(mesh.material)
-            ? mesh.material.map((m) => prepWaveMaterial(m, matList, 'exploded-part', false))
-            : prepWaveMaterial(mesh.material, matList, 'exploded-part', false);
+            ? mesh.material.map((m) => prepWaveMaterial(m, matList, 'exploded-part', 'food'))
+            : prepWaveMaterial(mesh.material, matList, 'exploded-part', 'food');
           const subMesh = new THREE.Mesh(subGeom, subMat);
           subMesh.renderOrder = 3;
           subMesh.position.copy(mesh.position);
@@ -1365,8 +1370,11 @@
         const isCircularResidue = (node.name === 'model_part5');
         // model_part2 & model_part3 are BOTH seaweed sheets -> skip green/black blob removal so ZERO holes inside seaweed!
         const isNori = (node.name === 'model_part2' || node.name === 'model_part3');
-        // model_part4 is the 3 Chashu slices -> split into 3 independently moving slices!
+        // model_part1 is the bamboo shoots -> isolated light-green blob removal ONLY on bamboo (never touches scallions!)
+        const isBamboo = (node.name === 'model_part1');
+        // model_part4 is the 3 Chashu slices -> split cleanly along plotted diagonal gaps!
         const isChashu = (node.name === 'model_part4');
+        const partKind = isNori ? 'nori' : (isBamboo ? 'bamboo' : 'food');
 
         let splitSlices = null;
         node.traverse((child) => {
@@ -1381,8 +1389,8 @@
             }
             child.renderOrder = isNori ? 4 : 3;
             child.material = Array.isArray(child.material)
-              ? child.material.map((m) => prepWaveMaterial(m, matList, 'exploded-part', isNori))
-              : prepWaveMaterial(child.material, matList, 'exploded-part', isNori);
+              ? child.material.map((m) => prepWaveMaterial(m, matList, 'exploded-part', partKind))
+              : prepWaveMaterial(child.material, matList, 'exploded-part', partKind);
           }
         });
 
@@ -1608,12 +1616,14 @@
           p.offZ += p.velZ * dt;
           p.rotZ += p.rotVelZ * dt;
 
+          // root.rotation.x = +PI/2 (Y-up GLB facing camera):
+          //   World +X = Local +X, World +Y = Local -Z, World +Z (float above broth!) = Local +Y
           p.node.position.x = p.restPos.x + p.offX;
-          p.node.position.y = p.restPos.y + p.offY;
-          p.node.position.z = p.restPos.z + p.offZ;
-          p.node.rotation.z = p.restRot.z + p.rotZ;
-          p.node.rotation.x = p.restRot.x - p.offY * 0.45;
-          p.node.rotation.y = p.restRot.y + p.offX * 0.45;
+          p.node.position.y = p.restPos.y + p.offZ;
+          p.node.position.z = p.restPos.z - p.offY;
+          p.node.rotation.y = p.restRot.y + p.rotZ;
+          p.node.rotation.x = p.restRot.x - p.offY * 0.18;
+          p.node.rotation.z = p.restRot.z - p.offX * 0.18;
         }
       }
 
