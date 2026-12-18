@@ -639,7 +639,7 @@
   <!-- Clean Seamless White Space Between Panel 1 & Panel 2 -->
   <div class="panel-spacer" aria-hidden="true"></div>
 
-  <!-- ================= SECTION 2: EXACT STAFF LOGIN PAGE (INTRO + 2-VIDEO UPWARD LINE SMOKE LOOP) ================= -->
+  <!-- ================= SECTION 2: EXACT STAFF LOGIN PAGE (INTRO + SEAMLESS BOOMERANG SMOKE LOOP) ================= -->
   <section class="login-video-section" id="login-video-section">
     <div class="video-loop-stage" aria-hidden="true">
       <video
@@ -649,10 +649,10 @@
         muted
         playsinline
         preload="auto"
-        style="z-index: 4;"
+        style="z-index: 2;"
       ></video>
       <video
-        id="ramen-smoke-a"
+        id="ramen-smoke-loop"
         class="scroll-video-layer"
         src="assets/ramen-smoke-loop.mp4"
         muted
@@ -660,16 +660,6 @@
         playsinline
         preload="auto"
         style="z-index: 1;"
-      ></video>
-      <video
-        id="ramen-smoke-b"
-        class="scroll-video-layer"
-        src="assets/ramen-smoke-loop.mp4"
-        muted
-        loop
-        playsinline
-        preload="auto"
-        style="z-index: 2; opacity: 0;"
       ></video>
     </div>
 
@@ -852,127 +842,41 @@
         window.location.href = 'shift-overview.html';
       });
 
-      // Bulletproof Dissected 2-Video Smoke Loop with Continuous Upward-Sweeping Horizontal Wipe Line
-      // Above the moving horizontal line = old smoke kept; Below the line = new smoke rising up!
+      // Clean Scroll-Triggered Intro -> Infinite Native Boomerang Smoke Loop (zero JS wipe timers, zero seams!)
       const vidIntro = document.getElementById('ramen-video-intro');
-      const smokeA   = document.getElementById('ramen-smoke-a');
-      const smokeB   = document.getElementById('ramen-smoke-b');
+      const vidSmoke = document.getElementById('ramen-smoke-loop');
       const videoSection = document.getElementById('login-video-section');
 
       let isVideoVisible = false;
       let introDone = false;
-      let activeSmoke = 'A';
-      let wipeRaf = null;
-      let cycleTimer = null;
 
-      function clearMask(el) {
-        el.style.webkitMaskImage = 'none';
-        el.style.maskImage = 'none';
-      }
-
-      function scheduleNextWipe(delayMs) {
-        if (cycleTimer) clearTimeout(cycleTimer);
-        if (!isVideoVisible || !introDone) return;
-        cycleTimer = setTimeout(() => {
-          if (!isVideoVisible || !introDone) return;
-          if (activeSmoke === 'A') startInvisibleLineWipe(smokeA, smokeB, 'B');
-          else startInvisibleLineWipe(smokeB, smokeA, 'A');
-        }, delayMs);
-      }
-
-      function startInvisibleLineWipe(oldVid, newVid, nextName) {
-        if (!isVideoVisible) return;
-        if (wipeRaf) cancelAnimationFrame(wipeRaf);
-
-        // Apply 100%-hidden initial mask BEFORE showing newVid so there is ZERO 1-frame flash!
-        const FEATHER = 30;
-        const initGrad = `linear-gradient(to bottom, rgba(0,0,0,1) -60%, rgba(0,0,0,0) -30%)`;
-        newVid.style.webkitMaskImage = initGrad;
-        newVid.style.maskImage = initGrad;
-
-        try { newVid.currentTime = 0; } catch {}
-        newVid.style.zIndex = '3';
-        oldVid.style.zIndex = '1';
-        oldVid.style.opacity = '1';
-        clearMask(oldVid);
-
-        if (oldVid.paused) oldVid.play().catch(() => {});
-        newVid.play().catch(() => {});
-        newVid.style.opacity = '1';
-
-        // Exact math: 4.0s clip -> wipe runs 1.9s while old plays 1.9s->3.8s & new plays 0.0s->1.9s!
-        // When wipe finishes, newVid is already at 1.9s -> start next wipe 50ms later so NEITHER clip EVER hits 4.0s!
-        const WIPE_MS = 1900;
-        const startTime = performance.now();
-
-        function step(now) {
-          if (!isVideoVisible) return;
-          const t = Math.min(1, (now - startTime) / WIPE_MS);
-          const lineY = -30 + t * 160;
-          const grad = `linear-gradient(to bottom, rgba(0,0,0,1) ${lineY - FEATHER}%, rgba(0,0,0,0) ${lineY + FEATHER}%)`;
-          newVid.style.webkitMaskImage = grad;
-          newVid.style.maskImage = grad;
-
-          if (t < 1) {
-            wipeRaf = requestAnimationFrame(step);
-          } else {
-            clearMask(newVid);
-            newVid.style.zIndex = '2';
-            oldVid.pause();
-            try { oldVid.currentTime = 0; } catch {}
-            oldVid.style.opacity = '0';
-            oldVid.style.zIndex = '1';
-            activeSmoke = nextName;
-            scheduleNextWipe(50);
-          }
-        }
-        wipeRaf = requestAnimationFrame(step);
-      }
-
-      function handoffFromIntro() {
+      function handoffToBoomerang() {
         if (introDone) return;
         introDone = true;
-        try { smokeA.currentTime = 0; } catch {}
-        smokeA.style.opacity = '1';
-        smokeA.style.zIndex = '2';
-        clearMask(smokeA);
-        if (isVideoVisible) {
-          smokeA.play().catch(() => {});
-          scheduleNextWipe(1900);
-        }
-        vidIntro.style.transition = 'opacity 550ms ease';
+        try { vidSmoke.currentTime = 0; } catch {}
+        if (isVideoVisible) vidSmoke.play().catch(() => {});
+        vidIntro.style.transition = 'opacity 400ms ease';
         vidIntro.style.opacity = '0';
         setTimeout(() => {
           vidIntro.pause();
           vidIntro.style.zIndex = '0';
-        }, 580);
+        }, 420);
       }
 
       vidIntro.addEventListener('timeupdate', () => {
-        if (!introDone && vidIntro.currentTime >= 6.35) handoffFromIntro();
+        if (!introDone && vidIntro.currentTime >= 6.65) handoffToBoomerang();
       });
-      vidIntro.addEventListener('ended', handoffFromIntro);
+      vidIntro.addEventListener('ended', handoffToBoomerang);
 
       const videoObserver = new IntersectionObserver(
         (entries) => {
           isVideoVisible = entries[0].isIntersecting;
           if (isVideoVisible) {
-            if (!introDone) {
-              vidIntro.play().catch(() => {});
-            } else {
-              const cur = activeSmoke === 'A' ? smokeA : smokeB;
-              cur.style.opacity = '1';
-              cur.style.zIndex = '2';
-              clearMask(cur);
-              cur.play().catch(() => {});
-              scheduleNextWipe(400);
-            }
+            if (!introDone) vidIntro.play().catch(() => {});
+            else vidSmoke.play().catch(() => {});
           } else {
-            if (wipeRaf) cancelAnimationFrame(wipeRaf);
-            if (cycleTimer) clearTimeout(cycleTimer);
             vidIntro.pause();
-            smokeA.pause();
-            smokeB.pause();
+            vidSmoke.pause();
           }
         },
         { threshold: 0.25 }
