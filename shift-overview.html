@@ -381,7 +381,6 @@
       color: #FFFFFF;
       font-weight: 700;
       height: 46px;
-      left: 1.85%;
       clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
       border-radius: 7px 7px 0 7px;
       box-shadow: 0 6px 14px rgba(229, 53, 69, 0.28);
@@ -920,7 +919,7 @@
             <div class="staff-list" id="live-staff-list"></div>
           </div>
 
-          <div class="status-dark-card">
+          <div class="status-dark-card" style="isolation:isolate;transform:translateZ(0);contain:layout paint;">
             <div class="status-row">
               <span class="status-left">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -1181,8 +1180,24 @@
         return imgPath.replace('-intact.png', '-exploded.png');
       }
 
+      let lastQueueSig = '';
       function renderLiveShiftQueue(orders) {
         const active = (orders || []).filter((o) => o.status !== 'done' && o.status !== 'settled');
+        const sig = active.map((o) => `${o.id}:${o.status}:${o.rush}:${o.items_summary}`).join('|');
+
+        // If same orders are still in queue, update countdown text in-place so hovering dish images never glitches or resets!
+        if (sig === lastQueueSig && active.length > 0 && queueHost.children.length === active.length) {
+          active.forEach((o, idx) => {
+            const metaEl = queueHost.children[idx]?.querySelector('.dish-meta');
+            if (!metaEl) return;
+            const isOverdue = o.remaining_seconds <= 0;
+            const isRush = Boolean(o.rush) || isOverdue;
+            metaEl.textContent = `${isRush ? 'Rush • ' : ''}${RenFoodState.formatCountdown(o.remaining_seconds)}`;
+            metaEl.className = `dish-meta ${isOverdue ? '' : (o.remaining_seconds > 120 ? 'done' : '')}`;
+          });
+          return;
+        }
+        lastQueueSig = sig;
         queueHost.innerHTML = '';
         if (!active.length) {
           queueHost.innerHTML = `
@@ -1252,7 +1267,8 @@
           dashStatusEl.textContent = `${RenFoodState.formatPHTTime()} • SYSTEM ACTIVE`;
         }
         if (backlogEl) {
-          backlogEl.textContent = `${data.telemetry.backlog} (${data.telemetry.cpu_pct}% CPU)`;
+          const loadPct = Math.round(Number(data.telemetry.cpu_pct || 0));
+          backlogEl.textContent = `${data.telemetry.backlog} (${loadPct}% Load)`;
           backlogEl.style.color = data.telemetry.backlog === 'High' ? '#E84E5C' : (data.telemetry.backlog === 'Moderate' ? '#E2A33E' : '#54B96E');
         }
         if (tempEl) {

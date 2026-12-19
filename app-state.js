@@ -230,6 +230,8 @@
     shell.style.border = 'none';
     shell.style.clipPath = 'none';
     shell.style.overflow = 'visible';
+    shell.style.paddingLeft = '22px';
+    shell.style.paddingRight = '22px';
 
     let svg = shell.querySelector('.rfh-nav-cradle');
     if (!svg) {
@@ -265,11 +267,11 @@
       const W = sRect.width;
       const H = sRect.height;
       const padY = 8;
-      const r = 10;
+      const r = 8;
       const step = 6;
-      const ch = 7;
-      const ax1 = Math.max(r + ch + 2, (aRect.left - sRect.left) - 6);
-      const ax2 = Math.min(W - r - ch - 2, (aRect.right - sRect.left) + 6);
+      const ch = 6;
+      const ax1 = Math.max(r + ch + 2, (aRect.left - sRect.left) - 4);
+      const ax2 = Math.min(W - r - ch - 2, (aRect.right - sRect.left) + 4);
 
       const yTop = padY;
       const yBtm = padY + H;
