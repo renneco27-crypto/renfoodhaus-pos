@@ -709,7 +709,7 @@
         color: #3D3A35;
       }
       .rfh-msg-badge.PO { background: #DCFCE7; color: #166534; }
-      .rfh-msg-badge.ALERT, .rfh-msg-badge.\38 6 { background: #FEE2E2; color: #B91C1C; }
+      .rfh-msg-badge.ALERT, .rfh-msg-badge.cat-86 { background: #FEE2E2; color: #B91C1C; }
       .rfh-msg-badge.SHIFT { background: #E0F2FE; color: #075985; }
       .rfh-msg-badge.ORDER { background: #FEF3C7; color: #92400E; }
 

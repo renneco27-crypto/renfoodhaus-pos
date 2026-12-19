@@ -86,19 +86,170 @@
       will-change: transform;
     }
 
-    /* Ordering-focus kinetic push: when ordering/hovering right menu, center diagonal + black fill + ramen glide left; hovering CHEF SPECIAL / SIGNATURE RAMEN restores normal */
+    /* Ordering-focus kinetic expansion: hovering/ordering on right menu glides diagonal + ramen far left (~26%) and expands right menu to ~64% with ORDER NOW, search, YOUR ORDER/MENU toggle, qty stepper & Add to Order; hovering CHEF SPECIAL / SIGNATURE RAMEN glides back to normal */
     .hero-sticky-frame.ordering-focus .diagonal-bg {
-      transform: translateX(-6.5%);
+      transform: translateX(-23%);
     }
     .hero-sticky-frame.ordering-focus .hero-left {
-      transform: translateX(-4.5%);
+      width: 24%;
+      padding-left: clamp(18px, 2.2vw, 32px);
+      padding-right: 12px;
+    }
+    .hero-sticky-frame.ordering-focus .hero-title {
+      font-size: clamp(32px, 3.2vw, 52px);
+    }
+    .hero-sticky-frame.ordering-focus .hero-sub {
+      font-size: clamp(9.5px, 0.72vw, 11.5px);
+      max-width: 190px;
+      line-height: 1.45;
     }
     .hero-sticky-frame.ordering-focus .ramen-3d-stage {
-      transform: translate(calc(-50% - 6.2vw), -50%) scale(0.95);
+      left: 25.5%;
+      transform: translate(-50%, -50%) scale(0.76);
     }
     .hero-sticky-frame.ordering-focus .hero-right {
-      transform: translateX(-1.5%);
+      width: 64%;
+      padding-left: clamp(24px, 3vw, 48px);
     }
+
+    /* Expanded ORDER NOW toolbar (appears smoothly in ordering-focus mode) */
+    .order-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+      transition: max-height 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease, margin 300ms ease;
+    }
+    .hero-sticky-frame.ordering-focus .order-toolbar {
+      max-height: 54px;
+      opacity: 1;
+      pointer-events: auto;
+      margin-bottom: 6px;
+    }
+    .order-toolbar-title {
+      font-family: 'Oswald', 'Inter', sans-serif;
+      font-size: clamp(24px, 2.4vw, 34px);
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #181815;
+      white-space: nowrap;
+    }
+    .order-search-wrap {
+      flex: 1;
+      max-width: 260px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .order-search-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px 0 32px;
+      border-radius: 8px;
+      border: 1px solid #DCD7CE;
+      background: #FFFFFF;
+      font-family: inherit;
+      font-size: 12.5px;
+      color: #181815;
+      outline: none;
+    }
+    .order-search-input:focus { border-color: #E53545; }
+    .order-search-icon {
+      position: absolute;
+      left: 10px;
+      color: #8A857E;
+      pointer-events: none;
+    }
+    .order-view-switch {
+      display: inline-flex;
+      background: #ECE8E1;
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .order-view-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: #5C5852;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .order-view-btn.active {
+      background: #FFFFFF;
+      color: #181815;
+      box-shadow: 0 2px 6px rgba(24, 24, 21, 0.08);
+    }
+
+    /* Row action controls: compact "+" normally; full "- 1 +" + red "Add to Order" in ordering-focus */
+    .row-actions-expanded {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .hero-sticky-frame.ordering-focus .row-actions-expanded {
+      display: inline-flex;
+    }
+    .hero-sticky-frame.ordering-focus .add-btn.compact-add {
+      display: none;
+    }
+    .row-qty-box {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid #DFDAD1;
+      border-radius: 8px;
+      background: #FFFFFF;
+      height: 36px;
+      overflow: hidden;
+    }
+    .row-qty-btn {
+      width: 30px;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: #3D3A35;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .row-qty-btn:hover { background: #F5F2EC; }
+    .row-qty-val {
+      min-width: 24px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #181815;
+    }
+    .row-add-red {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 8px;
+      border: none;
+      background: #E53545;
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 140ms ease, transform 120ms ease;
+    }
+    .row-add-red:hover { background: #CF2B3A; transform: translateY(-1px); }
 
     /* Left Brand & Chef Special Copy */
     .hero-left {
@@ -203,7 +354,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1), padding 500ms cubic-bezier(0.22, 1, 0.36, 1), transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* Frameless inline Table Picker (no box, just solid black filled downward arrow) */
@@ -830,6 +981,18 @@
           </span>
         </header>
 
+        <div class="order-toolbar" id="order-toolbar">
+          <div class="order-toolbar-title">ORDER NOW</div>
+          <div class="order-search-wrap">
+            <svg class="order-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="menu-search-input" class="order-search-input" placeholder="Search ramen, sides, drinks..." />
+          </div>
+          <div class="order-view-switch">
+            <button type="button" class="order-view-btn" id="btn-view-cart">YOUR ORDER</button>
+            <button type="button" class="order-view-btn active" id="btn-view-menu">MENU</button>
+          </div>
+        </div>
+
         <div class="throttle-banner" id="order-throttle-banner">
           Kitchen orders are temporarily paused (throttled). Please wait before placing an order.
         </div>
@@ -998,10 +1161,36 @@
       };
 
       let activeCat = 'Ramen';
+      let activeView = 'menu'; // 'menu' | 'cart'
+      let searchQuery = '';
+      const rowQtyMap = {};
       let disabled86Names = new Set();
       let liveThrottleRemaining = 0;
       const menuHost = document.getElementById('menu-list');
       const throttleBanner = document.getElementById('order-throttle-banner');
+      const searchInput = document.getElementById('menu-search-input');
+      const btnViewCart = document.getElementById('btn-view-cart');
+      const btnViewMenu = document.getElementById('btn-view-menu');
+
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value.trim().toLowerCase();
+        activeView = 'menu';
+        btnViewMenu.classList.add('active');
+        btnViewCart.classList.remove('active');
+        renderMenu();
+      });
+      btnViewCart.addEventListener('click', () => {
+        activeView = 'cart';
+        btnViewCart.classList.add('active');
+        btnViewMenu.classList.remove('active');
+        renderMenu();
+      });
+      btnViewMenu.addEventListener('click', () => {
+        activeView = 'menu';
+        btnViewMenu.classList.add('active');
+        btnViewCart.classList.remove('active');
+        renderMenu();
+      });
 
       function updateCartUI() {
         const count = state.cart.reduce((acc, i) => acc + i.qty, 0);
@@ -1010,25 +1199,76 @@
         document.getElementById('cart-total').textContent = `$${total.toFixed(2)}`;
       }
 
-      function addToCart(item) {
+      function addToCart(item, qtyToAdd = 1) {
         if (disabled86Names.has(item.name.toLowerCase())) {
           RenFoodState.toast(`${item.name} is 86'd (Sold Out)`, 'red', 'Unavailable until restocked in Inventory.');
           return;
         }
         stickyFrame.classList.add('ordering-focus');
+        const q = Math.max(1, Number(qtyToAdd) || 1);
         const existing = state.cart.find((c) => c.id === item.id);
-        if (existing) existing.qty += 1;
-        else state.cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+        if (existing) existing.qty += q;
+        else state.cart.push({ id: item.id, name: item.name, price: item.price, qty: q });
         RenFoodState.save(state);
         updateCartUI();
-        RenFoodState.toast(`Added ${item.name}`, 'dark', `${tableName} • $${item.price.toFixed(2)}`);
+        RenFoodState.toast(`Added ${q}x ${item.name}`, 'dark', `${tableName} • $${(item.price * q).toFixed(2)}`);
       }
 
       function renderMenu() {
         menuHost.innerHTML = '';
-        (MENU_CATALOG[activeCat] || MENU_CATALOG.Ramen).forEach((item) => {
+        if (activeView === 'cart') {
+          if (!state.cart.length) {
+            menuHost.innerHTML = `<div style="padding:36px 12px;text-align:center;color:#76726D;font-size:13.5px;">Your order is empty. Switch to <strong>MENU</strong> to add dishes for ${tableName}.</div>`;
+            return;
+          }
+          state.cart.forEach((c, idx) => {
+            const row = document.createElement('div');
+            row.className = 'menu-row';
+            row.innerHTML = `
+              <div class="menu-info">
+                <div class="menu-name">${c.qty}x ${c.name}</div>
+                <div class="menu-price">$${(c.price * c.qty).toFixed(2)} ($${c.price.toFixed(2)} ea)</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="row-qty-box">
+                  <button type="button" class="row-qty-btn" data-cact="dec">&minus;</button>
+                  <span class="row-qty-val">${c.qty}</span>
+                  <button type="button" class="row-qty-btn" data-cact="inc">+</button>
+                </div>
+                <button type="button" class="row-add-red" style="background:#181815;" data-cact="rm">Remove</button>
+              </div>
+            `;
+            row.querySelector('[data-cact="dec"]').addEventListener('click', () => {
+              c.qty = Math.max(0, c.qty - 1);
+              if (c.qty === 0) state.cart.splice(idx, 1);
+              RenFoodState.save(state); updateCartUI(); renderMenu();
+            });
+            row.querySelector('[data-cact="inc"]').addEventListener('click', () => {
+              c.qty += 1;
+              RenFoodState.save(state); updateCartUI(); renderMenu();
+            });
+            row.querySelector('[data-cact="rm"]').addEventListener('click', () => {
+              state.cart.splice(idx, 1);
+              RenFoodState.save(state); updateCartUI(); renderMenu();
+            });
+            menuHost.appendChild(row);
+          });
+          return;
+        }
+
+        const allItems = searchQuery
+          ? Object.values(MENU_CATALOG).flat().filter((i) => i.name.toLowerCase().includes(searchQuery))
+          : (MENU_CATALOG[activeCat] || MENU_CATALOG.Ramen);
+
+        if (!allItems.length) {
+          menuHost.innerHTML = `<div style="padding:32px 12px;text-align:center;color:#76726D;font-size:13px;">No dishes match "${searchQuery}".</div>`;
+          return;
+        }
+
+        allItems.forEach((item) => {
           const is86 = disabled86Names.has(item.name.toLowerCase());
           const hasExp = Boolean(item.explodedImg);
+          const q = rowQtyMap[item.id] || 1;
           const row = document.createElement('div');
           row.className = 'menu-row';
           if (is86) row.style.opacity = '0.52';
@@ -1041,9 +1281,31 @@
               <div class="menu-name">${item.name} ${is86 ? '<span style="font-size:10px;background:#E53545;color:#fff;padding:2px 6px;border-radius:4px;margin-left:6px;vertical-align:middle;">86\'D</span>' : ''}</div>
               <div class="menu-price">$${item.price.toFixed(2)}</div>
             </div>
-            <button type="button" class="add-btn" ${is86 ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''} aria-label="Add ${item.name}">+</button>
+            <button type="button" class="add-btn compact-add" ${is86 ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''} aria-label="Add ${item.name}">+</button>
+            <div class="row-actions-expanded">
+              <div class="row-qty-box">
+                <button type="button" class="row-qty-btn" data-qact="dec">&minus;</button>
+                <span class="row-qty-val">${q}</span>
+                <button type="button" class="row-qty-btn" data-qact="inc">+</button>
+              </div>
+              <button type="button" class="row-add-red" ${is86 ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''}>Add to Order</button>
+            </div>
           `;
-          row.querySelector('.add-btn').addEventListener('click', () => addToCart(item));
+          row.querySelector('.compact-add').addEventListener('click', () => addToCart(item, 1));
+          const valEl = row.querySelector('.row-qty-val');
+          row.querySelector('[data-qact="dec"]').addEventListener('click', () => {
+            rowQtyMap[item.id] = Math.max(1, (rowQtyMap[item.id] || 1) - 1);
+            valEl.textContent = String(rowQtyMap[item.id]);
+          });
+          row.querySelector('[data-qact="inc"]').addEventListener('click', () => {
+            rowQtyMap[item.id] = Math.min(20, (rowQtyMap[item.id] || 1) + 1);
+            valEl.textContent = String(rowQtyMap[item.id]);
+          });
+          row.querySelector('.row-add-red').addEventListener('click', () => {
+            addToCart(item, rowQtyMap[item.id] || 1);
+            rowQtyMap[item.id] = 1;
+            valEl.textContent = '1';
+          });
           menuHost.appendChild(row);
         });
       }
