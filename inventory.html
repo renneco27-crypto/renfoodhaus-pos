@@ -212,10 +212,11 @@
       position: relative;
       z-index: 3;
       height: 100%;
-      padding: clamp(12px, 1.8vh, 22px) clamp(24px, 3vw, 44px) clamp(14px, 2vh, 24px) clamp(26px, 2.8vw, 40px);
+      padding: clamp(12px, 1.8vh, 22px) clamp(24px, 3vw, 44px) 44px clamp(26px, 2.8vw, 40px);
       display: flex;
       flex-direction: column;
-      overflow: hidden;
+      overflow-y: auto;
+      overflow-x: hidden;
     }
 
     .top-status-bar {
