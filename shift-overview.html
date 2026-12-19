@@ -321,12 +321,15 @@
       position: relative;
       z-index: 3;
       height: 100%;
-      padding: clamp(10px, 1.5vh, 18px) clamp(24px, 3vw, 44px) clamp(12px, 1.8vh, 20px) clamp(12px, 1.6vw, 24px);
+      padding: clamp(10px, 1.5vh, 18px) clamp(24px, 3vw, 44px) 0 clamp(12px, 1.6vw, 24px);
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      overflow: hidden;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
     }
+    .workspace::-webkit-scrollbar { display: none; }
 
     .top-status-bar {
       display: flex;
@@ -390,10 +393,10 @@
       box-shadow: 0 6px 14px rgba(229, 53, 69, 0.28);
     }
 
-    /* Main 2-Column Content Grid */
+    /* Main 2-Column Content Grid (tall enough that footer buttons peek invitingly at the bottom edge) */
     .content-grid {
-      flex: 1;
-      min-height: 0;
+      flex: 0 0 auto;
+      min-height: calc(100vh - 118px);
       display: grid;
       grid-template-columns: 1.52fr 0.88fr;
       gap: clamp(20px, 2.6vw, 38px);
@@ -739,13 +742,14 @@
       font-weight: 700;
     }
 
-    /* ================= BOTTOM FOOTER ACTIONS ================= */
+    /* ================= BOTTOM FOOTER ACTIONS (peeks below fold, generous gap from Order Backlog) ================= */
     .footer-actions {
       display: flex;
       align-items: center;
       justify-content: flex-end;
       gap: 14px;
-      padding-top: 8px;
+      margin-top: 28px;
+      padding: 8px 0 28px;
       flex-shrink: 0;
     }
 
