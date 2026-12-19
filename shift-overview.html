@@ -321,7 +321,7 @@
       position: relative;
       z-index: 3;
       height: 100%;
-      padding: clamp(10px, 1.5vh, 18px) clamp(24px, 3vw, 44px) 0 clamp(12px, 1.6vw, 24px);
+      padding: 28px clamp(24px, 3vw, 44px) 0 clamp(12px, 1.6vw, 24px);
       display: flex;
       flex-direction: column;
       overflow-y: auto;
@@ -396,12 +396,12 @@
     /* Main Content Grid: 2-column Priority Queue when Staff drawer is closed; original side-by-side 1.52fr / 0.88fr when open */
     .content-grid {
       flex: 0 0 auto;
-      min-height: calc(100vh - 146px);
+      min-height: calc(100vh - 178px);
       display: grid;
       grid-template-columns: 1fr;
       gap: clamp(18px, 2vw, 28px);
       align-items: stretch;
-      padding-top: clamp(10px, 1.8vh, 22px);
+      padding-top: 28px;
     }
     .content-grid.staff-open {
       grid-template-columns: 1.52fr 0.88fr;
