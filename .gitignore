@@ -1,0 +1,10 @@
+# Secrets & runtime database (never commit)
+.env
+ramenhaus.db
+ramenhaus.db-journal
+ramenhaus.db-wal
+ramenhaus.db-shm
+__pycache__/
+*.pyc
+assets/uploads/*
+!assets/uploads/.gitkeep

@@ -752,6 +752,105 @@
       renderOrders();
       updateCounters();
       RenFoodState.initFolderNav();
+
+      // ================= LIVE SQLITE + 1-SECOND COUNTDOWN TIMERS + EMPTY STATE =================
+      async function syncLiveKitchen() {
+        const data = await RenFoodState.fetchBootstrap();
+        if (!data) return;
+        RenFoodState.updateGlobalStatusFromLive(data);
+        const active = data.orders.filter((o) => o.status !== 'done' && o.status !== 'settled');
+
+        const loadLbl = active.length === 0 ? 'CLEAR' : (active.length <= 4 ? 'MODERATE' : 'HEAVY');
+        document.getElementById('queue-load-val').textContent = `${loadLbl} • ${active.length} ORDERS`;
+
+        grid.innerHTML = '';
+        if (!active.length) {
+          grid.innerHTML = `
+            <div style="grid-column:1/-1;background:#FFFFFF;border:1.5px dashed #CFCAC0;border-radius:14px;padding:48px 28px;text-align:center;color:#76726D;">
+              <div style="font-size:18px;font-weight:900;color:#181815;margin-bottom:8px;">KITCHEN QUEUE CLEAR</div>
+              <div style="font-size:13px;margin-bottom:16px;">No pending tickets in SQLite. Place an order from the Menu or import mock orders in /admin.</div>
+              <div style="display:flex;justify-content:center;gap:10px;">
+                <a href="order-menu.html" style="padding:9px 18px;border-radius:7px;background:#1E1E1C;color:#FFF;font-size:11.5px;font-weight:800;text-decoration:none;">OPEN MENU</a>
+                <a href="/admin" style="padding:9px 18px;border-radius:7px;background:#E53545;color:#FFF;font-size:11.5px;font-weight:800;text-decoration:none;">OPEN /ADMIN &rarr;</a>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        active.slice(0, 6).forEach((ord) => {
+          const isOverdue = ord.remaining_seconds <= 0;
+          const isLow = ord.remaining_seconds > 0 && ord.remaining_seconds <= 120;
+          const timerTxt = RenFoodState.formatCountdown(ord.remaining_seconds);
+          const statusTag = isOverdue ? '(OVERDUE)' : (isLow ? '(LOW TIME)' : (ord.status === 'new' ? '(NEW)' : '(ON TIME)'));
+          const itemsList = (ord.items && ord.items.length)
+            ? ord.items.map((it) => `${it.qty}x ${it.item_name}`)
+            : ord.items_summary.split(',').map((s) => s.trim());
+
+          const wrap = document.createElement('div');
+          wrap.className = 'order-card-wrap';
+          wrap.innerHTML = `
+            <article class="order-card">
+              <div class="order-top">
+                <div class="order-photo-slot">
+                  <img class="order-dish-img" src="${ord.dish_image}" alt="Order #${ord.order_number}" />
+                </div>
+                <div>
+                  <h2 class="order-title">ORDER #${ord.order_number} &bull; ${ord.table_or_ref}</h2>
+                  <div class="order-meta" style="font-variant-numeric:tabular-nums;">
+                    ${ord.station} &bull; <strong>${timerTxt}</strong>
+                    <span class="${isOverdue || isLow || ord.status === 'new' ? 'tag-red' : ''}">${statusTag}</span>
+                  </div>
+                  <ul class="order-items">
+                    ${itemsList.map((it) => `<li>${it}</li>`).join('')}
+                  </ul>
+                </div>
+              </div>
+              <div class="order-actions">
+                <button type="button" class="act-btn act-red" data-act="rush">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.5 4.2-3 6.5-3 10.5a4.5 4.5 0 0 0 9 0c0-3.2-2.2-5.4-3-7.5-.5 2-1.8 2.8-2.4 2.5C13.6 5.8 13.5 3.6 12 2z"/></svg>
+                  ${ord.rush ? 'RUSH / VIP' : 'RUSH'}
+                </button>
+                <button type="button" class="act-btn act-dark" data-act="refire">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                  REFIRE
+                </button>
+                <button type="button" class="act-btn act-outline" data-act="ping">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  PING WAITER
+                </button>
+                <button type="button" class="act-btn act-red" data-act="done">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  DONE
+                </button>
+              </div>
+            </article>
+          `;
+          wrap.querySelector('[data-act="rush"]').addEventListener('click', async () => {
+            await RenFoodState.apiPost(`/api/orders/${ord.id}/action`, { action: 'rush' });
+            syncLiveKitchen();
+          });
+          wrap.querySelector('[data-act="refire"]').addEventListener('click', async () => {
+            await RenFoodState.apiPost(`/api/orders/${ord.id}/action`, { action: 'refire' });
+            RenFoodState.toast(`REFIRE reset timer for Order #${ord.order_number}`, 'red');
+            syncLiveKitchen();
+          });
+          wrap.querySelector('[data-act="ping"]').addEventListener('click', () => {
+            RenFoodState.toast(`Waiter pinged for ${ord.table_or_ref} (Order #${ord.order_number})`, 'dark');
+          });
+          wrap.querySelector('[data-act="done"]').addEventListener('click', async () => {
+            await RenFoodState.apiPost(`/api/orders/${ord.id}/action`, { action: 'done' });
+            RenFoodState.toast(`Order #${ord.order_number} bumped to pass!`, 'green');
+            syncLiveKitchen();
+          });
+          grid.appendChild(wrap);
+        });
+      }
+
+      if (RenFoodState.isServerMode()) {
+        syncLiveKitchen();
+        setInterval(syncLiveKitchen, 1000);
+      }
     })();
   </script>
 </body>

@@ -1160,6 +1160,118 @@
       });
       RenFoodState.initFolderNav();
       RenFoodState.initGlobalStatus(state);
+
+      // ================= LIVE SQLITE + REAL CPU TELEMETRY + COUNTDOWN TIMERS =================
+      const salesNumEl = document.querySelector('.sales-amount');
+      const salesDeltaEl = document.querySelector('.sales-delta');
+      const dashStatusEl = document.querySelector('.dash-status');
+      const tablesHeaderEl = document.querySelector('.tables-label');
+      const statusVals = document.querySelectorAll('.status-card .status-val');
+
+      function renderLiveHourly(hourlyRows) {
+        if (!hourlyRows || !hourlyRows.length) return;
+        barsHost.innerHTML = '';
+        const maxTot = Math.max(10, ...hourlyRows.map((h) => (h.regular_count || 0) + (h.rush_count || 0)));
+        hourlyRows.forEach((d) => {
+          const tot = (d.regular_count || 0) + (d.rush_count || 0);
+          const pct = tot === 0 ? 2 : Math.max(6, Math.round((tot / maxTot) * 100));
+          const col = document.createElement('div');
+          col.className = 'bar-col';
+          col.title = `${d.hour_slot}: ${tot} orders (${d.rush_count} rush • $${Number(d.sales_amount || 0).toFixed(2)})`;
+          col.innerHTML = `
+            <div class="bar-stack" style="height: ${pct}%;">
+              <div class="bar-red" style="flex: ${d.rush_count || 0};"></div>
+              <div class="bar-cream" style="flex: ${Math.max(1, d.regular_count || 0)};"></div>
+            </div>
+          `;
+          col.addEventListener('click', () => {
+            RenFoodState.toast(`${d.hour_slot}: ${tot} orders (${d.rush_count} rush) • $${Number(d.sales_amount || 0).toFixed(2)}`, 'dark');
+          });
+          barsHost.appendChild(col);
+        });
+      }
+
+      function renderLiveShiftQueue(orders) {
+        const active = (orders || []).filter((o) => o.status !== 'done' && o.status !== 'settled');
+        queueHost.innerHTML = '';
+        if (!active.length) {
+          queueHost.innerHTML = `
+            <div style="background:#FFFFFF;border:1.5px dashed #CFCAC0;border-radius:14px;padding:34px 24px;text-align:center;color:#76726D;">
+              <div style="font-size:16px;font-weight:800;color:#181815;margin-bottom:6px;">No Active Orders in Priority Queue</div>
+              <div style="font-size:12.5px;margin-bottom:14px;">Clean slate active. Place an order from the Menu or import mock orders in Admin Console.</div>
+              <a href="/admin" style="display:inline-block;padding:8px 16px;border-radius:7px;background:#E53545;color:#FFF;font-size:11.5px;font-weight:800;text-decoration:none;letter-spacing:0.04em;">OPEN /ADMIN CONSOLE &rarr;</a>
+            </div>
+          `;
+          return;
+        }
+        active.forEach((o) => {
+          const isOverdue = o.remaining_seconds <= 0;
+          const isRush = Boolean(o.rush) || isOverdue;
+          const explodedImg = (o.dish_image || '').replace('-intact.png', '-exploded.png');
+          const timerTxt = RenFoodState.formatCountdown(o.remaining_seconds);
+          const wrap = document.createElement('div');
+          wrap.className = 'dish-card-wrap';
+          wrap.innerHTML = `
+            <img class="dish-photo intact" src="${o.dish_image}" alt="Order #${o.order_number}" />
+            <img class="dish-photo exploded" src="${explodedImg}" onerror="this.src='${o.dish_image}'" alt="Order #${o.order_number}" />
+            <article class="dish-card">
+              <div class="dish-photo-slot"></div>
+              <div class="dish-info">
+                <h3 class="dish-title">${o.items_summary.split(',')[0]}</h3>
+                <p class="dish-sub">${o.table_or_ref} &bull; #${o.order_number} &bull; $${Number(o.total).toFixed(2)}</p>
+                <p class="dish-meta ${isOverdue ? '' : (o.remaining_seconds > 120 ? 'done' : '')}" style="font-variant-numeric:tabular-nums;">
+                  ${isRush ? 'Rush • ' : ''}${timerTxt}
+                </p>
+                <button type="button" class="chamfer-btn">
+                  <span>${isRush ? 'EXPEDITE' : 'DONE'}</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+            </article>
+          `;
+          wrap.querySelector('button').addEventListener('click', async () => {
+            await RenFoodState.apiPost(`/api/orders/${o.id}/action`, { action: 'done' });
+            RenFoodState.toast(`Order #${o.order_number} bumped from queue!`, 'green');
+            syncLiveShift();
+          });
+          queueHost.appendChild(wrap);
+        });
+      }
+
+      async function syncLiveShift() {
+        const data = await RenFoodState.fetchBootstrap();
+        if (!data) return;
+        RenFoodState.updateGlobalStatusFromLive(data);
+
+        // Live Sales & Delta
+        if (salesNumEl) {
+          state.salesTotal = data.metrics.total_sales;
+          salesNumEl.textContent = '$' + Number(data.metrics.total_sales).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        if (salesDeltaEl) {
+          const d = data.metrics.sales_delta_pct;
+          salesDeltaEl.textContent = `${d >= 0 ? '+' : ''}${d}% vs yesterday`;
+        }
+        if (dashStatusEl) {
+          dashStatusEl.textContent = `${data.telemetry.clock_str} • SYSTEM ACTIVE`;
+        }
+        if (tablesHeaderEl) {
+          tablesHeaderEl.textContent = `TABLES: ${data.metrics.open_tables} / 24 OCCUPIED`;
+        }
+        // Real CPU Telemetry -> Order Backlog & Kitchen Temp (names stay fixed!)
+        if (statusVals.length >= 2) {
+          statusVals[0].textContent = `${data.telemetry.backlog} (${data.telemetry.cpu_pct}% CPU)`;
+          statusVals[0].style.color = data.telemetry.backlog === 'High' ? '#E84E5C' : (data.telemetry.backlog === 'Moderate' ? '#E2A33E' : '#54B96E');
+          statusVals[1].textContent = `${data.telemetry.kitchen_temp_c}°C`;
+        }
+        renderLiveHourly(data.hourly_volume);
+        renderLiveShiftQueue(data.orders);
+      }
+
+      if (RenFoodState.isServerMode()) {
+        syncLiveShift();
+        setInterval(syncLiveShift, 1000);
+      }
     })();
   </script>
 </body>

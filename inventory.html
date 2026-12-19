@@ -769,6 +769,9 @@
           RenFoodState.toast(`Purchase Order queued for ${item.name} (Par ${item.par})`, 'dark');
           return;
         }
+        if (RenFoodState.isServerMode()) {
+          RenFoodState.apiPatch(`/api/inventory/${item.id}`, { qty: item.qty, is_86: item.locked ? 1 : 0 });
+        }
         renderRows();
       });
 
@@ -798,6 +801,24 @@
       renderRows();
       RenFoodState.initFolderNav();
       RenFoodState.initGlobalStatus();
+
+      async function syncLiveInventory() {
+        const data = await RenFoodState.fetchBootstrap();
+        if (!data || !data.inventory) return;
+        RenFoodState.updateGlobalStatusFromLive(data);
+        data.inventory.forEach((srv) => {
+          const local = items.find((i) => i.id === srv.id);
+          if (local) {
+            local.qty = srv.qty;
+            local.locked = Boolean(srv.is_86);
+          }
+        });
+        renderRows();
+      }
+      if (RenFoodState.isServerMode()) {
+        syncLiveInventory();
+        setInterval(syncLiveInventory, 2000);
+      }
     })();
   </script>
 </body>

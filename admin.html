@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RenFOODHaus — Admin Console</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-cream: #F6F5F0;
+      --bg-dark: #1A1A19;
+      --card: #FFFFFF;
+      --accent-red: #E53545;
+      --accent-green: #45A85C;
+      --accent-amber: #E2A03F;
+      --ink-dark: #181815;
+      --ink-muted: #76726D;
+      --ink-light-muted: rgba(255, 255, 255, 0.62);
+      --border: #DCD8D0;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-cream);
+      color: var(--ink-dark);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .admin-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 34.0% 66.0%;
+      background: url('assets/admin-bg.webp') center / 100% 100% no-repeat;
+    }
+
+    /* ================= LEFT DARK TECH SIDEBAR ================= */
+    .sidebar {
+      position: relative;
+      z-index: 3;
+      height: 100%;
+      padding: clamp(14px, 2.2vh, 24px) clamp(44px, 4.6vw, 68px) clamp(14px, 2vh, 22px) clamp(18px, 2vw, 28px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #FFFFFF;
+    }
+
+    .brand-block {
+      padding-bottom: clamp(8px, 1.3vh, 14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .brand-logo {
+      width: clamp(190px, 17.5vw, 250px);
+      height: auto;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .brand-sub {
+      font-size: clamp(9px, 0.72vw, 11px);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--ink-light-muted);
+      text-transform: uppercase;
+    }
+
+    .profile-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(7px, 1.1vh, 12px) 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .profile-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .profile-avatar {
+      width: clamp(32px, 2.5vw, 40px);
+      height: clamp(32px, 2.5vw, 40px);
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .profile-name { font-size: clamp(12.5px, 0.95vw, 14px); font-weight: 700; }
+    .profile-role { font-size: clamp(9.5px, 0.72vw, 11px); color: var(--ink-light-muted); }
+
+    .pos-link {
+      font-size: 10px;
+      font-weight: 700;
+      color: #FFFFFF;
+      text-decoration: none;
+      padding: 5px 9px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: background 140ms ease;
+    }
+    .pos-link:hover { background: var(--accent-red); border-color: var(--accent-red); }
+
+    .telemetry-block {
+      padding: clamp(6px, 1vh, 12px) 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(5px, 0.8vh, 8px);
+    }
+
+    .eyebrow {
+      font-size: clamp(8.5px, 0.68vw, 10px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.52);
+      text-transform: uppercase;
+    }
+
+    .tel-line {
+      font-size: clamp(11.5px, 0.95vw, 14px);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .tel-green { color: #54B96E; }
+    .tel-amber { color: #E2A33E; }
+    .tel-red   { color: #E84E5C; }
+
+    .sim-controls {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(5px, 0.7vh, 7px);
+      padding-top: clamp(4px, 0.7vh, 8px);
+    }
+
+    .sim-btn {
+      width: 100%;
+      padding: clamp(5px, 0.7vh, 8px) 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.045);
+      color: #FFFFFF;
+      font-family: inherit;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+    }
+    .sim-btn:hover { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.30); transform: translateX(2px); }
+    .sim-title { font-size: clamp(10px, 0.78vw, 11.5px); font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; }
+    .sim-sub { font-size: clamp(8.5px, 0.64vw, 9.5px); color: rgba(255, 255, 255, 0.56); margin-top: 1px; }
+
+    /* ================= RIGHT WORKSPACE ================= */
+    .workspace {
+      position: relative;
+      z-index: 3;
+      height: 100%;
+      padding: clamp(18px, 2.8vh, 30px) clamp(26px, 3vw, 44px) clamp(18px, 2.5vh, 28px) clamp(20px, 2.2vw, 32px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Tabs + Speed Pill */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: clamp(12px, 1.8vh, 20px);
+      flex-shrink: 0;
+    }
+
+    .tab-pill-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid #D8D3CA;
+    }
+
+    .admin-tab {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: clamp(11px, 0.88vw, 13px);
+      font-weight: 600;
+      color: #3A3834;
+      padding: 7px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .admin-tab:hover:not(.active) { background: rgba(24, 24, 21, 0.06); }
+    .admin-tab.active {
+      background: var(--accent-red);
+      color: #FFFFFF;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(229, 53, 69, 0.28);
+    }
+
+    .speed-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px 4px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid #D8D3CA;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .spd-btn {
+      border: none;
+      background: transparent;
+      color: #3A3834;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .spd-btn.active { background: #1D1D1B; color: #FFFFFF; }
+
+    /* Tab Panels */
+    .tab-panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .tab-panel.active { display: flex; flex-direction: column; gap: clamp(12px, 1.8vh, 18px); }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .sec-title {
+      font-size: clamp(13px, 1.1vw, 16px);
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .sec-tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* ================= TAB 1: PEOPLE & TIMERS ================= */
+    .roster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+      padding-top: 18px;
+    }
+
+    .person-card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 36px 14px 12px;
+      box-shadow: 0 6px 18px rgba(24, 24, 21, 0.05);
+    }
+
+    .person-face {
+      position: absolute;
+      top: -18px;
+      left: 14px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+      background: #E7E4DC;
+    }
+
+    .person-del {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      border: none;
+      background: transparent;
+      color: #9A958E;
+      font-size: 14px;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    .person-del:hover { background: rgba(229, 53, 69, 0.12); color: var(--accent-red); }
+
+    .person-name { font-size: 14.5px; font-weight: 800; color: var(--ink-dark); }
+    .person-meta { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+
+    .add-person-card {
+      border: 1.8px dashed #C7C2B8;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 92px;
+      cursor: pointer;
+      color: #3D3A35;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .add-person-card:hover { border-color: var(--accent-red); background: #FFFFFF; }
+    .add-person-title { font-size: 12px; font-weight: 800; letter-spacing: 0.03em; }
+    .add-person-sub { font-size: 10.5px; color: var(--ink-muted); }
+
+    /* Live Cooking Timers */
+    .timers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .timer-row {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 14px rgba(24, 24, 21, 0.04);
+    }
+
+    .timer-label { font-size: 12.5px; font-weight: 700; color: #2A2825; }
+    .timer-clock-wrap { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+    .timer-clock { font-family: var(--mono); font-size: 18px; font-weight: 800; color: var(--ink-dark); }
+    .timer-clock.low { color: var(--accent-amber); }
+    .timer-clock.overdue { color: var(--accent-red); }
+
+    .pill-tag {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #FFFFFF;
+    }
+    .pill-tag.amber { background: var(--accent-amber); }
+    .pill-tag.red   { background: var(--accent-red); }
+    .pill-tag.green { background: var(--accent-green); }
+    .pill-tag.dark  { background: #5B5852; }
+
+    .timer-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .mini-btn {
+      height: 29px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid #CFCAC1;
+      background: #FFFFFF;
+      color: #242320;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-btn:hover { background: #F0EDE6; }
+    .mini-btn.red { background: var(--accent-red); border-color: var(--accent-red); color: #FFFFFF; }
+    .mini-btn.dark { background: #1D1D1B; border-color: #1D1D1B; color: #FFFFFF; }
+
+    /* ================= TAB 2: MENU & STOCK ================= */
+    .menu-rows { display: flex; flex-direction: column; gap: 10px; }
+    .menu-row {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .menu-row.locked { background: #2D2E2E; border-color: rgba(255,255,255,0.12); color: #FFFFFF; }
+    .menu-left { display: flex; align-items: center; gap: 12px; }
+    .menu-thumb { width: 52px; height: 44px; object-fit: contain; }
+    .menu-name { font-size: 14px; font-weight: 800; }
+    .menu-sub { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+    .menu-row.locked .menu-sub { color: rgba(255,255,255,0.62); }
+    .menu-badges { display: flex; gap: 6px; margin-top: 4px; }
+    .soft-chip {
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px;
+      background: #EFECE5; color: #3D3A35;
+    }
+    .menu-row.locked .soft-chip { background: rgba(255,255,255,0.12); color: #FFFFFF; }
+
+    .stock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; }
+    .stock-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .stock-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; }
+    .stock-stepper { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .stock-stepper button { width: 28px; height: 28px; border-radius: 6px; border: 1px solid #D3CEC5; background: #FAF9F6; font-weight: 800; cursor: pointer; }
+
+    /* ================= TAB 3: EXCEL IMPORT ================= */
+    .drop-zone {
+      border: 2px dashed #C7C2B8;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.72);
+      padding: 24px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .drop-zone.dragover { border-color: var(--accent-red); background: #FFFFFF; }
+    .drop-title { font-size: 14.5px; font-weight: 800; }
+    .drop-sub { font-size: 11px; color: var(--ink-muted); font-family: var(--mono); }
+    .drop-actions { display: flex; gap: 10px; margin-top: 6px; }
+
+    .data-table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: auto;
+    }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    table.data-table th {
+      text-align: left;
+      padding: 9px 11px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      border-bottom: 1px solid #EAE6DE;
+      background: #FAF9F6;
+    }
+    table.data-table td {
+      padding: 8px 11px;
+      border-bottom: 1px solid #F1EEE8;
+      color: #262522;
+      white-space: nowrap;
+    }
+
+    /* ================= TAB 4: SQLITE EDITOR ================= */
+    .tbl-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tbl-pill {
+      padding: 5px 11px;
+      border-radius: 6px;
+      border: 1px solid #D3CEC5;
+      background: #FFFFFF;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tbl-pill.active { background: #1E1E1C; border-color: #1E1E1C; color: #FFFFFF; }
+
+    .sql-box {
+      width: 100%;
+      min-height: 92px;
+      border-radius: 10px;
+      background: #1E1E1D;
+      color: #F4F2EC;
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 12px 14px;
+      border: 1px solid #353533;
+      resize: vertical;
+      outline: none;
+    }
+
+    .empty-banner {
+      padding: 24px;
+      border-radius: 11px;
+      border: 1.5px dashed #CFCAC0;
+      background: rgba(255, 255, 255, 0.55);
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    /* ================= MODALS ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 18, 16, 0.58);
+      backdrop-filter: blur(4px);
+      display: none;
+      place-items: center;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal-box {
+      width: min(92vw, 430px);
+      background: #FFFFFF;
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-title { font-size: 16px; font-weight: 900; text-transform: uppercase; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 10.5px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; }
+    .field input, .field select {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid #CFCAC1;
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="admin-shell">
+    <!-- LEFT DARK SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand-block">
+        <a href="shift-overview.html" title="Return to POS Dashboard">
+          <img class="brand-logo" src="assets/logo-dark-bg.png" alt="RenFOODHaus" />
+        </a>
+        <div class="brand-sub">ADMIN CONSOLE &bull; ROOT 04</div>
+      </div>
+
+      <div class="profile-row">
+        <div class="profile-left">
+          <img class="profile-avatar" src="assets/avatar-alex.png" alt="Alex M." />
+          <div>
+            <div class="profile-name">Alex M.</div>
+            <div class="profile-role">Root Admin</div>
+          </div>
+        </div>
+        <a class="pos-link" href="shift-overview.html">OPEN POS &rarr;</a>
+      </div>
+
+      <div class="telemetry-block">
+        <div class="eyebrow">LIVE TELEMETRY</div>
+        <div class="tel-line">CPU LOAD: <span id="adm-cpu" class="tel-green">--% &bull; LOW</span></div>
+        <div class="tel-line">KITCHEN TEMP: <span id="adm-temp" class="tel-amber">22°C</span></div>
+        <div class="tel-line">SQLITE: <span style="font-family:var(--mono);font-size:12px;">ramenhaus.db</span></div>
+      </div>
+
+      <div class="sim-controls">
+        <div class="eyebrow">SIMULATION &amp; DB</div>
+
+        <button type="button" class="sim-btn" id="btn-start-empty">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          <div>
+            <div class="sim-title">START EMPTY</div>
+            <div class="sim-sub">Wipe orders for empty state</div>
+          </div>
+        </button>
+
+        <button type="button" class="sim-btn" id="btn-load-demo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <div>
+            <div class="sim-title">LOAD DEMO SHIFT</div>
+            <div class="sim-sub">Seed 4 signature orders</div>
+          </div>
+        </button>
+
+        <button type="button" class="sim-btn" id="btn-jump-excel">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <div>
+            <div class="sim-title">IMPORT EXCEL (.XLSX)</div>
+            <div class="sim-sub">Bulk upload mock orders</div>
+          </div>
+        </button>
+
+        <button type="button" class="sim-btn" id="btn-sync-supabase">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          <div>
+            <div class="sim-title">SYNC TO SUPABASE</div>
+            <div class="sim-sub">Push local DB snapshot</div>
+          </div>
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE -->
+    <main class="workspace">
+      <div class="top-bar">
+        <div class="tab-pill-group" role="tablist">
+          <button type="button" class="admin-tab active" data-tab="people">People &amp; Timers</button>
+          <button type="button" class="admin-tab" data-tab="menu">Menu &amp; Stock</button>
+          <button type="button" class="admin-tab" data-tab="excel">Excel Import</button>
+          <button type="button" class="admin-tab" data-tab="sql">SQLite Editor</button>
+        </div>
+        <div class="speed-box">
+          <span>SPEED:</span>
+          <button type="button" class="spd-btn active" data-speed="1">1x</button>
+          <button type="button" class="spd-btn" data-speed="5">5x</button>
+          <button type="button" class="spd-btn" data-speed="15">15x</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: PEOPLE & TIMERS -->
+      <section class="tab-panel active" id="tab-people">
+        <div>
+          <div class="sec-head">
+            <h2 class="sec-title">PEOPLE &amp; FACES ROSTER</h2>
+            <span class="sec-tag">SYS.ROOT // LOCAL</span>
+          </div>
+          <div class="roster-grid" id="roster-grid"></div>
+        </div>
+
+        <div>
+          <div class="sec-head">
+            <h2 class="sec-title">LIVE COOKING &amp; WAITING TIMERS</h2>
+            <span class="sec-tag" id="timers-meta">TICKING LIVE (1s)</span>
+          </div>
+          <div class="timers-list" id="timers-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: MENU & STOCK -->
+      <section class="tab-panel" id="tab-menu">
+        <div>
+          <div class="sec-head">
+            <h2 class="sec-title">MENU CATALOG &amp; PREP TIMERS</h2>
+            <button type="button" class="mini-btn dark" id="btn-open-dish-modal">+ ADD DISH</button>
+          </div>
+          <div class="menu-rows" id="menu-rows"></div>
+        </div>
+
+        <div>
+          <div class="sec-head">
+            <h2 class="sec-title">QUICK STOCK OVERRIDES</h2>
+            <span class="sec-tag">SYS.MENU // VAULT</span>
+          </div>
+          <div class="stock-grid" id="stock-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: EXCEL IMPORT -->
+      <section class="tab-panel" id="tab-excel">
+        <div>
+          <div class="sec-head">
+            <h2 class="sec-title">BULK MOCK ORDER IMPORTER</h2>
+            <span class="sec-tag">SYS.XLSX // OPENPYXL</span>
+          </div>
+          <div class="drop-zone" id="excel-drop-zone">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#3D3A35" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><polyline points="9 15 12 12 15 15"/></svg>
+            <div class="drop-title">Drop .xlsx or .csv mock orders here</div>
+            <div class="drop-sub">Columns: channel, table_or_ref, station, items, prep_seconds, total</div>
+            <div class="drop-actions">
+              <input type="file" id="excel-file-input" accept=".xlsx,.csv" hidden />
+              <button type="button" class="mini-btn dark" id="btn-browse-excel">BROWSE FILES</button>
+              <a class="mini-btn" style="display:inline-flex;align-items:center;text-decoration:none;" href="/api/admin/excel-template">DOWNLOAD TEMPLATE (.XLSX)</a>
+            </div>
+          </div>
+        </div>
+
+        <div id="excel-preview-block" style="display:none;">
+          <div class="sec-head">
+            <h2 class="sec-title" id="excel-preview-title">IMPORT PREVIEW</h2>
+            <span class="pill-tag green" id="excel-valid-badge">0 ROWS VALID</span>
+          </div>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>CHANNEL</th><th>REF</th><th>STATION</th><th>ITEMS</th><th>PREP</th><th>TOTAL</th></tr>
+              </thead>
+              <tbody id="excel-preview-body"></tbody>
+            </table>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+            <button type="button" class="mini-btn" id="btn-clear-excel">CLEAR</button>
+            <button type="button" class="mini-btn red" id="btn-commit-excel">COMMIT ORDERS TO SQLITE &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SQLITE EDITOR -->
+      <section class="tab-panel" id="tab-sql">
+        <div>
+          <div class="sec-head">
+            <h2 class="sec-title">LIVE SQLITE TABLE EDITOR</h2>
+            <span class="sec-tag">DB.ENGINE // ramenhaus.db</span>
+          </div>
+          <div class="tbl-pills" id="tbl-pills" style="margin-bottom:10px;"></div>
+          <div class="data-table-wrap" style="max-height:210px;">
+            <table class="data-table" id="sql-browser-table"></table>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-head">
+            <h2 class="sec-title">RAW SQL RUNNER</h2>
+            <span class="sec-tag" id="sql-status">READY</span>
+          </div>
+          <textarea class="sql-box" id="sql-input">SELECT order_number, channel, status, ROUND(remaining_seconds) AS rem_sec, total
+FROM orders
+ORDER BY id DESC
+LIMIT 10;</textarea>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+            <a class="mini-btn" style="display:inline-flex;align-items:center;text-decoration:none;" href="/api/admin/export-db">EXPORT .DB</a>
+            <button type="button" class="mini-btn red" id="btn-run-sql">RUN SQL &#9654;</button>
+          </div>
+          <div class="data-table-wrap" id="sql-result-wrap" style="margin-top:10px;display:none;max-height:150px;">
+            <table class="data-table" id="sql-result-table"></table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: ADD PERSON & FACE -->
+  <div class="modal-backdrop" id="person-modal">
+    <form class="modal-box" id="person-form">
+      <div class="modal-title">+ Add Person &amp; Face</div>
+      <div class="field">
+        <label>Face Photo (PNG / JPG / WEBP)</label>
+        <input type="file" name="photo" accept="image/*" />
+      </div>
+      <div class="field">
+        <label>Full Name</label>
+        <input type="text" name="name" placeholder="e.g. Sora K." required />
+      </div>
+      <div class="field">
+        <label>Role</label>
+        <input type="text" name="role" value="Server" required />
+      </div>
+      <div class="field">
+        <label>Section / Line</label>
+        <input type="text" name="section" value="Section C (T13–T18)" required />
+      </div>
+      <div class="field">
+        <label>Hourly Rate ($)</label>
+        <input type="number" step="0.5" name="hourly_rate" value="18.5" required />
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="mini-btn" id="close-person-modal">CANCEL</button>
+        <button type="submit" class="mini-btn red">SAVE PERSON</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL: ADD DISH -->
+  <div class="modal-backdrop" id="dish-modal">
+    <form class="modal-box" id="dish-form">
+      <div class="modal-title">+ Add Menu Dish</div>
+      <div class="field">
+        <label>Dish Name</label>
+        <input type="text" name="name" placeholder="e.g. Truffle Shoyu Ramen" required />
+      </div>
+      <div class="field">
+        <label>Category</label>
+        <select name="category">
+          <option>Ramen</option>
+          <option>Sushi</option>
+          <option>Sides</option>
+          <option>Drinks</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Price ($)</label>
+        <input type="number" step="0.5" name="price" value="16.50" required />
+      </div>
+      <div class="field">
+        <label>Prep Timer (Seconds)</label>
+        <input type="number" name="prep_seconds" value="420" required />
+      </div>
+      <div class="field">
+        <label>Linked Stock</label>
+        <input type="text" name="linked_stock" value="Chashu Pork Belly" />
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="mini-btn" id="close-dish-modal">CANCEL</button>
+        <button type="submit" class="mini-btn red">ADD DISH</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="app-state.js"></script>
+  <script>
+    (function () {
+      let currentData = null;
+      let currentTable = 'orders';
+      let parsedExcelRows = [];
+
+      function fmtTimer(sec) {
+        const s = Math.round(sec);
+        const abs = Math.abs(s);
+        const mm = String(Math.floor(abs / 60)).padStart(2, '0');
+        const ss = String(abs % 60).padStart(2, '0');
+        return s < 0 ? `+${mm}:${ss}` : `${mm}:${ss}`;
+      }
+
+      // Tabs
+      document.querySelectorAll('.admin-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.admin-tab').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+          if (btn.dataset.tab === 'sql') loadSqlTable(currentTable);
+        });
+      });
+
+      // Speed Multiplier
+      document.querySelectorAll('.spd-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const sp = parseInt(btn.dataset.speed, 10);
+          await fetch('/api/system', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ speed_multiplier: sp })
+          });
+          RenFoodState.toast(`Timer simulation speed set to ${sp}x`, 'dark');
+          refresh();
+        });
+      });
+
+      // Left Sidebar DB Controls
+      document.getElementById('btn-start-empty').addEventListener('click', async () => {
+        await fetch('/api/admin/start-empty', { method: 'POST' });
+        RenFoodState.toast('Database wiped to Clean Slate (0 active orders)', 'dark');
+        refresh();
+        loadSqlTable(currentTable);
+      });
+
+      document.getElementById('btn-load-demo').addEventListener('click', async () => {
+        await fetch('/api/admin/load-demo', { method: 'POST' });
+        RenFoodState.toast('Loaded 4 signature demo orders & shift volume', 'green');
+        refresh();
+        loadSqlTable(currentTable);
+      });
+
+      document.getElementById('btn-jump-excel').addEventListener('click', () => {
+        document.querySelector('.admin-tab[data-tab="excel"]').click();
+      });
+
+      document.getElementById('btn-sync-supabase').addEventListener('click', async () => {
+        const res = await fetch('/api/admin/sync-supabase', { method: 'POST' });
+        const j = await res.json();
+        RenFoodState.toast(j.message || j.detail || 'Sync complete', j.ok ? 'green' : 'red');
+      });
+
+      // Render Functions
+      function renderAll(data) {
+        currentData = data;
+        // Telemetry
+        const tel = data.telemetry;
+        const cpuEl = document.getElementById('adm-cpu');
+        cpuEl.textContent = `${tel.cpu_pct}% • ${tel.backlog.toUpperCase()}`;
+        cpuEl.className = tel.backlog === 'High' ? 'tel-red' : (tel.backlog === 'Moderate' ? 'tel-amber' : 'tel-green');
+        document.getElementById('adm-temp').textContent = `${tel.kitchen_temp_c}°C`;
+
+        // Speed buttons
+        const sp = data.system.speed_multiplier || 1;
+        document.querySelectorAll('.spd-btn').forEach((b) => b.classList.toggle('active', parseInt(b.dataset.speed, 10) === sp));
+
+        // Tab 1: Roster
+        const roster = document.getElementById('roster-grid');
+        roster.innerHTML = '';
+        data.staff.forEach((st) => {
+          const card = document.createElement('div');
+          card.className = 'person-card';
+          card.innerHTML = `
+            <img class="person-face" src="${st.avatar}" alt="${st.name}" />
+            <button type="button" class="person-del" data-del-staff="${st.id}" title="Remove staff">&times;</button>
+            <div class="person-name">${st.name}</div>
+            <div class="person-meta">${st.role} &bull; ${st.section}</div>
+          `;
+          roster.appendChild(card);
+        });
+        const addCard = document.createElement('button');
+        addCard.type = 'button';
+        addCard.className = 'add-person-card';
+        addCard.innerHTML = `
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <div class="add-person-title">+ ADD PERSON &amp; FACE</div>
+          <div class="add-person-sub">Upload Photo &amp; Name</div>
+        `;
+        addCard.addEventListener('click', () => document.getElementById('person-modal').classList.add('open'));
+        roster.appendChild(addCard);
+
+        // Tab 1: Live Cooking Timers
+        const tList = document.getElementById('timers-list');
+        const activeOrders = data.orders.filter((o) => o.status !== 'done' && o.status !== 'settled');
+        tList.innerHTML = '';
+        if (!activeOrders.length) {
+          tList.innerHTML = `<div class="empty-banner">No active cooking timers (Clean Slate). Place an order from Menu, click "Load Demo Shift", or import an Excel sheet!</div>`;
+        } else {
+          activeOrders.forEach((o) => {
+            const rem = o.remaining_seconds;
+            const isOverdue = rem <= 0;
+            const isLow = rem > 0 && rem <= 120;
+            const cls = isOverdue ? 'overdue' : (isLow ? 'low' : '');
+            const badge = isOverdue
+              ? `<span class="pill-tag red">OVERDUE</span>`
+              : (isLow ? `<span class="pill-tag amber">LOW TIME</span>` : (o.timer_paused ? `<span class="pill-tag dark">PAUSED</span>` : ''));
+
+            const row = document.createElement('div');
+            row.className = 'timer-row';
+            row.innerHTML = `
+              <div>
+                <div class="timer-label">#${o.order_number} &bull; ${o.items_summary} &bull; ${o.station}</div>
+                <div class="timer-clock-wrap">
+                  <span class="timer-clock ${cls}">${fmtTimer(rem)}</span>
+                  ${badge}
+                </div>
+              </div>
+              <div class="timer-btns">
+                ${isOverdue
+                  ? `<button type="button" class="mini-btn" data-oid="${o.id}" data-act="reset">RESET</button>
+                     <button type="button" class="mini-btn red" data-oid="${o.id}" data-act="done">FINISH NOW</button>`
+                  : `<button type="button" class="mini-btn" data-oid="${o.id}" data-act="sub60">-60s</button>
+                     <button type="button" class="mini-btn" data-oid="${o.id}" data-act="add60">+60s</button>
+                     <button type="button" class="mini-btn" data-oid="${o.id}" data-act="pause">${o.timer_paused ? 'RESUME' : 'PAUSE'}</button>
+                     <button type="button" class="mini-btn" data-oid="${o.id}" data-act="done">DONE</button>`
+                }
+              </div>
+            `;
+            tList.appendChild(row);
+          });
+        }
+
+        // Tab 2: Menu Catalog
+        const mRows = document.getElementById('menu-rows');
+        mRows.innerHTML = '';
+        data.menu_items.forEach((m) => {
+          const mins = String(Math.floor(m.prep_seconds / 60)).padStart(2, '0');
+          const secs = String(m.prep_seconds % 60).padStart(2, '0');
+          const el = document.createElement('div');
+          el.className = `menu-row ${m.is_86 ? 'locked' : ''}`;
+          el.innerHTML = `
+            <div class="menu-left">
+              <img class="menu-thumb" src="${m.image}" alt="${m.name}" />
+              <div>
+                <div class="menu-name">${m.name}</div>
+                <div class="menu-sub">${m.station} &bull; $${Number(m.price).toFixed(2)}</div>
+                <div class="menu-badges">
+                  <span class="soft-chip">${mins}:${secs} (${m.prep_seconds}s)</span>
+                  ${m.linked_stock ? `<span class="soft-chip">Linked Stock: ${m.linked_stock}</span>` : ''}
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              ${m.is_86
+                ? `<span class="pill-tag red">86'D &bull; LOCKED</span>
+                   <button type="button" class="mini-btn red" data-menu-toggle="${m.id}" data-next="0">RESTORE</button>`
+                : `<span class="pill-tag green">ACTIVE</span>
+                   <button type="button" class="mini-btn" data-menu-toggle="${m.id}" data-next="1">86 DISH</button>`
+              }
+            </div>
+          `;
+          mRows.appendChild(el);
+        });
+
+        // Tab 2: Quick Stock Overrides
+        const sGrid = document.getElementById('stock-grid');
+        sGrid.innerHTML = '';
+        data.inventory.forEach((inv) => {
+          const card = document.createElement('div');
+          card.className = 'stock-card';
+          card.innerHTML = `
+            <div class="stock-head">
+              <span>${inv.name}</span>
+              <span style="color:${inv.is_86 ? '#E53545' : '#36924D'}">${inv.qty}/${inv.par}</span>
+            </div>
+            <div class="stock-stepper">
+              <button type="button" data-inv="${inv.id}" data-qty="${Math.max(0, inv.qty - 1)}">&minus;</button>
+              <strong style="font-family:var(--mono);">${inv.is_86 ? "86'D" : inv.qty}</strong>
+              <button type="button" data-inv="${inv.id}" data-qty="${inv.qty + 1}">+</button>
+            </div>
+          `;
+          sGrid.appendChild(card);
+        });
+      }
+
+      // Event Delegation for Roster Delete / Timers / Menu / Stock
+      document.getElementById('roster-grid').addEventListener('click', async (e) => {
+        const del = e.target.closest('[data-del-staff]');
+        if (!del) return;
+        await fetch(`/api/admin/table/staff/${encodeURIComponent(del.dataset.delStaff)}`, { method: 'DELETE' });
+        RenFoodState.toast('Removed staff member from SQLite', 'dark');
+        refresh();
+      });
+
+      document.getElementById('timers-list').addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-oid]');
+        if (!btn) return;
+        const oid = btn.dataset.oid;
+        const act = btn.dataset.act;
+        const body = act === 'sub60' ? { action: 'adjust_seconds', delta_seconds: -60 }
+                   : act === 'add60' ? { action: 'adjust_seconds', delta_seconds: 60 }
+                   : { action: act };
+        await fetch(`/api/orders/${oid}/action`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        refresh();
+      });
+
+      document.getElementById('menu-rows').addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-menu-toggle]');
+        if (!btn) return;
+        await fetch(`/api/menu/${btn.dataset.menuToggle}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ is_86: parseInt(btn.dataset.next, 10) })
+        });
+        refresh();
+      });
+
+      document.getElementById('stock-grid').addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-inv]');
+        if (!btn) return;
+        const qty = parseInt(btn.dataset.qty, 10);
+        await fetch(`/api/inventory/${btn.dataset.inv}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ qty, is_86: qty === 0 ? 1 : 0 })
+        });
+        refresh();
+      });
+
+      // Add Person & Face Modal
+      document.getElementById('close-person-modal').addEventListener('click', () => {
+        document.getElementById('person-modal').classList.remove('open');
+      });
+      document.getElementById('person-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const res = await fetch('/api/staff', { method: 'POST', body: fd });
+        if (res.ok) {
+          document.getElementById('person-modal').classList.remove('open');
+          e.target.reset();
+          RenFoodState.toast('Added new person & face to Staff Floor!', 'green');
+          refresh();
+        }
+      });
+
+      // Add Dish Modal
+      document.getElementById('btn-open-dish-modal').addEventListener('click', () => {
+        document.getElementById('dish-modal').classList.add('open');
+      });
+      document.getElementById('close-dish-modal').addEventListener('click', () => {
+        document.getElementById('dish-modal').classList.remove('open');
+      });
+      document.getElementById('dish-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const payload = {
+          name: fd.get('name'),
+          category: fd.get('category'),
+          price: parseFloat(fd.get('price')),
+          prep_seconds: parseInt(fd.get('prep_seconds'), 10),
+          linked_stock: fd.get('linked_stock')
+        };
+        await fetch('/api/menu', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        document.getElementById('dish-modal').classList.remove('open');
+        e.target.reset();
+        RenFoodState.toast('Dish added to menu catalog', 'green');
+        refresh();
+      });
+
+      // Excel Import Flow
+      const dropZone = document.getElementById('excel-drop-zone');
+      const fileInput = document.getElementById('excel-file-input');
+      document.getElementById('btn-browse-excel').addEventListener('click', () => fileInput.click());
+
+      async function handleExcelFile(file) {
+        if (!file) return;
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch('/api/admin/parse-excel', { method: 'POST', body: fd });
+        const j = await res.json();
+        parsedExcelRows = j.rows || [];
+        document.getElementById('excel-preview-title').textContent = `IMPORT PREVIEW • ${j.filename}`;
+        document.getElementById('excel-valid-badge').textContent = `${parsedExcelRows.length} ROWS VALID`;
+        document.getElementById('btn-commit-excel').textContent = `COMMIT ${parsedExcelRows.length} ORDERS TO SQLITE →`;
+        const tb = document.getElementById('excel-preview-body');
+        tb.innerHTML = parsedExcelRows.map((r) => `
+          <tr>
+            <td><strong>${r.channel}</strong></td>
+            <td>${r.table_or_ref}</td>
+            <td>${r.station}</td>
+            <td>${r.items}</td>
+            <td>${fmtTimer(r.prep_seconds)}</td>
+            <td>$${Number(r.total).toFixed(2)}</td>
+          </tr>
+        `).join('');
+        document.getElementById('excel-preview-block').style.display = 'block';
+      }
+
+      fileInput.addEventListener('change', (e) => handleExcelFile(e.target.files[0]));
+      dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        handleExcelFile(e.dataTransfer.files[0]);
+      });
+
+      document.getElementById('btn-clear-excel').addEventListener('click', () => {
+        parsedExcelRows = [];
+        document.getElementById('excel-preview-block').style.display = 'none';
+      });
+
+      document.getElementById('btn-commit-excel').addEventListener('click', async () => {
+        if (!parsedExcelRows.length) return;
+        const res = await fetch('/api/admin/commit-orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rows: parsedExcelRows })
+        });
+        const j = await res.json();
+        RenFoodState.toast(`Committed ${j.inserted} mock orders into SQLite!`, 'green');
+        parsedExcelRows = [];
+        document.getElementById('excel-preview-block').style.display = 'none';
+        refresh();
+      });
+
+      // SQLite Table Browser & Raw SQL Runner
+      const tables = ['orders', 'order_items', 'staff', 'inventory', 'menu_items', 'hourly_volume', 'system_state'];
+      const pillsHost = document.getElementById('tbl-pills');
+      tables.forEach((t) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `tbl-pill ${t === currentTable ? 'active' : ''}`;
+        b.textContent = t;
+        b.addEventListener('click', () => {
+          currentTable = t;
+          pillsHost.querySelectorAll('.tbl-pill').forEach((x) => x.classList.toggle('active', x.textContent === t));
+          loadSqlTable(t);
+        });
+        pillsHost.appendChild(b);
+      });
+
+      async function loadSqlTable(tbl) {
+        const res = await fetch(`/api/admin/table/${tbl}`);
+        const j = await res.json();
+        const host = document.getElementById('sql-browser-table');
+        const cols = j.columns.slice(0, 7);
+        const pk = tbl === 'system_state' ? 'key' : 'id';
+        host.innerHTML = `
+          <thead><tr>${cols.map((c) => `<th>${c}</th>`).join('')}<th>DEL</th></tr></thead>
+          <tbody>
+            ${j.rows.map((r) => `
+              <tr>
+                ${cols.map((c) => `<td>${r[c] ?? ''}</td>`).join('')}
+                <td><button type="button" class="mini-btn" data-sql-del="${tbl}" data-pk="${r[pk]}">&times;</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        `;
+      }
+
+      document.getElementById('sql-browser-table').addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-sql-del]');
+        if (!b) return;
+        await fetch(`/api/admin/table/${b.dataset.sqlDel}/${encodeURIComponent(b.dataset.pk)}`, { method: 'DELETE' });
+        RenFoodState.toast(`Deleted row ${b.dataset.pk} from ${b.dataset.sqlDel}`, 'dark');
+        loadSqlTable(b.dataset.sqlDel);
+        refresh();
+      });
+
+      document.getElementById('btn-run-sql').addEventListener('click', async () => {
+        const sql = document.getElementById('sql-input').value;
+        const res = await fetch('/api/admin/sql', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sql })
+        });
+        const j = await res.json();
+        const st = document.getElementById('sql-status');
+        const wrap = document.getElementById('sql-result-wrap');
+        const tbl = document.getElementById('sql-result-table');
+        if (!res.ok) {
+          st.textContent = `ERROR: ${j.detail}`;
+          st.style.color = '#E53545';
+          return;
+        }
+        st.textContent = `OK (${j.rowcount} rows)`;
+        st.style.color = '#36924D';
+        if (j.columns && j.columns.length) {
+          wrap.style.display = 'block';
+          tbl.innerHTML = `
+            <thead><tr>${j.columns.map((c) => `<th>${c}</th>`).join('')}</tr></thead>
+            <tbody>${j.rows.map((r) => `<tr>${j.columns.map((c) => `<td>${r[c] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody>
+          `;
+        } else {
+          wrap.style.display = 'none';
+        }
+        refresh();
+        loadSqlTable(currentTable);
+      });
+
+      async function refresh() {
+        try {
+          const res = await fetch('/api/bootstrap');
+          if (!res.ok) return;
+          const data = await res.json();
+          renderAll(data);
+        } catch {}
+      }
+
+      refresh();
+      setInterval(refresh, 1000);
+    })();
+  </script>
+</body>
+</html>

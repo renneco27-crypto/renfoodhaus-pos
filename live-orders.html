@@ -825,6 +825,91 @@
       renderChecks();
       RenFoodState.initFolderNav();
       RenFoodState.initGlobalStatus();
+
+      // ================= LIVE SQLITE RECEIPTS + 1-SECOND COUNTDOWN TIMERS + EMPTY STATE =================
+      async function syncLiveOrders() {
+        const data = await RenFoodState.fetchBootstrap();
+        if (!data) return;
+        RenFoodState.updateGlobalStatusFromLive(data);
+
+        const openChecks = data.orders.filter((o) => o.status !== 'settled');
+        const unpaidAmt = openChecks.filter((o) => o.payment_status === 'UNPAID').reduce((s, o) => s + Number(o.total), 0);
+        const delReady = openChecks.filter((o) => o.channel === 'DELIVERY').length;
+        const unpaidFmt = '$' + unpaidAmt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        document.getElementById('stat-open').textContent = `${openChecks.length} OPEN CHECKS`;
+        document.getElementById('stat-unpaid').textContent = `${unpaidFmt} UNPAID`;
+        document.getElementById('stat-ready').textContent = `${delReady} DELIVERY READY`;
+        document.getElementById('hdr-open').textContent = `${openChecks.length} OPEN`;
+        document.getElementById('hdr-unpaid').textContent = unpaidFmt;
+
+        gridEl.innerHTML = '';
+        if (!openChecks.length) {
+          gridEl.innerHTML = `
+            <div style="grid-column:1/-1;background:#FFFFFF;border:1.5px dashed #CFCAC0;border-radius:14px;padding:48px 28px;text-align:center;color:#76726D;">
+              <div style="font-size:18px;font-weight:900;color:#181815;margin-bottom:8px;">NO OPEN LIVE ORDERS</div>
+              <div style="font-size:13px;margin-bottom:16px;">All checks settled or Clean Slate active. Create a new order from the Menu or import Excel mock orders in /admin.</div>
+              <a href="/admin" style="display:inline-block;padding:9px 18px;border-radius:7px;background:#E53545;color:#FFF;font-size:11.5px;font-weight:800;text-decoration:none;">OPEN /ADMIN CONSOLE &rarr;</a>
+            </div>
+          `;
+          return;
+        }
+
+        openChecks.slice(0, 3).forEach((o) => {
+          const isDel = o.channel === 'DELIVERY';
+          const isDine = o.channel === 'DINE-IN';
+          const isUnpaid = o.payment_status === 'UNPAID';
+          const timerTxt = RenFoodState.formatCountdown(o.remaining_seconds);
+          const lineRows = (o.items && o.items.length)
+            ? o.items.map((it) => `<div class="line-row"><span>${it.qty}x ${it.item_name}</span><span class="line-price">$${(it.qty * it.unit_price).toFixed(2)}</span></div>`).join('')
+            : `<div class="line-row"><span>${o.items_summary}</span><span class="line-price">$${Number(o.total).toFixed(2)}</span></div>`;
+
+          const primaryLbl = isDine ? 'SETTLE BILL' : (isDel ? 'HANDOFF' : 'PICKED UP');
+          const primaryAct = isDine ? 'settle' : (isDel ? 'handoff' : 'pickup');
+          const secondaryLbl = isDine ? 'COMP' : (isDel ? 'ISSUE' : 'REPRINT');
+
+          const wrap = document.createElement('div');
+          wrap.className = 'receipt-wrap';
+          wrap.innerHTML = `
+            <img class="receipt-dish" src="${o.dish_image}" alt="#${o.order_number}" />
+            <article class="receipt-card">
+              <div>
+                <div class="punch-hole" aria-hidden="true"></div>
+                <div class="ticket-top-row">
+                  <span class="channel-pill ${isDel ? 'red' : 'dark'}">${o.channel} &bull; ${o.table_or_ref}</span>
+                  <span class="elapsed-time" style="font-variant-numeric:tabular-nums;color:${o.remaining_seconds <= 0 ? '#E53545' : '#76726D'};font-weight:700;">${timerTxt}</span>
+                </div>
+                <div class="line-items">${lineRows}</div>
+                <div class="total-block">
+                  <div class="total-row">
+                    <span class="total-label">TOTAL</span>
+                    <span class="total-amount">$${Number(o.total).toFixed(2)}</span>
+                  </div>
+                  <span class="status-badge ${isUnpaid ? 'amber' : 'green'}">${o.payment_status}</span>
+                </div>
+              </div>
+              <div class="card-actions">
+                <button type="button" class="act-btn act-primary ${isDel ? 'red' : 'dark'}" data-act="${primaryAct}">${primaryLbl}</button>
+                <button type="button" class="act-btn act-secondary" data-act="sec">${secondaryLbl}</button>
+              </div>
+            </article>
+          `;
+          wrap.querySelector(`[data-act="${primaryAct}"]`).addEventListener('click', async () => {
+            await RenFoodState.apiPost(`/api/orders/${o.id}/action`, { action: primaryAct });
+            RenFoodState.toast(`${o.channel} ${o.table_or_ref} marked ${primaryLbl.toLowerCase()}!`, 'green');
+            syncLiveOrders();
+          });
+          wrap.querySelector('[data-act="sec"]').addEventListener('click', () => {
+            RenFoodState.toast(`${secondaryLbl} processed for #${o.order_number}`, 'dark');
+          });
+          gridEl.appendChild(wrap);
+        });
+      }
+
+      if (RenFoodState.isServerMode()) {
+        syncLiveOrders();
+        setInterval(syncLiveOrders, 1000);
+      }
     })();
   </script>
 </body>

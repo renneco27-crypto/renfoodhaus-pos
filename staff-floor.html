@@ -764,6 +764,70 @@
       updateHeaderStats();
       RenFoodState.initFolderNav();
       RenFoodState.initGlobalStatus();
+
+      // ================= LIVE SQLITE ROSTER (SUPPORTS NEW FACES & PEOPLE FROM /ADMIN) =================
+      async function syncLiveStaff() {
+        const data = await RenFoodState.fetchBootstrap();
+        if (!data) return;
+        RenFoodState.updateGlobalStatusFromLive(data);
+        const roster = data.staff || [];
+        const activeCount = roster.filter((s) => s.status !== 'cut').length;
+        const critCount = roster.filter((s) => s.load_pct >= 80 && s.status === 'active').length;
+        document.getElementById('crit-count').textContent = `${critCount} CRITICAL`;
+        document.getElementById('active-count').textContent = `${activeCount} ACTIVE`;
+
+        grid.innerHTML = '';
+        roster.forEach((s) => {
+          const isCut = s.status === 'cut';
+          const isBreak = s.status === 'break';
+          const badgeTone = isCut ? 'badge-amber' : (isBreak ? 'badge-amber' : (s.load_pct >= 80 ? 'badge-red' : 'badge-green'));
+          const badgeText = isCut ? 'SHIFT CUT' : (isBreak ? 'ON BREAK (30M)' : (s.tickets_count > 0 ? `BUSY • ${s.tickets_count} TICKETS` : `LOAD ${s.load_pct}%`));
+          const statsLine = s.tickets_count > 0
+            ? `${s.avg_mins}m avg cook time`
+            : `${s.tables_count} Tables &bull; ${s.guests_count} Guests &bull; ${s.avg_mins}m avg`;
+
+          const wrap = document.createElement('div');
+          wrap.className = 'staff-card-wrap';
+          wrap.innerHTML = `
+            <article class="staff-card ${isCut ? 'is-cut' : ''}">
+              <div class="avatar-ring">
+                <img class="avatar-img" src="${s.avatar}" alt="${s.name}" />
+              </div>
+              <div class="card-body">
+                <h2 class="staff-name">${s.name}</h2>
+                <div class="staff-role">${s.role} &bull; ${s.section}</div>
+                <div><span class="status-badge ${badgeTone}">${badgeText}</span></div>
+                <div class="staff-stats">${statsLine}</div>
+                <div class="staff-actions">
+                  <button type="button" class="staff-btn ${s.load_pct >= 80 ? 'btn-red' : 'btn-dark'}" data-act="primary">
+                    ${s.tickets_count > 0 ? 'SWAP PREP HELP' : (s.load_pct >= 80 ? 'ASSIGN FLOATER' : 'REASSIGN TABLES')}
+                  </button>
+                  <button type="button" class="staff-btn btn-outline" data-act="secondary">
+                    ${isBreak ? 'END BREAK' : (isCut ? 'RECALL' : 'START BREAK')}
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+          wrap.querySelector('[data-act="primary"]').addEventListener('click', async () => {
+            const act = s.tickets_count > 0 ? 'swap_prep' : (s.load_pct >= 80 ? 'floater' : 'reassign');
+            await RenFoodState.apiPost(`/api/staff/${s.id}/action`, { action: act });
+            RenFoodState.toast(`Updated workload for ${s.name}`, 'green');
+            syncLiveStaff();
+          });
+          wrap.querySelector('[data-act="secondary"]').addEventListener('click', async () => {
+            await RenFoodState.apiPost(`/api/staff/${s.id}/action`, { action: isCut ? 'rotate' : 'break' });
+            RenFoodState.toast(`Updated shift status for ${s.name}`, 'dark');
+            syncLiveStaff();
+          });
+          grid.appendChild(wrap);
+        });
+      }
+
+      if (RenFoodState.isServerMode()) {
+        syncLiveStaff();
+        setInterval(syncLiveStaff, 2000);
+      }
     })();
   </script>
 </body>

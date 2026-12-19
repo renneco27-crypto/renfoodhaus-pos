@@ -316,6 +316,65 @@
     }
   }
 
+  function isServerMode() {
+    return window.location.protocol === 'http:' || window.location.protocol === 'https:';
+  }
+
+  function formatCountdown(sec) {
+    const s = Math.round(Number(sec || 0));
+    const abs = Math.abs(s);
+    const mm = String(Math.floor(abs / 60)).padStart(2, '0');
+    const ss = String(abs % 60).padStart(2, '0');
+    return s < 0 ? `+${mm}:${ss} OVERDUE` : `${mm}:${ss} left`;
+  }
+
+  async function fetchBootstrap() {
+    if (!isServerMode()) return null;
+    try {
+      const res = await fetch('/api/bootstrap', { cache: 'no-store' });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
+  }
+
+  async function apiPost(url, body) {
+    if (!isServerMode()) return null;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {})
+      });
+      return res.ok ? await res.json() : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function apiPatch(url, body) {
+    if (!isServerMode()) return null;
+    try {
+      const res = await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {})
+      });
+      return res.ok ? await res.json() : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function updateGlobalStatusFromLive(data) {
+    if (!data || !data.metrics || !data.telemetry) return;
+    const txt = `${data.telemetry.clock_str} • ${data.metrics.overdue_count} OVERDUE • ${data.metrics.pending_count} PENDING`;
+    document.querySelectorAll('.top-status-bar, #top-status-bar').forEach((el) => {
+      el.textContent = txt;
+    });
+  }
+
   function getGlobalStatusText(state) {
     const s = state || loadState();
     const orders = Array.isArray(s.kitchenOrders) ? s.kitchenOrders : [];
@@ -339,6 +398,12 @@
     toast: showToast,
     initFolderNav: initFolderNav,
     getGlobalStatusText: getGlobalStatusText,
-    initGlobalStatus: initGlobalStatus
+    initGlobalStatus: initGlobalStatus,
+    isServerMode: isServerMode,
+    formatCountdown: formatCountdown,
+    fetchBootstrap: fetchBootstrap,
+    apiPost: apiPost,
+    apiPatch: apiPatch,
+    updateGlobalStatusFromLive: updateGlobalStatusFromLive
   };
 })(window);

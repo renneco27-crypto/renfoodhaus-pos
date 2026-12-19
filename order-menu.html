@@ -823,12 +823,29 @@
         });
       });
 
-      document.getElementById('order-now-btn').addEventListener('click', () => {
+      document.getElementById('order-now-btn').addEventListener('click', async () => {
         if (!state.cart.length) {
           RenFoodState.toast('Add at least one item to place an order', 'dark');
           return;
         }
         const total = state.cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+        if (RenFoodState.isServerMode()) {
+          const res = await RenFoodState.apiPost('/api/orders', {
+            channel: 'DINE-IN',
+            table_or_ref: tableName,
+            station: 'RAMEN STATION',
+            prep_seconds: 420,
+            rush: false,
+            items: state.cart.map((c) => ({ name: c.name, qty: c.qty, price: c.price }))
+          });
+          if (res && res.ok) {
+            state.cart = [];
+            RenFoodState.save(state);
+            updateCartUI();
+            RenFoodState.toast(`Order #${res.order_number} saved to SQLite for ${tableName} ($${total.toFixed(2)})!`, 'green');
+            return;
+          }
+        }
         state.salesTotal = +(state.salesTotal + total).toFixed(2);
         RenFoodState.save(state);
         RenFoodState.toast(`Order sent to Kitchen for ${tableName} ($${total.toFixed(2)})!`, 'green');
