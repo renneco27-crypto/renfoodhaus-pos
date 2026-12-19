@@ -1358,10 +1358,9 @@
         if (!active.length) {
           queueHost.innerHTML = `
             <div style="grid-column:1 / -1;padding:28px 20px 24px;text-align:center;color:#76726D;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;">
-              <img src="assets/empty-shift-overview.png" alt="No active orders mascot" style="width:min(310px, 74vw);height:auto;object-fit:contain;margin-bottom:6px;user-select:none;pointer-events:none;" />
+              <img src="assets/empty-shift-overview.png" alt="No active orders mascot" style="width:min(220px, 62vw);height:auto;object-fit:contain;margin-bottom:6px;user-select:none;pointer-events:none;" />
               <div style="font-size:20px;font-weight:900;color:#181815;letter-spacing:-0.01em;">No Active Orders in Priority Queue</div>
-              <div style="font-size:13.5px;max-width:410px;margin:0 auto 14px;line-height:1.5;">Clean slate active. Place an order from the Menu or Load Demo Shift in <strong>/admin</strong>.</div>
-              <a href="/admin" style="display:inline-flex;align-items:center;gap:6px;padding:11px 22px;border-radius:9px;background:#E53545;color:#FFF;font-size:12px;font-weight:800;text-decoration:none;letter-spacing:0.04em;box-shadow:0 8px 20px rgba(229,53,69,0.28);">OPEN /ADMIN CONSOLE &rarr;</a>
+              <div style="font-size:13.5px;max-width:410px;margin:0 auto;line-height:1.5;">Clean slate active. Place an order from the Menu or Load Demo Shift in <strong>/admin</strong>.</div>
             </div>
           `;
           return;
@@ -1399,7 +1398,7 @@
             btn.dataset.completing = '1';
             btn.disabled = true;
 
-            // Turn button & card green first so user clearly sees confirmation before disappearing
+            // Turn button & card green immediately before removing after ~1s
             btn.style.background = '#2E8B57';
             btn.style.borderColor = '#2E8B57';
             btn.style.color = '#FFFFFF';
@@ -1409,18 +1408,21 @@
             metaEl.textContent = 'Completed • Sent to pass';
             metaEl.style.color = '#2E8B57';
 
-            await RenFoodState.apiPost(`/api/orders/${o.id}/action`, { action: 'done' });
+            const doneReq = RenFoodState.apiPost(`/api/orders/${o.id}/action`, { action: 'done' });
             RenFoodState.toast(`Order #${o.order_number} ${isRush ? 'expedited' : 'bumped from queue'}`, 'green');
 
             setTimeout(() => {
-              wrap.style.transition = 'opacity 280ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1)';
+              wrap.style.transition = 'opacity 260ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
               wrap.style.opacity = '0';
-              wrap.style.transform = 'scale(0.95)';
-              setTimeout(() => {
-                lastQueueSig = '';
-                syncLiveShift();
-              }, 290);
-            }, 620);
+              wrap.style.transform = 'scale(0.94)';
+            }, 680);
+
+            setTimeout(async () => {
+              await doneReq;
+              wrap.remove();
+              lastQueueSig = '';
+              syncLiveShift();
+            }, 980);
           });
           queueHost.appendChild(wrap);
         });
