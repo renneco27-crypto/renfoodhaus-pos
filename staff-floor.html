@@ -675,10 +675,11 @@
         grid.innerHTML = '';
         if (!roster.length) {
           grid.innerHTML = `
-            <div style="grid-column:1/-1;background:#FFFFFF;border:1.5px dashed #CFCAC0;border-radius:16px;padding:54px 28px;text-align:center;color:#76726D;">
-              <div style="font-size:20px;font-weight:900;color:#181815;margin-bottom:8px;letter-spacing:-0.01em;">NO STAFF ON FLOOR YET</div>
-              <div style="font-size:13.5px;max-width:420px;margin:0 auto 20px;line-height:1.5;">The dining room is empty. Add team members or click Load Demo Shift in <strong>/admin</strong> to populate the floor.</div>
-              <a href="/admin" style="display:inline-flex;align-items:center;gap:6px;padding:11px 20px;border-radius:9px;background:#E53545;color:#FFF;font-size:12px;font-weight:800;text-decoration:none;letter-spacing:0.04em;">+ ADD STAFF IN /ADMIN &rarr;</a>
+            <div style="grid-column:1/-1;padding:34px 20px 24px;text-align:center;color:#76726D;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;">
+              <img src="assets/empty-staff-mascot.png" alt="No staff on floor mascot" style="width:min(300px, 72vw);height:auto;object-fit:contain;margin-bottom:8px;user-select:none;pointer-events:none;" />
+              <div style="font-size:20px;font-weight:900;color:#181815;letter-spacing:-0.01em;">NO STAFF ON FLOOR YET</div>
+              <div style="font-size:13.5px;max-width:390px;margin:0 auto 14px;line-height:1.5;">The dining room is empty. Add team members or assign a shift in <strong>/admin</strong> to get started.</div>
+              <a href="/admin" style="display:inline-flex;align-items:center;gap:6px;padding:11px 22px;border-radius:9px;background:#E53545;color:#FFF;font-size:12px;font-weight:800;text-decoration:none;letter-spacing:0.04em;box-shadow:0 8px 20px rgba(229,53,69,0.28);">+ ADD STAFF IN /ADMIN &rarr;</a>
             </div>
           `;
         } else {
