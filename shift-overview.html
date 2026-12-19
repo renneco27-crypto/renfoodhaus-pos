@@ -1167,20 +1167,27 @@
         });
       }
 
+      let lastStaffSig = '';
       function renderLiveStaff(staffRows) {
-        staffHost.innerHTML = '';
         const list = (staffRows || []).filter((s) => s.status !== 'cut');
+        const sig = list.length ? list.map((s) => `${s.id}:${s.status}:${s.load_pct}:${s.tables_count}:${s.tickets_count}`).join('|') : '__EMPTY__';
+        if (sig === lastStaffSig && staffHost.children.length > 0) return;
+        lastStaffSig = sig;
+        staffHost.innerHTML = '';
         if (!list.length) {
-          staffHost.innerHTML = `
-            <div style="padding:18px 12px;text-align:center;color:#76726D;font-size:12.5px;">
-              <div style="font-weight:800;color:#1E1D1B;margin-bottom:4px;">No Staff On Shift</div>
-              <div style="margin-bottom:10px;">Clock in staff or Load Demo Shift in /admin.</div>
-              <a href="/admin" style="display:inline-block;padding:6px 12px;border-radius:7px;background:#DF3E4B;color:#fff;font-size:11px;font-weight:800;text-decoration:none;">OPEN /ADMIN &rarr;</a>
+          staffHost.innerHTML = Array.from({ length: 4 }, () => `
+            <div class="rfh-skel-staff-row" aria-hidden="true">
+              <div class="rfh-skel rfh-skel-circle" style="width:42px;height:42px;flex-shrink:0;"></div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:7px;">
+                <div class="rfh-skel" style="height:12px;width:62%;"></div>
+                <div class="rfh-skel" style="height:9px;width:44%;"></div>
+              </div>
+              <div class="rfh-skel" style="height:14px;width:32px;border-radius:6px;"></div>
             </div>
-          `;
+          `).join('');
           return;
         }
-        list.slice(0, 4).forEach((s) => {
+        list.forEach((s) => {
           const a = document.createElement('a');
           a.className = 'staff-item';
           a.href = '/staff-floor';

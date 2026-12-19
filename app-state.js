@@ -408,6 +408,29 @@
       .rfh-hydrating { opacity: 0 !important; }
       .rfh-hydrated { opacity: 1 !important; transition: opacity 220ms ease; }
 
+      /* YouTube-style dark rounded skeleton shimmer for empty/secondary slots */
+      @keyframes rfh-shimmer-sweep {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+      }
+      .rfh-skel {
+        background: linear-gradient(90deg, #C9C2B8 20%, #DED9D1 50%, #C9C2B8 80%);
+        background-size: 200% 100%;
+        animation: rfh-shimmer-sweep 1.55s ease-in-out infinite;
+        border-radius: 10px;
+      }
+      .rfh-skel-circle {
+        border-radius: 999px;
+      }
+      .rfh-skel-staff-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 4px;
+        border-bottom: 1px solid #EFECE6;
+      }
+      .rfh-skel-staff-row:last-child { border-bottom: none; }
+
       /* Floating top-right Notification Bell (always visible on dashboards) */
       .rfh-bell-fab {
         position: fixed;
