@@ -1213,11 +1213,26 @@
     }
   }
 
+  function positionBellPopover() {
+    const bell = document.getElementById('rfh-bell-fab');
+    if (!bell || !popoverEl || !popoverEl.classList.contains('open')) return;
+    const r = bell.getBoundingClientRect();
+    popoverEl.style.top = `${Math.round(r.bottom + 8)}px`;
+    popoverEl.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right))}px`;
+    popoverEl.style.left = 'auto';
+  }
+
+  window.addEventListener('resize', positionBellPopover);
+  window.addEventListener('scroll', positionBellPopover, { capture: true, passive: true });
+
   function toggleBellPopover() {
     const pop = ensureBellPopover();
     const willOpen = !pop.classList.contains('open');
     pop.classList.toggle('open', willOpen);
-    if (willOpen) refreshBellPopover();
+    if (willOpen) {
+      positionBellPopover();
+      refreshBellPopover();
+    }
   }
 
   function ensureCommsDrawer() {
