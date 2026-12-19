@@ -510,7 +510,8 @@
       }
       @media (min-width: 901px) {
         .top-nav-shell {
-          margin-right: 48px !important;
+          margin-right: 54px !important;
+          max-width: calc(100% - 54px) !important;
         }
       }
 
