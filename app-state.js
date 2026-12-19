@@ -954,8 +954,13 @@
     document.body.appendChild(popoverEl);
 
     document.getElementById('rfh-pop-markall').addEventListener('click', async () => {
-      await apiPost('/api/messages/read-all', {});
-      await refreshBellPopover();
+      const r = await apiPostFull('/api/messages/read-all', {});
+      if (r.ok) {
+        updateUnreadBadge(0);
+        await refreshBellPopover();
+        if (document.getElementById('rfh-comms-inbox-view')) await refreshCommsInbox();
+        showToast('All messages cleared', 'dark');
+      }
     });
 
     document.getElementById('rfh-pop-seeall').addEventListener('click', () => {
@@ -1170,8 +1175,13 @@
       const markAll = document.getElementById('rfh-mark-all-read');
       if (markAll) {
         markAll.addEventListener('click', async () => {
-          await apiPost('/api/messages/read-all', {});
-          await refreshCommsInbox();
+          const r = await apiPostFull('/api/messages/read-all', {});
+          if (r.ok) {
+            updateUnreadBadge(0);
+            await refreshCommsInbox();
+            if (document.getElementById('rfh-pop-list')) await refreshBellPopover();
+            showToast('All messages cleared', 'dark');
+          }
         });
       }
       view.querySelectorAll('button[data-mid]').forEach((btn) => {

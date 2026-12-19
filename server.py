@@ -768,9 +768,11 @@ def api_message_action(msg_id: int, req: MessageActionReq):
 def api_messages_read_all():
     conn = get_conn()
     try:
-        conn.execute("UPDATE messages SET status='read' WHERE status='unread'")
+        cur = conn.execute("DELETE FROM messages")
+        conn.execute("INSERT OR REPLACE INTO system_state VALUES ('last_broadcast', '')")
+        conn.execute("INSERT OR REPLACE INTO system_state VALUES ('broadcast_at', '0')")
         conn.commit()
-        return {"ok": True}
+        return {"ok": True, "deleted": cur.rowcount}
     finally:
         conn.close()
 
