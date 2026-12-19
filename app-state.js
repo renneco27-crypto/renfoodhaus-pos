@@ -200,8 +200,16 @@
   function initFolderNav() {
     const shell = document.querySelector('.top-nav-shell');
     if (!shell) return;
-    const activeTab = shell.querySelector('.nav-tab.active');
+    let activeTab = shell.querySelector('.nav-tab.active');
     if (!activeTab) return;
+
+    const isChildFrame = (() => {
+      try { return window.self !== window.top; } catch { return true; }
+    })();
+    if (isChildFrame) {
+      document.documentElement.classList.add('rfh-in-shell');
+      return;
+    }
 
     shell.style.position = 'sticky';
     shell.style.top = '10px';
@@ -317,13 +325,14 @@
       return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
     }
 
+    let animRaf = 0;
     function animateLiquidStretch(fromL, fromR, toL, toR, durationMs, onDone) {
+      if (animRaf) cancelAnimationFrame(animRaf);
       const movingRight = toL >= fromL;
       liquidPill.style.display = 'block';
       const start = performance.now();
       function tick(now) {
         const p = Math.min(1, (now - start) / durationMs);
-        // Leading edge rushes ahead, trailing edge drags behind -> silky liquid stretch!
         const leadP = easeOutCubic(Math.min(1, p * 1.38));
         const trailP = easeOutBack(Math.max(0, (p - 0.14) / 0.86));
         const curL = movingRight
@@ -336,110 +345,172 @@
         liquidPill.style.width = `${Math.max(24, curR - curL)}px`;
         drawOutlineRange(curL, curR);
         if (p < 1) {
-          requestAnimationFrame(tick);
+          animRaf = requestAnimationFrame(tick);
         } else {
+          animRaf = 0;
           drawOutlineRange();
           if (onDone) onDone();
         }
       }
-      requestAnimationFrame(tick);
+      animRaf = requestAnimationFrame(tick);
     }
 
-    // Play incoming liquid stretch from the previous page's active tab position
-    function playIncomingTransition() {
-      if (window.innerWidth <= 900) {
-        drawOutline();
-        return;
-      }
-      let prev = null;
-      try {
-        const raw = sessionStorage.getItem('rfh_nav_pill_from');
-        if (raw) {
-          prev = JSON.parse(raw);
-          sessionStorage.removeItem('rfh_nav_pill_from');
-        }
-      } catch {}
+    // ================= IN-MEMORY LAZY-LOADED TAB CACHE (ZERO REDIRECT, SILKY LIQUID BUBBLE) =================
+    const homeHref = window.location.pathname;
+    const frameCache = new Map(); // normalizedHref -> iframe
+    let hostPinnedRect = null;
+
+    function normalizeHref(href) {
+      try { return new URL(href, window.location.origin).pathname; } catch { return href; }
+    }
+
+    function ensureTabFrame(href) {
+      const key = normalizeHref(href);
+      if (key === homeHref || !isServerMode()) return null;
+      if (frameCache.has(key)) return frameCache.get(key);
+      const iframe = document.createElement('iframe');
+      iframe.className = 'rfh-spa-frame';
+      iframe.setAttribute('data-rfh-tab', key);
+      iframe.src = key;
+      document.body.appendChild(iframe);
+      frameCache.set(key, iframe);
+      return iframe;
+    }
+
+    function pinHostNavForSpa() {
+      if (document.documentElement.classList.contains('rfh-spa-active')) return;
+      const r = shell.getBoundingClientRect();
+      hostPinnedRect = r;
+      document.documentElement.classList.add('rfh-spa-active');
+      shell.style.top = `${r.top}px`;
+      shell.style.left = `${r.left}px`;
+      shell.style.width = `${r.width}px`;
+      shell.style.margin = '0';
+    }
+
+    function unpinHostNav() {
+      if (!document.documentElement.classList.contains('rfh-spa-active')) return;
+      document.documentElement.classList.remove('rfh-spa-active');
+      shell.style.position = 'sticky';
+      shell.style.top = '10px';
+      shell.style.left = '';
+      shell.style.width = '';
+      shell.style.margin = '';
+      hostPinnedRect = null;
+      drawOutline();
+    }
+
+    function switchTabInMemory(targetTab, pushHistory = true) {
+      const href = targetTab.getAttribute('href');
+      if (!href || targetTab === activeTab) return;
+      const key = normalizeHref(href);
+      const prevTab = activeTab;
 
       const sRect = shell.getBoundingClientRect();
-      const aRect = activeTab.getBoundingClientRect();
-      if (!prev || sRect.width < 10) {
-        drawOutline();
-        return;
-      }
-      const toL = aRect.left - sRect.left;
-      const toR = aRect.right - sRect.left;
-      if (Math.abs(prev.l - toL) < 4) {
-        drawOutline();
-        return;
+      const fromRect = prevTab.getBoundingClientRect();
+      const toRect = targetTab.getBoundingClientRect();
+      const fromL = fromRect.left - sRect.left;
+      const fromR = fromRect.right - sRect.left;
+      const toL = toRect.left - sRect.left;
+      const toR = toRect.right - sRect.left;
+
+      // Pin host navbar BEFORE showing iframe so it never jumps a single pixel
+      if (key !== homeHref) {
+        pinHostNavForSpa();
       }
 
-      // Briefly make activeTab transparent while the liquid crimson bubble stretches into it
-      const origBg = activeTab.style.background;
-      const origShadow = activeTab.style.boxShadow;
+      // Immediately swap active view from in-memory iframe cache (zero page reload!)
+      frameCache.forEach((f, k) => {
+        if (k === key) {
+          f.classList.add('is-visible');
+          try {
+            if (f.contentWindow) f.contentWindow.dispatchEvent(new CustomEvent('rfh:refresh'));
+          } catch (_) {}
+        } else {
+          f.classList.remove('is-visible');
+        }
+      });
+
+      if (key === homeHref) {
+        unpinHostNav();
+      } else {
+        const frame = ensureTabFrame(key);
+        if (frame) {
+          if (frame.contentDocument && frame.contentDocument.readyState === 'complete') {
+            frame.classList.add('is-visible');
+          } else {
+            frame.addEventListener('load', () => {
+              if (normalizeHref(activeTab.getAttribute('href')) === key) {
+                frame.classList.add('is-visible');
+              }
+            }, { once: true });
+          }
+        }
+      }
+
+      // Update active tab state & play FULL uninterrupted 360ms liquid-bubble stretch-and-drag
+      prevTab.classList.remove('active');
+      prevTab.style.zIndex = '2';
+      prevTab.style.background = '';
+      prevTab.style.boxShadow = '';
+
+      activeTab = targetTab;
+      activeTab.classList.add('active');
+      activeTab.style.zIndex = '3';
       activeTab.style.background = 'transparent';
       activeTab.style.boxShadow = 'none';
-      animateLiquidStretch(prev.l, prev.r, toL, toR, 380, () => {
-        activeTab.style.background = origBg;
-        activeTab.style.boxShadow = origShadow;
-        liquidPill.style.display = 'none';
-      });
-    }
 
-    // Lazy prefetch sibling dashboard tabs in background & on hover for instant seamless switching
-    const prefetched = new Set();
-    function prefetchUrl(href) {
-      if (!href || prefetched.has(href) || !isServerMode()) return;
-      prefetched.add(href);
-      const link = document.createElement('link');
-      link.rel = 'prefetch';
-      link.as = 'document';
-      link.href = href;
-      document.head.appendChild(link);
+      if (pushHistory) {
+        try { history.pushState({ rfhTab: key }, '', key); } catch (_) {}
+      }
+
+      // Sync document title cleanly
+      const label = (targetTab.textContent || '').trim();
+      if (label) document.title = `RenFOODHaus — ${label}`;
+
+      animateLiquidStretch(fromL, fromR, toL, toR, 360, () => {
+        activeTab.style.background = '';
+        activeTab.style.boxShadow = '';
+        liquidPill.style.display = 'none';
+        drawOutline();
+      });
     }
 
     shell.querySelectorAll('.nav-tab').forEach((tab) => {
       const href = tab.getAttribute('href');
-      if (href && !tab.classList.contains('active')) {
-        tab.addEventListener('pointerenter', () => prefetchUrl(href), { once: true });
-        tab.addEventListener('focus', () => prefetchUrl(href), { once: true });
-        tab.addEventListener('click', (e) => {
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || window.innerWidth <= 900) return;
-          e.preventDefault();
-          const sRect = shell.getBoundingClientRect();
-          const aRect = activeTab.getBoundingClientRect();
-          const tRect = tab.getBoundingClientRect();
-          const fromL = aRect.left - sRect.left;
-          const fromR = aRect.right - sRect.left;
-          const toL = tRect.left - sRect.left;
-          const toR = tRect.right - sRect.left;
-          try {
-            sessionStorage.setItem('rfh_nav_pill_from', JSON.stringify({ l: fromL, r: fromR }));
-          } catch {}
-          // Immediate tactile liquid stretch kick before navigating to prefetched tab
-          activeTab.style.background = 'transparent';
-          activeTab.style.boxShadow = 'none';
-          const midL = fromL + (toL - fromL) * (toL > fromL ? 0.12 : 0.48);
-          const midR = fromR + (toR - fromR) * (toL > fromL ? 0.48 : 0.12);
-          try {
-            sessionStorage.setItem('rfh_nav_pill_from', JSON.stringify({ l: midL, r: midR }));
-          } catch {}
-          animateLiquidStretch(fromL, fromR, midL, midR, 120, () => {
-            window.location.href = href;
-          });
-        });
-      }
-    });
-
-    // Background idle prefetch of all sibling dashboard tabs
-    const scheduleIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
-    scheduleIdle(() => {
-      shell.querySelectorAll('.nav-tab:not(.active)').forEach((tab) => {
-        prefetchUrl(tab.getAttribute('href'));
+      if (!href) return;
+      tab.addEventListener('pointerenter', () => ensureTabFrame(href), { once: true });
+      tab.addEventListener('focus', () => ensureTabFrame(href), { once: true });
+      tab.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || window.innerWidth <= 900 || !isServerMode()) return;
+        e.preventDefault();
+        switchTabInMemory(tab, true);
       });
     });
 
-    playIncomingTransition();
-    window.addEventListener('resize', drawOutline);
+    window.addEventListener('popstate', () => {
+      const curPath = window.location.pathname;
+      const match = Array.from(shell.querySelectorAll('.nav-tab')).find((t) => normalizeHref(t.getAttribute('href')) === curPath);
+      if (match) switchTabInMemory(match, false);
+    });
+
+    // Lazy-load all sibling dashboard tabs into memory in background during idle time
+    const scheduleIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 450));
+    scheduleIdle(() => {
+      shell.querySelectorAll('.nav-tab:not(.active)').forEach((tab, idx) => {
+        setTimeout(() => ensureTabFrame(tab.getAttribute('href')), idx * 220);
+      });
+    });
+
+    drawOutline();
+    window.addEventListener('resize', () => {
+      if (document.documentElement.classList.contains('rfh-spa-active')) {
+        unpinHostNav();
+        const curKey = normalizeHref(activeTab.getAttribute('href'));
+        if (curKey !== homeHref) pinHostNavForSpa();
+      }
+      drawOutline();
+    });
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(drawOutline);
     }
@@ -580,6 +651,45 @@
         border-bottom: 1px solid #EFECE6;
       }
       .rfh-skel-staff-row:last-child { border-bottom: none; }
+
+      /* Child iframe inside persistent SPA shell hides only duplicate nav/bell/toasts while preserving exact layout slot */
+      html.rfh-in-shell .top-nav-shell { visibility: hidden !important; pointer-events: none !important; }
+      html.rfh-in-shell .rfh-bell-fab,
+      html.rfh-in-shell .rfh-bell-popover,
+      html.rfh-in-shell .rfh-toast-host,
+      html.rfh-in-shell .rfh-comms-backdrop { display: none !important; }
+
+      /* Host persistent nav shell floats seamlessly above cached tab iframes */
+      html.rfh-spa-active .top-nav-shell {
+        position: fixed !important;
+        z-index: 9500 !important;
+      }
+      html.rfh-spa-active .top-nav-shell .rfh-bell-fab.in-nav {
+        z-index: 9510 !important;
+      }
+      .rfh-spa-frame {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        border: 0;
+        margin: 0;
+        padding: 0;
+        background: #F8F5EF;
+        z-index: 9000;
+        opacity: 0;
+        pointer-events: none;
+        visibility: hidden;
+        transition: opacity 150ms ease;
+      }
+      .rfh-spa-frame.is-visible {
+        opacity: 1;
+        pointer-events: auto;
+        visibility: visible;
+      }
+      .rfh-spa-frame.is-home-hidden {
+        display: none;
+      }
 
       /* Notification Bell anchored beside the sticky navbar (scrolls smoothly with it — never fixed-floating off the page) */
       .rfh-bell-fab {
