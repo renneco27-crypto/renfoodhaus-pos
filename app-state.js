@@ -1238,7 +1238,10 @@
       if (st.session?.signedIn && nameEl && st.session.name) {
         nameEl.textContent = st.session.name;
         if (roleEl && st.session.role) roleEl.textContent = st.session.role;
-        if (avatarEl && st.session.avatar) avatarEl.src = st.session.avatar;
+        if (avatarEl && st.session.avatar) {
+          avatarEl.onerror = () => { avatarEl.onerror = null; avatarEl.src = 'assets/avatar-alex.png'; };
+          avatarEl.src = st.session.avatar;
+        }
       }
     }
 
