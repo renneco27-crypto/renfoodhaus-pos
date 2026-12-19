@@ -65,12 +65,16 @@
       position: relative;
       z-index: 3;
       height: 100%;
-      padding: clamp(20px, 3vh, 34px) clamp(24px, 2.8vw, 40px) clamp(18px, 2.6vh, 30px);
+      padding: clamp(16px, 2.4vh, 28px) clamp(24px, 2.8vw, 40px) clamp(14px, 2vh, 24px);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       color: #FFFFFF;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: none;
     }
+    .sidebar::-webkit-scrollbar { display: none; }
 
     /* Top header block inside subtle lighter dark curved zone */
     .sidebar-top {
@@ -317,11 +321,11 @@
       position: relative;
       z-index: 3;
       height: 100%;
-      padding: clamp(12px, 1.8vh, 22px) clamp(24px, 3vw, 44px) clamp(16px, 2.2vh, 24px) clamp(12px, 1.6vw, 24px);
+      padding: clamp(10px, 1.5vh, 18px) clamp(24px, 3vw, 44px) clamp(12px, 1.8vh, 20px) clamp(12px, 1.6vw, 24px);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      overflow-y: auto;
+      overflow: hidden;
     }
 
     .top-status-bar {
@@ -588,13 +592,27 @@
       gap: clamp(14px, 2vh, 20px);
     }
 
+    .staff-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
     .station-card {
       background: rgba(255, 255, 255, 0.86);
       border: 1px solid rgba(220, 212, 202, 0.85);
       border-radius: 14px;
       clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 12px);
       box-shadow: 0 14px 28px rgba(72, 54, 42, 0.07);
-      padding: clamp(16px, 2.2vh, 22px) clamp(16px, 1.8vw, 22px);
+      padding: clamp(12px, 1.6vh, 18px) clamp(14px, 1.6vw, 20px);
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
 
     .station-title {
@@ -603,19 +621,24 @@
       letter-spacing: 0.04em;
       color: #46433E;
       text-transform: uppercase;
-      margin-bottom: clamp(12px, 1.8vh, 18px);
+      margin-bottom: clamp(8px, 1.2vh, 14px);
+      flex-shrink: 0;
     }
 
     .staff-list {
       display: flex;
       flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
     }
 
     .staff-item {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: clamp(10px, 1.4vh, 14px) 4px;
+      gap: 11px;
+      padding: clamp(7px, 1vh, 11px) 4px;
       border-bottom: 1px solid #ECE7E0;
       text-decoration: none;
       color: inherit;
