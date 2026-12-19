@@ -1236,7 +1236,24 @@
         e.stopPropagation();
         toggleBellPopover();
       });
-      document.body.appendChild(bell);
+
+      const adminTopBar = document.querySelector('.admin-shell .top-bar');
+      const speedBox = adminTopBar?.querySelector('.speed-box');
+      if (adminTopBar && speedBox) {
+        const rightGroup = document.createElement('div');
+        rightGroup.style.display = 'inline-flex';
+        rightGroup.style.alignItems = 'center';
+        rightGroup.style.gap = '10px';
+        rightGroup.style.flexShrink = '0';
+        bell.style.position = 'relative';
+        bell.style.top = 'auto';
+        bell.style.right = 'auto';
+        adminTopBar.insertBefore(rightGroup, speedBox);
+        rightGroup.appendChild(speedBox);
+        rightGroup.appendChild(bell);
+      } else {
+        document.body.appendChild(bell);
+      }
     }
 
     // Minimal Sign Out icon tucked inside main dashboard (.sidebar-top) ONLY
