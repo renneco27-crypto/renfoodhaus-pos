@@ -1133,12 +1133,47 @@
       document.getElementById('signout-btn').addEventListener('click', () => RenFoodState.signOut());
       document.getElementById('manager-profile').addEventListener('click', () => RenFoodState.openComms('inbox'));
 
-      // Table Inspector Modal
+      // Table Inspector Modal with macOS Genie Effect from the clicked table pill
       const tiModal = document.getElementById('table-inspector-modal');
-      document.getElementById('ti-close').addEventListener('click', () => tiModal.classList.remove('open'));
-      tiModal.addEventListener('click', (e) => { if (e.target === tiModal) tiModal.classList.remove('open'); });
+      const tiCard = tiModal.querySelector('.modal-card');
+      let tiLastOrigin = null;
 
-      function openTableInspector(tableName, tableOrders) {
+      function getGenieOffset(originEl) {
+        if (!originEl || !tiCard) return { dx: 0, dy: 140 };
+        const oRect = originEl.getBoundingClientRect();
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight / 2;
+        return {
+          dx: Math.round((oRect.left + oRect.width / 2) - cx),
+          dy: Math.round((oRect.top + oRect.height / 2) - cy)
+        };
+      }
+
+      function closeTableInspector() {
+        if (!tiModal.classList.contains('open')) return;
+        const { dx, dy } = getGenieOffset(tiLastOrigin);
+        const skew = dx < 0 ? 12 : -12;
+        tiModal.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-in', fill: 'forwards' });
+        const anim = tiCard.animate(
+          [
+            { transform: 'translate(0px, 0px) scale(1, 1) skewX(0deg)', opacity: 1 },
+            { transform: `translate(${dx * 0.55}px, ${dy * 0.55}px) scale(0.42, 0.28) skewX(${skew * 0.6}deg)`, opacity: 0.72, offset: 0.45 },
+            { transform: `translate(${dx}px, ${dy}px) scale(0.08, 0.12) skewX(${skew}deg)`, opacity: 0 }
+          ],
+          { duration: 280, easing: 'cubic-bezier(0.45, 0, 0.85, 0.35)', fill: 'forwards' }
+        );
+        anim.onfinish = () => {
+          tiModal.classList.remove('open');
+          tiCard.getAnimations().forEach((a) => a.cancel());
+          tiModal.getAnimations().forEach((a) => a.cancel());
+        };
+      }
+
+      document.getElementById('ti-close').addEventListener('click', closeTableInspector);
+      tiModal.addEventListener('click', (e) => { if (e.target === tiModal) closeTableInspector(); });
+
+      function openTableInspector(tableName, tableOrders, originEl) {
+        tiLastOrigin = originEl || null;
         const occupied = tableOrders && tableOrders.length > 0;
         document.getElementById('ti-title').textContent = tableName;
         const badge = document.getElementById('ti-status-badge');
@@ -1147,9 +1182,12 @@
         badge.style.color = occupied ? '#C62839' : '#2E7D52';
 
         const body = document.getElementById('ti-body');
+        const orderLink = document.getElementById('ti-order-link');
+        const liveLink = document.getElementById('ti-live-link');
         if (!occupied) {
           body.innerHTML = `<p><strong>${tableName}</strong> is currently <strong>OPEN</strong> with no active dine-in orders.</p><p style="margin-top:6px;color:#7A756E;">Open the Order Menu below to seat guests and start a new ticket for this table.</p>`;
-          document.getElementById('ti-live-link').style.display = 'none';
+          orderLink.style.display = 'inline-flex';
+          liveLink.style.display = 'none';
         } else {
           const totalSum = tableOrders.reduce((s, o) => s + Number(o.total || 0), 0);
           body.innerHTML = `
@@ -1166,10 +1204,25 @@
             `).join('')}
             <div style="font-weight:800;font-size:14px;color:#1E1D1B;text-align:right;">Table Total: $${totalSum.toFixed(2)}</div>
           `;
-          document.getElementById('ti-live-link').style.display = 'inline-flex';
+          orderLink.style.display = 'none';
+          liveLink.style.display = 'inline-flex';
         }
-        document.getElementById('ti-order-link').href = `/order-menu?table=${encodeURIComponent(tableName)}`;
+        orderLink.href = `/order-menu?table=${encodeURIComponent(tableName)}`;
+
+        tiCard.getAnimations().forEach((a) => a.cancel());
+        tiModal.getAnimations().forEach((a) => a.cancel());
         tiModal.classList.add('open');
+        const { dx, dy } = getGenieOffset(tiLastOrigin);
+        const skew = dx < 0 ? 12 : -12;
+        tiModal.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out', fill: 'both' });
+        tiCard.animate(
+          [
+            { transform: `translate(${dx}px, ${dy}px) scale(0.08, 0.12) skewX(${skew}deg)`, opacity: 0 },
+            { transform: `translate(${dx * 0.42}px, ${dy * 0.42}px) scale(0.55, 0.40) skewX(${skew * 0.4}deg)`, opacity: 0.92, offset: 0.52 },
+            { transform: 'translate(0px, 0px) scale(1, 1) skewX(0deg)', opacity: 1 }
+          ],
+          { duration: 380, easing: 'cubic-bezier(0.18, 1, 0.24, 1)', fill: 'both' }
+        );
       }
 
       RenFoodState.initFolderNav();
@@ -1234,7 +1287,7 @@
           btn.className = 'table-pill ' + (list.length ? (hasOverdue ? 't-red' : 't-amber') : 't-green');
           btn.title = list.length ? `Occupied • ${list[0].items_summary}` : 'Open • Click to inspect or seat';
           btn.innerHTML = `${tbl} <span style="opacity:0.75;font-size:9.5px;margin-left:3px;">${list.length ? '●' : '○'}</span>`;
-          btn.addEventListener('click', () => openTableInspector(tbl, list));
+          btn.addEventListener('click', () => openTableInspector(tbl, list, btn));
           tablePillsHost.appendChild(btn);
         });
       }
