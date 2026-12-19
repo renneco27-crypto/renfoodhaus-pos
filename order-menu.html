@@ -1127,7 +1127,7 @@
         RenFoodState.toast(`Ordering for ${tableName}`, 'dark');
       });
 
-      // Kinetic ordering-focus push: hovering/interacting on right menu glides diagonal + ramen left; hovering CHEF SPECIAL / SIGNATURE RAMEN restores normal
+      // Kinetic ordering-focus: hovering/interacting on right menu expands ORDER NOW & glides 3D bowl left; stays expanded until pressing the 3D bowl or hovering CHEF SPECIAL / SIGNATURE RAMEN
       const stickyFrame = document.getElementById('hero-sticky-frame');
       const rightPanel = document.getElementById('hero-right-panel');
       const heroCopyZone = document.getElementById('hero-copy-zone');
@@ -1135,8 +1135,8 @@
 
       rightPanel.addEventListener('mouseenter', () => stickyFrame.classList.add('ordering-focus'));
       rightPanel.addEventListener('pointerdown', () => stickyFrame.classList.add('ordering-focus'));
+      ramenStage.addEventListener('pointerdown', () => stickyFrame.classList.remove('ordering-focus'));
       heroCopyZone.addEventListener('mouseenter', () => stickyFrame.classList.remove('ordering-focus'));
-      ramenStage.addEventListener('mouseenter', () => stickyFrame.classList.remove('ordering-focus'));
 
       const MENU_CATALOG = {
         Ramen: [
@@ -2315,9 +2315,15 @@
         }
       }
 
-      stage.style.left = '47.4%';
+      const isFocus = document.getElementById('hero-sticky-frame')?.classList.contains('ordering-focus') && !isDropping;
+      window.__rfhFocusLerp = (window.__rfhFocusLerp || 0) + ((isFocus ? 1 : 0) - (window.__rfhFocusLerp || 0)) * Math.min(1, dt * 8.5);
+      const fl = window.__rfhFocusLerp;
+      const stageLeft = 47.4 + (25.2 - 47.4) * fl;
+      const stageScale = 1.0 + (0.74 - 1.0) * fl;
+
+      stage.style.left = `${stageLeft.toFixed(2)}%`;
       stage.style.top  = `${stageTop.toFixed(2)}%`;
-      stage.style.transform = 'translate(-50%, -50%)';
+      stage.style.transform = `translate(-50%, -50%) scale(${stageScale.toFixed(3)})`;
       stage.style.opacity = dropAlpha.toFixed(3);
       stage.style.pointerEvents = scrollP > 0.02 ? 'none' : 'auto';
 
