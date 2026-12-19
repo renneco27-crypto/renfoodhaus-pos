@@ -512,6 +512,12 @@
         try { history.pushState({ rfhTab: key }, '', key); } catch (_) {}
       }
 
+      // Show top-status-bar (time • overdue • pending) ONLY on Shift Overview
+      if (statusEl) {
+        const isOverview = (key === '/shift-overview' || key === '/shift-overview.html' || key === '/');
+        statusEl.style.display = isOverview ? '' : 'none';
+      }
+
       // Sync document title cleanly
       const label = (targetTab.textContent || '').trim();
       if (label) document.title = `RenFOODHaus — ${label}`;
@@ -549,6 +555,12 @@
         setTimeout(() => ensureTabFrame(tab.getAttribute('href')), idx * 220);
       });
     });
+
+    // Show top-status-bar (time • overdue • pending) ONLY on Shift Overview
+    if (statusEl) {
+      const isOverviewHome = (homeHref === '/shift-overview' || homeHref === '/shift-overview.html' || homeHref === '/');
+      statusEl.style.display = isOverviewHome ? '' : 'none';
+    }
 
     drawOutline();
     window.addEventListener('resize', () => {
