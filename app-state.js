@@ -1257,6 +1257,7 @@
       const speedBox = adminTopBar?.querySelector('.speed-box');
       if (adminTopBar && speedBox) {
         const rightGroup = document.createElement('div');
+        rightGroup.id = 'rfh-admin-speed-bell';
         rightGroup.style.display = 'inline-flex';
         rightGroup.style.alignItems = 'center';
         rightGroup.style.gap = '10px';
@@ -1264,6 +1265,20 @@
         bell.style.position = 'relative';
         bell.style.top = 'auto';
         bell.style.right = 'auto';
+        function placeAdminSpeedBell() {
+          if (window.innerWidth > 900) {
+            rightGroup.style.position = 'fixed';
+            rightGroup.style.left = '82.88%';
+            rightGroup.style.top = '1.91%';
+            rightGroup.style.zIndex = '9995';
+          } else {
+            rightGroup.style.position = 'static';
+            rightGroup.style.left = 'auto';
+            rightGroup.style.top = 'auto';
+          }
+        }
+        placeAdminSpeedBell();
+        window.addEventListener('resize', placeAdminSpeedBell);
         adminTopBar.insertBefore(rightGroup, speedBox);
         rightGroup.appendChild(speedBox);
         rightGroup.appendChild(bell);
