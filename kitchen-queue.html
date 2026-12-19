@@ -251,9 +251,11 @@
       position: relative;
       z-index: 3;
       height: 100%;
-      padding: clamp(12px, 1.8vh, 22px) clamp(24px, 3vw, 44px) clamp(14px, 2vh, 24px) clamp(22px, 2.8vw, 40px);
+      padding: clamp(12px, 1.8vh, 22px) clamp(24px, 3vw, 44px) 36px clamp(22px, 2.8vw, 40px);
       display: flex;
       flex-direction: column;
+      overflow-y: auto;
+      overflow-x: hidden;
     }
 
     .top-status-bar {
@@ -504,16 +506,16 @@
         <div>
           <div class="stat-label">AVG TICKET TIME:</div>
           <div class="ticket-time-row">
-            <span class="ticket-time-val">12.4m</span>
+            <span class="ticket-time-val" id="avg-ticket-val">0.0m</span>
             <svg class="sparkline-svg" viewBox="0 0 120 32" aria-hidden="true">
               <defs>
                 <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#69D186" stop-opacity="0.45" />
-                  <stop offset="100%" stop-color="#69D186" stop-opacity="0" />
+                  <stop id="spark-stop-top" offset="0%" stop-color="#69D186" stop-opacity="0.45" />
+                  <stop id="spark-stop-bot" offset="100%" stop-color="#69D186" stop-opacity="0" />
                 </linearGradient>
               </defs>
-              <path d="M2,28 C16,26 22,19 34,23 C48,27 56,12 70,17 C84,22 92,8 106,12 L118,5 L118,32 L2,32 Z" fill="url(#sparkFill)" />
-              <path d="M2,28 C16,26 22,19 34,23 C48,27 56,12 70,17 C84,22 92,8 106,12 L118,5" fill="none" stroke="#69D186" stroke-width="2.2" stroke-linecap="round" />
+              <path id="spark-area" d="M2,20 L118,20 L118,32 L2,32 Z" fill="url(#sparkFill)" />
+              <path id="spark-line" d="M2,20 L118,20" fill="none" stroke="#69D186" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </div>
         </div>
@@ -640,7 +642,55 @@
       RenFoodState.initFolderNav();
       RenFoodState.initGlobalStatus();
 
+      // ================= LIVE REAL-TIME TICKET SPEED SPARKLINE =================
+      const sparkHistory = [72, 74, 70, 68, 73, 75, 72, 74, 76, 75, 74, 76];
+      let bumpBoost = 0;
+
+      function updateLiveSparkline(activeOrders) {
+        const valEl = document.getElementById('avg-ticket-val');
+        const lineEl = document.getElementById('spark-line');
+        const areaEl = document.getElementById('spark-area');
+        const stopTop = document.getElementById('spark-stop-top');
+        const stopBot = document.getElementById('spark-stop-bot');
+        if (!valEl || !lineEl) return;
+
+        let avgMin = 0;
+        let speedScore = 92; // higher = faster kitchen (line goes UP), lower = slow/overdue (line goes DOWN)
+        if (activeOrders.length > 0) {
+          const totalElapsedSec = activeOrders.reduce((acc, o) => {
+            const elapsed = Math.max(30, Number(o.prep_seconds || 420) - Number(o.remaining_seconds || 0));
+            return acc + elapsed;
+          }, 0);
+          avgMin = totalElapsedSec / activeOrders.length / 60;
+          const overdueCnt = activeOrders.filter((o) => o.remaining_seconds <= 0).length;
+          // Higher elapsed & overdue pulls speed score down; bumping orders boosts it up!
+          speedScore = Math.max(12, Math.min(96, Math.round(92 - avgMin * 4.2 - overdueCnt * 12 + bumpBoost)));
+        }
+        bumpBoost = Math.max(0, bumpBoost - 3);
+        valEl.textContent = `${avgMin.toFixed(1)}m`;
+
+        sparkHistory.push(speedScore);
+        if (sparkHistory.length > 14) sparkHistory.shift();
+
+        const pts = sparkHistory.map((score, i) => {
+          const x = 2 + (i / (sparkHistory.length - 1)) * 116;
+          // Map score 0..100 -> SVG y 29..4 (higher score = higher peak, lower score = drops down)
+          const y = 29 - (score / 100) * 25;
+          return [x.toFixed(1), y.toFixed(1)];
+        });
+        const dLine = pts.map(([x, y], i) => (i === 0 ? `M${x},${y}` : `L${x},${y}`)).join(' ');
+        const dArea = `${dLine} L118,32 L2,32 Z`;
+        lineEl.setAttribute('d', dLine);
+        areaEl.setAttribute('d', dArea);
+
+        const strokeColor = speedScore >= 60 ? '#69D186' : (speedScore >= 36 ? '#E5A93B' : '#E53545');
+        lineEl.setAttribute('stroke', strokeColor);
+        if (stopTop) stopTop.setAttribute('stop-color', strokeColor);
+        if (stopBot) stopBot.setAttribute('stop-color', strokeColor);
+      }
+
       // ================= LIVE SQLITE + 1-SECOND COUNTDOWN TIMERS + EMPTY STATE =================
+      let lastKitchenSig = '';
       async function syncLiveKitchen() {
         const data = await RenFoodState.fetchBootstrap();
         if (!data) return;
@@ -661,9 +711,25 @@
         }
 
         const active = (data.orders || []).filter((o) => o.status !== 'done' && o.status !== 'settled');
+        updateLiveSparkline(active);
+
         const loadLbl = active.length === 0 ? 'CLEAR' : (active.length <= 4 ? 'MODERATE' : 'HEAVY');
         document.getElementById('queue-load-val').textContent = `${loadLbl} • ${active.length} ORDERS`;
 
+        const sig = active.map((o) => `${o.id}:${o.status}:${o.rush}:${o.items_summary}`).join('|');
+        if (sig === lastKitchenSig && active.length > 0 && grid.children.length === active.length) {
+          active.forEach((ord, idx) => {
+            const metaEl = grid.children[idx]?.querySelector('.order-meta');
+            if (!metaEl) return;
+            const isOverdue = ord.remaining_seconds <= 0;
+            const isLow = ord.remaining_seconds > 0 && ord.remaining_seconds <= 120;
+            const timerTxt = RenFoodState.formatCountdown(ord.remaining_seconds);
+            const statusTag = isOverdue ? '(OVERDUE)' : (isLow ? '(LOW TIME)' : (ord.status === 'new' ? '(NEW)' : '(ON TIME)'));
+            metaEl.innerHTML = `${RenFoodState.escapeHtml(ord.station)} &bull; <strong>${timerTxt}</strong> <span class="${isOverdue || isLow || ord.status === 'new' ? 'tag-red' : ''}">${statusTag}</span>`;
+          });
+          return;
+        }
+        lastKitchenSig = sig;
         grid.innerHTML = '';
         if (!active.length) {
           grid.innerHTML = `
@@ -677,7 +743,7 @@
             </div>
           `;
         } else {
-          active.slice(0, 8).forEach((ord) => {
+          active.forEach((ord) => {
             const isOverdue = ord.remaining_seconds <= 0;
             const isLow = ord.remaining_seconds > 0 && ord.remaining_seconds <= 120;
             const timerTxt = RenFoodState.formatCountdown(ord.remaining_seconds);
@@ -744,6 +810,7 @@
               RenFoodState.toast(`Waiter pinged for ${ord.table_or_ref}`, 'dark', 'Dispatch logged in Floor Comms.');
             });
             wrap.querySelector('[data-act="done"]').addEventListener('click', async () => {
+              bumpBoost = 22;
               await RenFoodState.apiPost(`/api/orders/${ord.id}/action`, { action: 'done' });
               RenFoodState.toast(`Order #${ord.order_number} bumped to pass`, 'green');
               syncLiveKitchen();

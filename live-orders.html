@@ -213,10 +213,11 @@
       position: relative;
       z-index: 3;
       height: 100%;
-      padding: clamp(12px, 1.8vh, 22px) clamp(24px, 3vw, 44px) clamp(14px, 2vh, 24px) clamp(26px, 2.8vw, 40px);
+      padding: clamp(12px, 1.8vh, 22px) clamp(24px, 3vw, 44px) 44px clamp(26px, 2.8vw, 40px);
       display: flex;
       flex-direction: column;
-      overflow: hidden;
+      overflow-y: auto;
+      overflow-x: hidden;
     }
 
     .top-status-bar {
@@ -790,6 +791,7 @@
       RenFoodState.initGlobalStatus();
 
       // ================= LIVE SQLITE RECEIPTS + 1-SECOND COUNTDOWN TIMERS + EMPTY STATE =================
+      let lastChecksSig = '';
       async function syncLiveOrders() {
         const data = await RenFoodState.fetchBootstrap();
         if (!data) return;
@@ -808,6 +810,17 @@
         document.getElementById('hdr-open').textContent = `${openChecks.length} OPEN`;
         document.getElementById('hdr-unpaid').textContent = unpaidFmt;
 
+        const sig = openChecks.map((o) => `${o.id}:${o.status}:${o.payment_status}:${o.total}:${o.table_or_ref}`).join('|');
+        if (sig === lastChecksSig && openChecks.length > 0 && gridEl.children.length === openChecks.length) {
+          openChecks.forEach((o, idx) => {
+            const tEl = gridEl.children[idx]?.querySelector('.elapsed-time');
+            if (!tEl) return;
+            tEl.textContent = RenFoodState.formatCountdown(o.remaining_seconds);
+            tEl.style.color = o.remaining_seconds <= 0 ? '#E53545' : '#76726D';
+          });
+          return;
+        }
+        lastChecksSig = sig;
         gridEl.innerHTML = '';
         if (!openChecks.length) {
           gridEl.innerHTML = `
@@ -821,7 +834,7 @@
             </div>
           `;
         } else {
-          openChecks.slice(0, 6).forEach((o) => {
+          openChecks.forEach((o) => {
             const isDel = o.channel === 'DELIVERY';
             const isDine = o.channel === 'DINE-IN';
             const isUnpaid = o.payment_status === 'UNPAID';

@@ -117,7 +117,7 @@
     });
   }
 
-  /* ==================== LIQUID GLASSMORPHIC TOASTS (TOP-RIGHT) ==================== */
+  /* ==================== CRISP LIQUID GLASSMORPHIC TOASTS (TOP-RIGHT, NO CIRCLE DOT) ==================== */
   function showToast(message, tone = 'dark', detail = '') {
     let host = document.getElementById('rfh-toast-host');
     if (!host) {
@@ -125,86 +125,71 @@
       host.id = 'rfh-toast-host';
       Object.assign(host.style, {
         position: 'fixed',
-        top: '18px',
-        right: '20px',
+        top: '62px',
+        right: '18px',
         zIndex: '10050',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'flex-end',
-        gap: '10px',
+        gap: '8px',
         pointerEvents: 'none',
-        maxWidth: 'min(390px, calc(100vw - 32px))'
+        maxWidth: 'min(360px, calc(100vw - 32px))'
       });
       document.body.appendChild(host);
     }
 
     const accent =
-      tone === 'red' ? '#FF4D5E'
-      : tone === 'green' ? '#4ADE80'
+      tone === 'red' ? '#E53545'
+      : tone === 'green' ? '#34D399'
       : tone === 'amber' ? '#FBBF24'
-      : '#E5E7EB';
-
-    const glow =
-      tone === 'red' ? 'rgba(255, 77, 94, 0.22)'
-      : tone === 'green' ? 'rgba(74, 222, 128, 0.20)'
-      : tone === 'amber' ? 'rgba(251, 191, 36, 0.20)'
-      : 'rgba(255, 255, 255, 0.10)';
+      : 'rgba(255, 255, 255, 0.45)';
 
     const toast = document.createElement('div');
     Object.assign(toast.style, {
       position: 'relative',
       overflow: 'hidden',
       pointerEvents: 'auto',
-      display: 'flex',
-      alignItems: 'flex-start',
-      gap: '11px',
-      padding: '12px 16px',
-      borderRadius: '14px',
-      background: 'linear-gradient(135deg, rgba(28, 28, 32, 0.62) 0%, rgba(16, 16, 20, 0.72) 100%)',
-      backdropFilter: 'blur(26px) saturate(185%)',
-      WebkitBackdropFilter: 'blur(26px) saturate(185%)',
-      border: '1px solid rgba(255, 255, 255, 0.20)',
-      boxShadow: `0 18px 42px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 0 24px ${glow}`,
-      color: '#F9FAFB',
+      padding: '11px 16px',
+      borderRadius: '12px',
+      background: 'linear-gradient(135deg, rgba(28, 28, 32, 0.48) 0%, rgba(18, 18, 22, 0.56) 100%)',
+      backdropFilter: 'blur(12px) saturate(145%)',
+      WebkitBackdropFilter: 'blur(12px) saturate(145%)',
+      border: '1px solid rgba(255, 255, 255, 0.28)',
+      borderLeft: `3px solid ${accent}`,
+      boxShadow: '0 12px 28px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.34)',
+      color: '#FFFFFF',
       fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
       fontSize: '13px',
-      lineHeight: '1.38',
+      lineHeight: '1.36',
       maxWidth: '100%',
       opacity: '0',
-      transform: 'translateX(28px) scale(0.96)'
+      transform: 'translateX(24px) scale(0.97)'
     });
 
     toast.innerHTML = `
-      <span style="
-        width:9px; height:9px; border-radius:999px; flex:0 0 auto; margin-top:4px;
-        background:${accent}; box-shadow:0 0 12px ${accent};
-      "></span>
-      <div style="min-width:0; flex:1;">
-        <div style="font-weight:700; letter-spacing:-0.01em; color:#FFFFFF;">${escapeHtml(message)}</div>
-        ${detail ? `<div style="margin-top:3px; font-size:11.5px; color:rgba(255,255,255,0.72); font-weight:500;">${escapeHtml(detail)}</div>` : ''}
-      </div>
+      <div style="font-weight:700; letter-spacing:-0.01em; color:#FFFFFF; text-shadow:0 1px 2px rgba(0,0,0,0.22);">${escapeHtml(message)}</div>
+      ${detail ? `<div style="margin-top:3px; font-size:11.5px; color:rgba(255,255,255,0.82); font-weight:500;">${escapeHtml(detail)}</div>` : ''}
     `;
 
     host.appendChild(toast);
 
-    // Animate with Motion or WAAPI
     const enterAnim = toast.animate(
       [
-        { opacity: 0, transform: 'translateX(28px) scale(0.95)' },
+        { opacity: 0, transform: 'translateX(24px) scale(0.97)' },
         { opacity: 1, transform: 'translateX(0) scale(1)' }
       ],
-      { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+      { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
     );
 
-    const ttl = detail ? 4200 : 3000;
+    const ttl = detail ? 4000 : 2800;
     setTimeout(() => {
       enterAnim.cancel();
       const exitAnim = toast.animate(
         [
           { opacity: 1, transform: 'translateX(0) scale(1)' },
-          { opacity: 0, transform: 'translateX(20px) scale(0.96)' }
+          { opacity: 0, transform: 'translateX(18px) scale(0.97)' }
         ],
-        { duration: 220, easing: 'ease-in', fill: 'forwards' }
+        { duration: 200, easing: 'ease-in', fill: 'forwards' }
       );
       exitAnim.onfinish = () => toast.remove();
     }, ttl);
@@ -423,53 +408,78 @@
       .rfh-hydrating { opacity: 0 !important; }
       .rfh-hydrated { opacity: 1 !important; transition: opacity 220ms ease; }
 
-      /* Sidebar utility actions (Comms Inbox & Sign Out) */
-      .rfh-manager-actions {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin-top: 8px;
-        flex-wrap: wrap;
-      }
-      .rfh-util-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 5px 9px;
-        border-radius: 7px;
-        border: 1px solid rgba(255,255,255,0.16);
-        background: rgba(255,255,255,0.06);
-        color: rgba(255,255,255,0.88);
-        font-family: inherit;
-        font-size: 10.5px;
-        font-weight: 700;
-        letter-spacing: 0.03em;
-        cursor: pointer;
-        transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
-      }
-      .rfh-util-btn:hover {
-        background: rgba(255,255,255,0.14);
-        border-color: rgba(255,255,255,0.32);
-      }
-      .rfh-util-btn.signout:hover {
-        background: rgba(229,53,69,0.22);
-        border-color: rgba(229,53,69,0.55);
-        color: #FFD5D9;
-      }
-      .rfh-unread-pill {
+      /* Floating top-right Notification Bell (always visible on dashboards) */
+      .rfh-bell-fab {
+        position: fixed;
+        top: 12px;
+        right: 16px;
+        z-index: 9995;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1px solid #E5E0D7;
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(10px);
+        color: #1E1D1B;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-width: 16px;
-        height: 16px;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(24, 24, 21, 0.08);
+        transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+      }
+      .rfh-bell-fab:hover {
+        transform: translateY(-1px);
+        border-color: #CFC9BF;
+        box-shadow: 0 8px 20px rgba(24, 24, 21, 0.14);
+      }
+      .rfh-bell-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        min-width: 17px;
+        height: 17px;
         padding: 0 4px;
         border-radius: 999px;
         background: #E53545;
         color: #FFFFFF;
         font-size: 9.5px;
         font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #F7F4EF;
+        box-shadow: 0 2px 6px rgba(229, 53, 69, 0.45);
       }
-      .rfh-unread-pill.zero { display: none; }
+      .rfh-bell-badge.zero { display: none; }
+
+      /* Minimal Sign Out icon tucked inside main dashboard gray header zone ONLY */
+      .rfh-main-signout-icon {
+        position: absolute;
+        right: 12px;
+        bottom: 14px;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.04);
+        color: rgba(255, 255, 255, 0.68);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+      }
+      .rfh-main-signout-icon:hover {
+        background: rgba(229, 53, 69, 0.22);
+        border-color: rgba(229, 53, 69, 0.55);
+        color: #FFFFFF;
+      }
+
+      /* Reserve clean space on right of top-status-bar so floating Bell never overlaps clock */
+      .top-status-bar {
+        padding-right: 46px !important;
+      }
 
       /* Glassmorphic Comms Drawer */
       .rfh-comms-backdrop {
@@ -747,7 +757,7 @@
   /* ==================== COMMS INBOX & SIGN OUT UI ==================== */
   let commsEl = null;
   function updateUnreadBadge(count) {
-    document.querySelectorAll('.rfh-unread-pill').forEach((el) => {
+    document.querySelectorAll('.rfh-unread-pill, .rfh-bell-badge').forEach((el) => {
       el.textContent = String(count || 0);
       el.classList.toggle('zero', !count || count <= 0);
     });
@@ -928,7 +938,7 @@
 
   function enhanceSidebarAndMobile() {
     const mgrRow = document.querySelector('.sidebar .manager-row');
-    if (mgrRow && !document.getElementById('rfh-mgr-util-bar')) {
+    if (mgrRow) {
       const st = loadState();
       const nameEl = mgrRow.querySelector('.manager-name');
       const roleEl = mgrRow.querySelector('.manager-role');
@@ -936,19 +946,46 @@
         nameEl.textContent = st.session.name;
         if (roleEl && st.session.role) roleEl.textContent = st.session.role;
       }
-      const bar = document.createElement('div');
-      bar.id = 'rfh-mgr-util-bar';
-      bar.className = 'rfh-manager-actions';
-      bar.innerHTML = `
-        <button type="button" class="rfh-util-btn" id="rfh-open-comms-btn">
-          <span>✉ Comms</span>
-          <span class="rfh-unread-pill zero">0</span>
-        </button>
-        <button type="button" class="rfh-util-btn signout" id="rfh-signout-btn">⎋ Sign Out</button>
+    }
+
+    // Floating top-right Bell icon ALWAYS on dashboard pages (and /admin)
+    const isDashboardOrAdmin = Boolean(document.querySelector('.top-nav-shell') || document.querySelector('.admin-shell'));
+    if (isDashboardOrAdmin && !document.getElementById('rfh-bell-fab')) {
+      const bell = document.createElement('button');
+      bell.id = 'rfh-bell-fab';
+      bell.type = 'button';
+      bell.className = 'rfh-bell-fab';
+      bell.title = 'Floor Comms & Dispatch Inbox';
+      bell.setAttribute('aria-label', 'Open Floor Comms Notifications');
+      bell.innerHTML = `
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <span class="rfh-bell-badge zero">0</span>
       `;
-      mgrRow.insertAdjacentElement('afterend', bar);
-      bar.querySelector('#rfh-open-comms-btn').addEventListener('click', () => openComms('inbox'));
-      bar.querySelector('#rfh-signout-btn').addEventListener('click', signOut);
+      bell.addEventListener('click', () => openComms('inbox'));
+      document.body.appendChild(bell);
+    }
+
+    // Minimal Sign Out icon tucked inside main dashboard (.sidebar-top) ONLY
+    const mainSidebarTop = document.querySelector('.screen .sidebar .sidebar-top');
+    if (mainSidebarTop && !document.getElementById('rfh-main-signout-icon')) {
+      const so = document.createElement('button');
+      so.id = 'rfh-main-signout-icon';
+      so.type = 'button';
+      so.className = 'rfh-main-signout-icon';
+      so.title = 'Sign Out';
+      so.setAttribute('aria-label', 'Sign Out');
+      so.innerHTML = `
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+      `;
+      so.addEventListener('click', signOut);
+      mainSidebarTop.appendChild(so);
     }
 
     // Mobile sidebar drawer button on dashboard pages
