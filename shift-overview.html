@@ -434,8 +434,8 @@
       min-height: 0;
       overflow-y: auto;
       overflow-x: hidden;
-      padding: 18px 14px 44px 34px;
-      margin-left: -34px;
+      padding: 18px 14px 44px 46px;
+      margin-left: -46px;
       margin-top: 0;
       scroll-snap-type: y proximity;
       scrollbar-width: none;
@@ -457,7 +457,7 @@
 
     .dish-card-wrap {
       position: relative;
-      padding-left: clamp(22px, 2.2vw, 34px);
+      padding-left: clamp(32px, 3vw, 46px);
       scroll-snap-align: start;
       cursor: pointer;
     }
@@ -493,23 +493,23 @@
       position: absolute;
       z-index: 5;
       top: 50%;
-      left: 8px;
+      left: -6px;
       transform: translateY(-50%) scale(1);
-      width: clamp(108px, 10.2vw, 152px);
-      height: clamp(102px, 13.5vh, 142px);
+      width: clamp(134px, 12vw, 174px);
+      height: clamp(124px, 16vh, 162px);
       object-fit: contain;
       pointer-events: none;
-      filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.2));
+      filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.22));
       transition: opacity 240ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .dish-photo.exploded {
       opacity: 0;
       transform: translateY(-50%) scale(0.94);
-      width: clamp(118px, 11vw, 162px);
-      height: clamp(116px, 15vh, 158px);
-      left: 4px;
-      filter: drop-shadow(0 16px 20px rgba(0, 0, 0, 0.24));
+      width: clamp(144px, 13vw, 186px);
+      height: clamp(138px, 17.5vh, 176px);
+      left: -12px;
+      filter: drop-shadow(0 16px 20px rgba(0, 0, 0, 0.26));
     }
 
     .dish-card-wrap:hover .dish-photo.intact {
