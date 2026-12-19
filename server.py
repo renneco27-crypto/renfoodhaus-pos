@@ -4,6 +4,7 @@ import json
 import os
 import random
 import sqlite3
+import threading
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -41,10 +42,127 @@ def load_env_file() -> Dict[str, str]:
                 continue
             k, v = line.split("=", 1)
             env[k.strip()] = v.strip().strip('"').strip("'")
+    # Prefer live process environment variables (Render dashboard env vars) over .env
+    for k, v in os.environ.items():
+        if v:
+            env[k] = v
     return env
 
 
 ENV_CONFIG = load_env_file()
+SNAPSHOT_TABLES = [
+    "orders", "order_items", "staff", "inventory", "menu_items", "hourly_volume", "system_state", "messages"
+]
+SUPABASE_TABLE = "rfh_pos_snapshots"
+_SYNC_LOCK = threading.Lock()
+
+
+def get_supabase_creds() -> tuple[str, str]:
+    url = (os.environ.get("SUPABASE_URL") or ENV_CONFIG.get("SUPABASE_URL", "")).rstrip("/")
+    key = (
+        os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+        or ENV_CONFIG.get("SUPABASE_SERVICE_ROLE_KEY", "")
+        or os.environ.get("SUPABASE_ANON_KEY")
+        or ENV_CONFIG.get("SUPABASE_ANON_KEY", "")
+    )
+    return url, key
+
+
+def export_snapshot_dict(conn: sqlite3.Connection) -> Dict[str, List[Dict[str, Any]]]:
+    snap: Dict[str, List[Dict[str, Any]]] = {}
+    for tbl in SNAPSHOT_TABLES:
+        try:
+            rows = conn.execute(f"SELECT * FROM {tbl}").fetchall()
+            snap[tbl] = [dict(r) for r in rows]
+        except sqlite3.Error:
+            snap[tbl] = []
+    return snap
+
+
+def import_snapshot_dict(conn: sqlite3.Connection, snap: Dict[str, Any]) -> None:
+    if not isinstance(snap, dict):
+        return
+    cur = conn.cursor()
+    cur.execute("PRAGMA foreign_keys = OFF")
+    for tbl in SNAPSHOT_TABLES:
+        rows = snap.get(tbl)
+        if not isinstance(rows, list):
+            continue
+        cur.execute(f"DELETE FROM {tbl}")
+        if not rows:
+            continue
+        existing_cols = {r[1] for r in cur.execute(f"PRAGMA table_info({tbl})").fetchall()}
+        cols = [c for c in rows[0].keys() if c in existing_cols]
+        if not cols:
+            continue
+        placeholders = ",".join("?" for _ in cols)
+        col_sql = ",".join(cols)
+        vals = [tuple(r.get(c) for c in cols) for r in rows]
+        cur.executemany(f"INSERT OR REPLACE INTO {tbl} ({col_sql}) VALUES ({placeholders})", vals)
+    cur.execute("PRAGMA foreign_keys = ON")
+    conn.commit()
+
+
+def pull_snapshot_from_supabase(conn: sqlite3.Connection) -> bool:
+    url, key = get_supabase_creds()
+    if not url or not key:
+        return False
+    try:
+        resp = httpx.get(
+            f"{url}/rest/v1/{SUPABASE_TABLE}?id=eq.main&select=payload",
+            headers={"apikey": key, "Authorization": f"Bearer {key}"},
+            timeout=6.0,
+        )
+        if resp.status_code == 200:
+            data = resp.json()
+            if isinstance(data, list) and data and isinstance(data[0].get("payload"), dict):
+                payload = data[0]["payload"]
+                if payload.get("system_state"):
+                    import_snapshot_dict(conn, payload)
+                    return True
+    except Exception:
+        pass
+    return False
+
+
+def push_snapshot_to_supabase_sync() -> tuple[bool, str]:
+    url, key = get_supabase_creds()
+    if not url or not key:
+        return False, "SUPABASE_URL or key missing"
+    with _SYNC_LOCK:
+        conn = get_conn()
+        try:
+            payload = export_snapshot_dict(conn)
+        finally:
+            conn.close()
+        try:
+            resp = httpx.post(
+                f"{url}/rest/v1/{SUPABASE_TABLE}",
+                headers={
+                    "apikey": key,
+                    "Authorization": f"Bearer {key}",
+                    "Content-Type": "application/json",
+                    "Prefer": "resolution=merge-duplicates",
+                },
+                json={
+                    "id": "main",
+                    "payload": payload,
+                    "updated_at": now_pht().isoformat(timespec="seconds"),
+                },
+                timeout=8.0,
+            )
+            if resp.status_code < 400:
+                return True, "Synced SQLite snapshot to Supabase"
+            return False, f"Supabase HTTP {resp.status_code}: {resp.text[:160]}"
+        except Exception as exc:
+            return False, f"Supabase unreachable: {exc}"
+
+
+def schedule_supabase_sync() -> None:
+    url, key = get_supabase_creds()
+    if not url or not key:
+        return
+    threading.Thread(target=push_snapshot_to_supabase_sync, daemon=True).start()
 
 app = FastAPI(title="RenFOODHaus POS Server", version="1.0.0")
 app.add_middleware(
@@ -283,11 +401,11 @@ def init_db() -> None:
         "throttle_until": "0",
         "last_broadcast": "",
         "broadcast_at": "0",
-        "root_admin_name": "Alex M.",
-        "root_admin_role": "Root Admin",
-        "root_admin_staff_id": "408219",
-        "root_admin_pin": "408219",
-        "root_admin_avatar": "assets/avatar-alex.png",
+        "root_admin_name": "Lawrence Cortes",
+        "root_admin_role": "Chief Executive Officer",
+        "root_admin_staff_id": "123456",
+        "root_admin_pin": "1234",
+        "root_admin_avatar": "assets/avatar-lawrence.jpg",
     }
     for k, v in defaults_sys.items():
         cur.execute("INSERT OR IGNORE INTO system_state (key, value) VALUES (?,?)", (k, v))
@@ -295,6 +413,14 @@ def init_db() -> None:
     if not already_initialized:
         cur.execute("INSERT INTO system_state (key, value) VALUES ('initialized', '1')")
     conn.commit()
+
+    # Restore latest persistent snapshot from Supabase on server startup so Render redeploys never lose data!
+    pulled = pull_snapshot_from_supabase(conn)
+    if not pulled:
+        # Ensure defaults stay intact if Supabase snapshot does not exist yet
+        for k, v in defaults_sys.items():
+            cur.execute("INSERT OR IGNORE INTO system_state (key, value) VALUES (?,?)", (k, v))
+        conn.commit()
     conn.close()
 
 
@@ -501,6 +627,19 @@ def serialize_orders(conn: sqlite3.Connection) -> List[Dict[str, Any]]:
     return orders
 
 
+@app.middleware("http")
+async def auto_sync_supabase_middleware(request: Request, call_next):
+    response = await call_next(request)
+    if (
+        request.method in ("POST", "PATCH", "DELETE")
+        and response.status_code < 400
+        and request.url.path.startswith("/api/")
+        and request.url.path not in ("/api/auth/login", "/api/admin/sync-supabase", "/api/admin/parse-excel")
+    ):
+        schedule_supabase_sync()
+    return response
+
+
 @app.on_event("startup")
 def on_startup() -> None:
     init_db()
@@ -550,11 +689,11 @@ def api_bootstrap():
         return {
             "telemetry": telemetry,
             "root_admin": {
-                "name": sys_map.get("root_admin_name", "Alex M."),
-                "role": sys_map.get("root_admin_role", "Root Admin"),
-                "staff_id": sys_map.get("root_admin_staff_id", "408219"),
-                "access_pin": sys_map.get("root_admin_pin", "408219"),
-                "avatar": sys_map.get("root_admin_avatar", "assets/avatar-alex.png"),
+                "name": sys_map.get("root_admin_name", "Lawrence Cortes"),
+                "role": sys_map.get("root_admin_role", "Chief Executive Officer"),
+                "staff_id": sys_map.get("root_admin_staff_id", "123456"),
+                "access_pin": sys_map.get("root_admin_pin", "1234"),
+                "avatar": sys_map.get("root_admin_avatar", "assets/avatar-lawrence.jpg"),
             },
             "system": {
                 "speed_multiplier": int(float(sys_map.get("speed_multiplier", "1"))),
@@ -602,8 +741,8 @@ def api_auth_login(req: AuthLoginReq):
     conn = get_conn()
     try:
         sys_map = get_sys_map(conn)
-        root_sid = sys_map.get("root_admin_staff_id", "408219").strip()
-        root_pin = sys_map.get("root_admin_pin", "408219").strip()
+        root_sid = sys_map.get("root_admin_staff_id", "123456").strip()
+        root_pin = sys_map.get("root_admin_pin", "1234").strip()
         if sid == root_sid:
             if pin and pin != root_pin:
                 raise HTTPException(status_code=401, detail="Wrong ID or password.")
@@ -612,10 +751,10 @@ def api_auth_login(req: AuthLoginReq):
                 "session": {
                     "signedIn": True,
                     "staffId": root_sid,
-                    "name": sys_map.get("root_admin_name", "Alex M."),
-                    "role": sys_map.get("root_admin_role", "Root Admin"),
+                    "name": sys_map.get("root_admin_name", "Lawrence Cortes"),
+                    "role": sys_map.get("root_admin_role", "Chief Executive Officer"),
                     "terminal": "TERMINAL 04",
-                    "avatar": sys_map.get("root_admin_avatar", "assets/avatar-alex.png"),
+                    "avatar": sys_map.get("root_admin_avatar", "assets/avatar-lawrence.jpg"),
                 },
             }
 
@@ -658,7 +797,7 @@ async def api_update_root_profile(
     conn = get_conn()
     try:
         sys_map = get_sys_map(conn)
-        avatar_rel = sys_map.get("root_admin_avatar", "assets/avatar-alex.png")
+        avatar_rel = sys_map.get("root_admin_avatar", "assets/avatar-lawrence.jpg")
         if photo and photo.filename:
             ext = Path(photo.filename).suffix.lower() or ".png"
             if ext not in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
@@ -1607,23 +1746,10 @@ def api_export_db():
 
 @app.post("/api/admin/sync-supabase")
 async def api_sync_supabase():
-    url = ENV_CONFIG.get("SUPABASE_URL", "").rstrip("/")
-    key = ENV_CONFIG.get("SUPABASE_SERVICE_ROLE_KEY", "") or ENV_CONFIG.get("SUPABASE_ANON_KEY", "")
-    if not url or not key:
-        return JSONResponse(status_code=400, content={"ok": False, "detail": "SUPABASE_URL or key missing in .env"})
-    try:
-        async with httpx.AsyncClient(timeout=6.0) as client:
-            resp = await client.get(
-                f"{url}/rest/v1/",
-                headers={"apikey": key, "Authorization": f"Bearer {key}"},
-            )
-            return {
-                "ok": resp.status_code < 400,
-                "status": resp.status_code,
-                "message": "Connected to Supabase project successfully (local SQLite snapshot ready)" if resp.status_code < 400 else f"Supabase HTTP {resp.status_code}",
-            }
-    except Exception as exc:
-        return JSONResponse(status_code=502, content={"ok": False, "detail": f"Supabase unreachable: {exc}"})
+    ok, msg = push_snapshot_to_supabase_sync()
+    if ok:
+        return {"ok": True, "message": "Synced local SQLite snapshot to Supabase successfully!"}
+    return JSONResponse(status_code=502, content={"ok": False, "detail": msg})
 
 
 # ================= CLEAN ROUTES & STATIC FILES =================

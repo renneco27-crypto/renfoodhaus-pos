@@ -8,11 +8,11 @@
   const DEFAULT_STATE = {
     session: {
       signedIn: true,
-      staffId: '408219',
-      name: 'Alex M.',
-      role: 'Shift Manager',
+      staffId: '123456',
+      name: 'Lawrence Cortes',
+      role: 'Chief Executive Officer',
       terminal: 'TERMINAL 04',
-      avatar: 'assets/avatar-alex.png'
+      avatar: 'assets/avatar-lawrence.jpg'
     },
     salesTotal: 0,
     salesDeltaPct: 'No sales yet',
@@ -1256,7 +1256,7 @@
         if (avatarEl) {
           avatarEl.alt = st.session.name;
           if (st.session.avatar) {
-            avatarEl.onerror = () => { avatarEl.onerror = null; avatarEl.src = 'assets/avatar-alex.png'; };
+            avatarEl.onerror = () => { avatarEl.onerror = null; avatarEl.src = 'assets/avatar-lawrence.jpg'; };
             avatarEl.src = st.session.avatar;
           }
         }

@@ -566,10 +566,10 @@
 
       <div class="profile-row" style="flex-wrap:wrap;gap:8px;">
         <div class="profile-left" id="btn-edit-root-profile" style="cursor:pointer;" title="Click to edit Root Admin profile, Staff ID & Access PIN">
-          <img class="profile-avatar" id="root-avatar" src="assets/avatar-alex.png" alt="Root Admin" />
+          <img class="profile-avatar" id="root-avatar" src="assets/avatar-lawrence.jpg" alt="Lawrence Cortes" />
           <div>
-            <div class="profile-name" id="root-name">Alex M.</div>
-            <div class="profile-role" id="root-role">Root Admin &bull; ID: 408219</div>
+            <div class="profile-name" id="root-name">Lawrence Cortes</div>
+            <div class="profile-role" id="root-role">Chief Executive Officer &bull; ID: 123456</div>
           </div>
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
@@ -1058,9 +1058,11 @@ LIMIT 10;</textarea>
 
         // Sync Root Admin profile in sidebar
         if (data.root_admin) {
-          document.getElementById('root-avatar').src = data.root_admin.avatar || 'assets/avatar-alex.png';
-          document.getElementById('root-name').textContent = data.root_admin.name || 'Alex M.';
-          document.getElementById('root-role').textContent = `${data.root_admin.role || 'Root Admin'} • ID: ${data.root_admin.staff_id || '408219'}`;
+          const av = document.getElementById('root-avatar');
+          av.onerror = () => { av.onerror = null; av.src = 'assets/avatar-lawrence.jpg'; };
+          av.src = data.root_admin.avatar || 'assets/avatar-lawrence.jpg';
+          document.getElementById('root-name').textContent = data.root_admin.name || 'Lawrence Cortes';
+          document.getElementById('root-role').textContent = `${data.root_admin.role || 'Chief Executive Officer'} • ID: ${data.root_admin.staff_id || '123456'}`;
         }
 
         // Tab 1: Roster
@@ -1290,11 +1292,11 @@ LIMIT 10;</textarea>
 
       // Event Delegation for Roster Delete / Timers / Menu / Stock
       function openRootModal() {
-        const ra = currentData?.root_admin || { name: 'Alex M.', role: 'Root Admin', staff_id: '408219', access_pin: '408219' };
-        document.getElementById('rf-name').value = ra.name || 'Alex M.';
-        document.getElementById('rf-role').value = ra.role || 'Root Admin';
-        document.getElementById('rf-sid').value = ra.staff_id || '408219';
-        document.getElementById('rf-pin').value = ra.access_pin || '408219';
+        const ra = currentData?.root_admin || { name: 'Lawrence Cortes', role: 'Chief Executive Officer', staff_id: '123456', access_pin: '1234' };
+        document.getElementById('rf-name').value = ra.name || 'Lawrence Cortes';
+        document.getElementById('rf-role').value = ra.role || 'Chief Executive Officer';
+        document.getElementById('rf-sid').value = ra.staff_id || '123456';
+        document.getElementById('rf-pin').value = ra.access_pin || '1234';
         document.getElementById('root-modal').classList.add('open');
       }
       document.getElementById('btn-edit-root-profile').addEventListener('click', openRootModal);
