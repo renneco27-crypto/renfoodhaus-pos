@@ -469,21 +469,22 @@
       }
       .rfh-bell-badge.zero { display: none; }
 
-      /* Minimal Sign Out icon tucked inside main dashboard gray header zone ONLY */
+      /* Minimal Sign Out icon tucked INSIDE the dark gray header zone on main dashboard ONLY */
       .rfh-main-signout-icon {
         position: absolute;
-        right: 12px;
-        bottom: 14px;
-        width: 32px;
-        height: 32px;
+        left: 225px;
+        bottom: 24px;
+        width: 30px;
+        height: 30px;
         border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.16);
         background: rgba(255, 255, 255, 0.04);
-        color: rgba(255, 255, 255, 0.68);
+        color: rgba(255, 255, 255, 0.72);
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
+        z-index: 5;
         transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
       }
       .rfh-main-signout-icon:hover {
@@ -492,9 +493,14 @@
         color: #FFFFFF;
       }
 
-      /* Reserve clean space on right of top-status-bar so floating Bell never overlaps clock */
+      /* Reserve clean space on right of top-status-bar & top-nav-shell so floating Bell never touches or overlaps them */
       .top-status-bar {
-        padding-right: 46px !important;
+        padding-right: 48px !important;
+      }
+      @media (min-width: 901px) {
+        .top-nav-shell {
+          margin-right: 26px !important;
+        }
       }
 
       /* Clean White Notification Bell Popover (anchored under top-right Bell) */

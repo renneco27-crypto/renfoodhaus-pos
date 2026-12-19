@@ -393,7 +393,7 @@
       box-shadow: 0 6px 14px rgba(229, 53, 69, 0.28);
     }
 
-    /* Main Content Grid: 2-column Priority Queue with slide-out Staff & Status drawer on the right */
+    /* Main Content Grid: 2-column Priority Queue when Staff drawer is closed; original side-by-side 1.52fr / 0.88fr when open */
     .content-grid {
       flex: 0 0 auto;
       min-height: calc(100vh - 146px);
@@ -402,6 +402,13 @@
       gap: clamp(18px, 2vw, 28px);
       align-items: stretch;
       padding-top: clamp(10px, 1.8vh, 22px);
+    }
+    .content-grid.staff-open {
+      grid-template-columns: 1.52fr 0.88fr;
+      gap: clamp(20px, 2.6vw, 38px);
+    }
+    .content-grid.staff-open .queue-stack {
+      grid-template-columns: 1fr;
     }
 
     .col-heading {
@@ -596,51 +603,42 @@
       gap: clamp(14px, 2vh, 20px);
     }
 
-    /* Slide-out right-edge Staff & Status Drawer (hidden by default; pull handle ‹ on right edge opens it) */
+    /* Original inline right-column Staff & Status panel (NO floating box/background) — hidden until toggled open */
     .staff-col {
-      position: fixed;
-      top: 86px;
-      right: 0;
-      bottom: 22px;
-      width: min(332px, 86vw);
-      padding: 16px 18px 16px;
-      background: rgba(246, 243, 238, 0.94);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(215, 208, 198, 0.95);
-      border-right: none;
-      border-radius: 16px 0 0 16px;
-      box-shadow: -14px 0 42px rgba(24, 24, 21, 0.16);
-      display: flex;
+      display: none;
       flex-direction: column;
       gap: 10px;
       min-height: 0;
-      overflow: visible;
-      transform: translateX(100%);
-      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
-      z-index: 50;
+      height: 100%;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      padding: 0;
+      overflow: hidden;
     }
-    .staff-col.open {
-      transform: translateX(0);
+    .content-grid.staff-open .staff-col {
+      display: flex;
     }
     .staff-drawer-handle {
-      position: absolute;
-      left: -32px;
+      position: fixed;
+      right: 0;
       top: 50%;
       transform: translateY(-50%);
-      width: 32px;
-      height: 76px;
+      width: 28px;
+      height: 74px;
       border: 1px solid rgba(215, 208, 198, 0.95);
       border-right: none;
       border-radius: 12px 0 0 12px;
       background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(10px);
       color: #1E1D1B;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: -6px 4px 16px rgba(24, 24, 21, 0.12);
+      box-shadow: -4px 4px 14px rgba(24, 24, 21, 0.10);
+      z-index: 60;
       transition: background 140ms ease, color 140ms ease;
     }
     .staff-drawer-handle:hover {
@@ -649,13 +647,14 @@
       color: #FFFFFF;
     }
     .staff-drawer-handle svg {
-      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .staff-col.open .staff-drawer-handle svg {
+    .staff-drawer-handle.open svg {
       transform: rotate(180deg);
     }
     @media (max-width: 900px) {
       .queue-stack { grid-template-columns: 1fr; }
+      .content-grid.staff-open { grid-template-columns: 1fr; }
     }
 
     .station-card {
@@ -991,11 +990,8 @@
           </div>
         </section>
 
-        <!-- Staff on Shift (Slide-out Right Drawer) -->
+        <!-- Staff on Shift (original inline right column, toggled by right-edge ‹ handle) -->
         <section class="staff-col" id="staff-drawer" aria-label="Staff on Shift">
-          <button type="button" class="staff-drawer-handle" id="staff-drawer-handle" title="Toggle Staff on Shift & Kitchen Status" aria-label="Toggle Staff Drawer" aria-expanded="false">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
           <h2 class="col-heading" style="margin-bottom: 4px;">STAFF ON SHIFT</h2>
 
           <div class="station-card">
@@ -1039,6 +1035,11 @@
         </button>
       </footer>
     </main>
+
+    <!-- Fixed Right-Edge Toggle Handle for Staff on Shift & Status -->
+    <button type="button" class="staff-drawer-handle" id="staff-drawer-handle" title="Toggle Staff on Shift & Kitchen Status" aria-label="Toggle Staff Drawer" aria-expanded="false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
   </div>
 
   <!-- Interactive End Shift Report Modal -->
@@ -1099,12 +1100,12 @@
       let latestBootstrap = null;
       let firstHydrated = false;
 
-      // Staff & Status Slide-out Drawer toggle
-      const staffDrawer = document.getElementById('staff-drawer');
+      // Staff & Status Inline Right-Column Toggle (no floating rectangle)
       const staffHandle = document.getElementById('staff-drawer-handle');
-      if (staffDrawer && staffHandle) {
+      if (staffHandle && contentGrid) {
         staffHandle.addEventListener('click', () => {
-          const isOpen = staffDrawer.classList.toggle('open');
+          const isOpen = contentGrid.classList.toggle('staff-open');
+          staffHandle.classList.toggle('open', isOpen);
           staffHandle.setAttribute('aria-expanded', String(isOpen));
         });
       }
