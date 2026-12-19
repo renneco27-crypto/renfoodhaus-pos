@@ -733,12 +733,13 @@
         grid.innerHTML = '';
         if (!active.length) {
           grid.innerHTML = `
-            <div style="grid-column:1/-1;background:#FFFFFF;border:1.5px dashed #CFCAC0;border-radius:14px;padding:48px 28px;text-align:center;color:#76726D;">
-              <div style="font-size:18px;font-weight:900;color:#181815;margin-bottom:8px;">KITCHEN QUEUE CLEAR</div>
-              <div style="font-size:13px;margin-bottom:16px;">No pending tickets right now. Place an order from the Menu or Load Demo Shift in /admin.</div>
+            <div style="grid-column:1/-1;padding:28px 20px 24px;text-align:center;color:#76726D;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;">
+              <img src="assets/empty-kitchen-queue.png" alt="Kitchen queue clear mascot" style="width:min(310px, 74vw);height:auto;object-fit:contain;margin-bottom:6px;user-select:none;pointer-events:none;" />
+              <div style="font-size:20px;font-weight:900;color:#181815;letter-spacing:-0.01em;">KITCHEN QUEUE CLEAR</div>
+              <div style="font-size:13.5px;max-width:410px;margin:0 auto 14px;line-height:1.5;">No pending tickets right now. Place an order from the Menu or Load Demo Shift in <strong>/admin</strong>.</div>
               <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
-                <a href="/order-menu" style="padding:9px 18px;border-radius:7px;background:#1E1E1C;color:#FFF;font-size:11.5px;font-weight:800;text-decoration:none;">OPEN MENU</a>
-                <a href="/admin" style="padding:9px 18px;border-radius:7px;background:#E53545;color:#FFF;font-size:11.5px;font-weight:800;text-decoration:none;">OPEN /ADMIN &rarr;</a>
+                <a href="/order-menu" style="padding:10px 20px;border-radius:9px;background:#1E1E1C;color:#FFF;font-size:12px;font-weight:800;text-decoration:none;letter-spacing:0.03em;">OPEN MENU</a>
+                <a href="/admin" style="padding:10px 20px;border-radius:9px;background:#E53545;color:#FFF;font-size:12px;font-weight:800;text-decoration:none;letter-spacing:0.03em;box-shadow:0 8px 20px rgba(229,53,69,0.28);">OPEN /ADMIN &rarr;</a>
               </div>
             </div>
           `;

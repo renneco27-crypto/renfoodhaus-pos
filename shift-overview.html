@@ -1303,10 +1303,11 @@
         queueHost.innerHTML = '';
         if (!active.length) {
           queueHost.innerHTML = `
-            <div style="grid-column:1 / -1;width:min(540px,100%);margin:38px auto 0;background:#FFFFFF;border:1.5px dashed #CFCAC0;border-radius:14px;padding:38px 28px;text-align:center;color:#76726D;">
-              <div style="font-size:17px;font-weight:800;color:#181815;margin-bottom:6px;">No Active Orders in Priority Queue</div>
-              <div style="font-size:13px;margin-bottom:16px;">Clean slate active. Place an order from the Menu or Load Demo Shift in Admin Console.</div>
-              <a href="/admin" style="display:inline-block;padding:9px 18px;border-radius:7px;background:#E53545;color:#FFF;font-size:11.5px;font-weight:800;text-decoration:none;letter-spacing:0.04em;">OPEN /ADMIN CONSOLE &rarr;</a>
+            <div style="grid-column:1 / -1;padding:28px 20px 24px;text-align:center;color:#76726D;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;">
+              <img src="assets/empty-shift-overview.png" alt="No active orders mascot" style="width:min(310px, 74vw);height:auto;object-fit:contain;margin-bottom:6px;user-select:none;pointer-events:none;" />
+              <div style="font-size:20px;font-weight:900;color:#181815;letter-spacing:-0.01em;">No Active Orders in Priority Queue</div>
+              <div style="font-size:13.5px;max-width:410px;margin:0 auto 14px;line-height:1.5;">Clean slate active. Place an order from the Menu or Load Demo Shift in <strong>/admin</strong>.</div>
+              <a href="/admin" style="display:inline-flex;align-items:center;gap:6px;padding:11px 22px;border-radius:9px;background:#E53545;color:#FFF;font-size:12px;font-weight:800;text-decoration:none;letter-spacing:0.04em;box-shadow:0 8px 20px rgba(229,53,69,0.28);">OPEN /ADMIN CONSOLE &rarr;</a>
             </div>
           `;
           return;
