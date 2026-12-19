@@ -388,6 +388,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 12px;
       padding-bottom: clamp(10px, 1.4vh, 14px);
       border-bottom: 1.5px dashed #DED9D0;
     }
@@ -397,20 +399,25 @@
       align-items: center;
       padding: 5px 10px;
       border-radius: 5px;
-      font-size: clamp(10px, 0.8vw, 11.5px);
+      font-size: clamp(9.5px, 0.74vw, 11px);
       font-weight: 800;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       color: #FFFFFF;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .channel-pill.dark { background: #2D2C29; }
     .channel-pill.red  { background: var(--accent-red); }
 
     .elapsed-time {
-      font-size: clamp(11px, 0.86vw, 13px);
-      font-weight: 600;
+      font-size: clamp(10px, 0.78vw, 11.5px);
+      font-weight: 700;
       color: var(--ink-muted);
+      white-space: nowrap;
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
     }
 
     .line-items {
