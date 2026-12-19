@@ -484,6 +484,122 @@
       border-color: #232321;
       background: #F7F4EF;
     }
+
+    /* ================= TEAM BROADCAST CHATHEAD BUBBLE ================= */
+    .staff-chathead {
+      position: absolute;
+      top: -16px;
+      left: clamp(58px, 6.4vw, 92px);
+      max-width: min(260px, calc(100% - 70px));
+      z-index: 12;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: #FFFFFF;
+      border: 1.5px solid #E2DDD5;
+      box-shadow: 0 10px 24px rgba(24, 24, 21, 0.14);
+      color: #1D1C1A;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.3;
+      cursor: pointer;
+      transform-origin: 20px 100%;
+      animation: rfhChatPop 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .staff-chathead::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 18px;
+      width: 10px;
+      height: 10px;
+      background: #FFFFFF;
+      border-right: 1.5px solid #E2DDD5;
+      border-bottom: 1.5px solid #E2DDD5;
+      transform: rotate(45deg);
+    }
+
+    .staff-chathead.is-problem {
+      background: #FFF6F6;
+      border-color: rgba(227, 58, 72, 0.55);
+      color: #9E1C28;
+      box-shadow: 0 10px 24px rgba(227, 58, 72, 0.18);
+    }
+
+    .staff-chathead.is-problem::after {
+      background: #FFF6F6;
+      border-right-color: rgba(227, 58, 72, 0.55);
+      border-bottom-color: rgba(227, 58, 72, 0.55);
+    }
+
+    .staff-chathead.is-leaving {
+      animation: rfhChatOut 220ms ease forwards;
+      pointer-events: none;
+    }
+
+    .chathead-icon {
+      width: 18px;
+      height: 18px;
+      border-radius: 6px;
+      background: rgba(24, 24, 21, 0.07);
+      color: #2B2A27;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .staff-chathead.is-problem .chathead-icon {
+      background: rgba(227, 58, 72, 0.14);
+      color: #CF2D3B;
+    }
+
+    .chathead-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 14px;
+      padding: 0 2px;
+    }
+
+    .chathead-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #8E8A84;
+      animation: rfhDotBounce 1.15s infinite ease-in-out both;
+    }
+
+    .chathead-dots span:nth-child(2) { animation-delay: 0.16s; }
+    .chathead-dots span:nth-child(3) { animation-delay: 0.32s; }
+
+    .chathead-text {
+      display: inline-block;
+      animation: rfhChatTextIn 180ms ease;
+    }
+
+    @keyframes rfhChatPop {
+      from { opacity: 0; transform: translateY(8px) scale(0.88); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes rfhChatOut {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to   { opacity: 0; transform: translateY(-4px) scale(0.92); }
+    }
+
+    @keyframes rfhDotBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    @keyframes rfhChatTextIn {
+      from { opacity: 0; transform: translateY(2px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body>
@@ -646,6 +762,161 @@
       RenFoodState.initFolderNav();
       RenFoodState.initGlobalStatus();
 
+      // ================= TEAM BROADCAST CHATHEADS (30-WORD BANK + PROBLEM PROBABILITY) =================
+      const CHAT_WORD_BANK = {
+        normal: [
+          'Copy that, on it!',
+          'Heard! Section looks smooth.',
+          'Got the message, all clear here.',
+          'Roger that, checking my tables.',
+          'Noted! Ready for the next wave.',
+          'Loud and clear, thanks boss!',
+          'On it — keeping pace steady.',
+          'Ack! Everything flowing nicely.'
+        ],
+        busy: [
+          'Heard! Slamming through tickets.',
+          'Copy — running a bit tight right now.',
+          'Got it, juggling a full section!',
+          'Ack! Need another minute to clear.',
+          'Heard, pushing broth out fast!',
+          'Roger, two tables waiting on bowls.',
+          'Busy wave here, staying sharp!',
+          'Copy that — almost caught up.'
+        ],
+        break: [
+          'Saw this on break, back soon!',
+          'Noted — wrapping up my 30m timer.',
+          'Copy! Clocking back in shortly.',
+          'Got it, resting legs for a bit.',
+          'Heard! Ready to jump back in soon.'
+        ],
+        cut: [
+          'Got it, already off the clock.',
+          'Copy — heading out, good shift!',
+          'Seen! Ping me if you need backup.'
+        ],
+        problem: [
+          'Help! Got double-sat, load spiking!',
+          'Issue: ticket backlog piling up fast!',
+          'SOS — need a floater right now!',
+          'Trouble: 2 tables waiting too long!',
+          'Alert! Running behind on ramen line!',
+          'Heads up: overwhelmed, need backup!'
+        ]
+      }; // Total: 8 + 8 + 5 + 3 + 6 = 30 replies
+
+      const chatheadStates = new Map(); // staffId -> { phase, text, isProblem, timers }
+      let lastSeenBroadcastAt = null;
+
+      function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function clearChatTimers(st) {
+        if (!st || !st.timers) return;
+        st.timers.forEach((t) => clearTimeout(t));
+        st.timers = [];
+      }
+
+      function renderChatheadForWrap(wrap, staffId) {
+        const existing = wrap.querySelector('.staff-chathead');
+        const st = chatheadStates.get(staffId);
+        if (!st) {
+          if (existing) existing.remove();
+          return;
+        }
+        const bubble = existing || document.createElement('div');
+        bubble.className = 'staff-chathead' + (st.isProblem ? ' is-problem' : '') + (st.leaving ? ' is-leaving' : '');
+        bubble.setAttribute('role', 'status');
+        bubble.title = 'Click to dismiss';
+        const iconSvg = `<span class="chathead-icon" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>`;
+        if (st.phase === 'typing') {
+          bubble.innerHTML = `${iconSvg}<span class="chathead-dots" aria-label="Typing"><span></span><span></span><span></span></span>`;
+        } else {
+          bubble.innerHTML = `${iconSvg}<span class="chathead-text">${RenFoodState.escapeHtml(st.text)}</span>`;
+        }
+        bubble.onclick = (e) => {
+          e.stopPropagation();
+          clearChatTimers(st);
+          st.leaving = true;
+          bubble.classList.add('is-leaving');
+          setTimeout(() => {
+            chatheadStates.delete(staffId);
+            bubble.remove();
+          }, 230);
+        };
+        if (!existing) wrap.appendChild(bubble);
+      }
+
+      function refreshChatheadElement(staffId) {
+        const wrap = grid.querySelector(`.staff-card-wrap[data-staff-id="${staffId}"]`);
+        if (wrap) renderChatheadForWrap(wrap, staffId);
+      }
+
+      function triggerBroadcastChatheads() {
+        if (!latestRoster.length) return;
+        latestRoster.forEach((s, idx) => {
+          const prev = chatheadStates.get(s.id);
+          if (prev) clearChatTimers(prev);
+
+          const st = { phase: 'typing', text: '', isProblem: false, leaving: false, timers: [] };
+          chatheadStates.set(s.id, st);
+
+          const startDelay = 120 + idx * 170 + Math.floor(Math.random() * 180);
+          const typingDuration = 1250 + Math.floor(Math.random() * 950);
+
+          st.timers.push(setTimeout(() => {
+            refreshChatheadElement(s.id);
+          }, startDelay));
+
+          st.timers.push(setTimeout(async () => {
+            // Decide reply bucket from status & problem probability (linked to existing overload system)
+            let isProblem = false;
+            let reply = '';
+            if (s.status === 'break') {
+              reply = pickRandom(CHAT_WORD_BANK.break);
+            } else if (s.status === 'cut') {
+              reply = pickRandom(CHAT_WORD_BANK.cut);
+            } else {
+              const prob = s.load_pct >= 80 ? 0.65 : (s.load_pct >= 60 ? 0.35 : 0.22);
+              if (Math.random() < prob) {
+                isProblem = true;
+                reply = pickRandom(CHAT_WORD_BANK.problem);
+                // Actually spike their workload in SQLite so the red CRITICAL LOAD problem system engages!
+                try {
+                  await RenFoodState.apiPost(`/api/staff/${s.id}/action`, { action: 'spike' });
+                  RenFoodState.toast(`${s.name} flagged a floor issue`, 'red', reply);
+                  syncLiveStaff();
+                } catch (_) {}
+              } else if (s.load_pct >= 65 || (s.tickets_count || 0) >= 5) {
+                reply = pickRandom(CHAT_WORD_BANK.busy);
+              } else {
+                reply = pickRandom(CHAT_WORD_BANK.normal);
+              }
+            }
+
+            st.phase = 'text';
+            st.text = reply;
+            st.isProblem = isProblem;
+            refreshChatheadElement(s.id);
+
+            st.timers.push(setTimeout(() => {
+              st.leaving = true;
+              refreshChatheadElement(s.id);
+              st.timers.push(setTimeout(() => {
+                chatheadStates.delete(s.id);
+                refreshChatheadElement(s.id);
+              }, 240));
+            }, isProblem ? 9500 : 7500));
+          }, startDelay + typingDuration));
+        });
+      }
+
+      window.addEventListener('rfh:broadcast', () => {
+        triggerBroadcastChatheads();
+      });
+
       // ================= LIVE SQLITE ROSTER (ZERO PLACEHOLDER FLASH) =================
       let lastStaffFloorSig = '';
       async function syncLiveStaff() {
@@ -654,6 +925,15 @@
         RenFoodState.updateGlobalStatusFromLive(data);
         const roster = data.staff || [];
         latestRoster = roster;
+
+        // Detect cross-tab broadcasts (e.g., sent from /admin or another tab)
+        const bAt = Number(data.system?.broadcast_at || 0);
+        if (lastSeenBroadcastAt === null) {
+          lastSeenBroadcastAt = bAt;
+        } else if (bAt > lastSeenBroadcastAt + 0.01) {
+          lastSeenBroadcastAt = bAt;
+          triggerBroadcastChatheads();
+        }
 
         const activeStaff = roster.filter((s) => s.status === 'active');
         const onBreak = roster.filter((s) => s.status === 'break').length;
@@ -708,6 +988,7 @@
 
             const wrap = document.createElement('div');
             wrap.className = 'staff-card-wrap';
+            wrap.dataset.staffId = s.id;
             wrap.innerHTML = `
               <img class="staff-portrait" src="${s.avatar || 'assets/avatar-alex.png'}" alt="${RenFoodState.escapeHtml(s.name)}" />
               <article class="staff-card ${isCut ? 'is-cut' : ''}">
@@ -739,6 +1020,7 @@
               syncLiveStaff();
             });
             grid.appendChild(wrap);
+            renderChatheadForWrap(wrap, s.id);
           });
         }
 

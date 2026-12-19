@@ -590,15 +590,15 @@
         width: 36px;
         height: 36px;
         border-radius: 10px;
-        border: 1px solid #E5E0D7;
-        background: rgba(255, 255, 255, 0.96);
+        border: none;
+        background: transparent;
         color: #1E1D1B;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        box-shadow: 0 4px 12px rgba(24, 24, 21, 0.08);
-        transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+        box-shadow: none;
+        transition: transform 140ms ease, opacity 140ms ease;
       }
       .rfh-bell-fab.in-nav {
         position: absolute;
@@ -607,12 +607,11 @@
         transform: translateY(-50%);
       }
       .rfh-bell-fab.in-nav:hover {
-        transform: translateY(-50%) scale(1.04);
+        transform: translateY(-50%) scale(1.08);
       }
       .rfh-bell-fab:hover {
-        transform: translateY(-1px);
-        border-color: #CFC9BF;
-        box-shadow: 0 8px 20px rgba(24, 24, 21, 0.14);
+        transform: scale(1.08);
+        opacity: 0.78;
       }
       .rfh-bell-badge {
         position: absolute;
@@ -1090,10 +1089,29 @@
   let commsEl = null;
   let popoverEl = null;
 
+  let lastKnownServerUnread = 0;
+
   function updateUnreadBadge(count) {
-    document.querySelectorAll('.rfh-unread-pill, .rfh-bell-badge').forEach((el) => {
-      el.textContent = String(count || 0);
-      el.classList.toggle('zero', !count || count <= 0);
+    const num = Number(count || 0);
+    lastKnownServerUnread = num;
+    let seen = 0;
+    try { seen = Number(localStorage.getItem('rfh_bell_seen_unread') || 0); } catch (_) {}
+    if (num < seen) {
+      seen = num;
+      try { localStorage.setItem('rfh_bell_seen_unread', String(seen)); } catch (_) {}
+    }
+    if (popoverEl && popoverEl.classList.contains('open')) {
+      seen = num;
+      try { localStorage.setItem('rfh_bell_seen_unread', String(seen)); } catch (_) {}
+    }
+    const bellBadgeCount = Math.max(0, num - seen);
+    document.querySelectorAll('.rfh-unread-pill').forEach((el) => {
+      el.textContent = String(num);
+      el.classList.toggle('zero', num <= 0);
+    });
+    document.querySelectorAll('.rfh-bell-badge').forEach((el) => {
+      el.textContent = String(bellBadgeCount);
+      el.classList.toggle('zero', bellBadgeCount <= 0);
     });
   }
 
@@ -1230,6 +1248,12 @@
     const willOpen = !pop.classList.contains('open');
     pop.classList.toggle('open', willOpen);
     if (willOpen) {
+      // Mark current notifications as seen on the Bell badge without deleting any messages
+      try { localStorage.setItem('rfh_bell_seen_unread', String(lastKnownServerUnread)); } catch (_) {}
+      document.querySelectorAll('.rfh-bell-badge').forEach((el) => {
+        el.textContent = '0';
+        el.classList.add('zero');
+      });
       positionBellPopover();
       refreshBellPopover();
     }
@@ -1307,6 +1331,11 @@
         showToast('Dispatch sent to Floor Comms', 'green', `${category} → ${recipient}`);
         document.getElementById('rfh-c-sub').value = '';
         document.getElementById('rfh-c-body').value = '';
+        if (category === 'BROADCAST') {
+          window.dispatchEvent(new CustomEvent('rfh:broadcast', {
+            detail: { subject, body, recipient, sender, at: Date.now() }
+          }));
+        }
         commsEl.querySelector('[data-ctab="inbox"]').click();
         await refreshCommsInbox();
       } else {

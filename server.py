@@ -1286,6 +1286,11 @@ def api_staff_action(staff_id: str, req: StaffActionReq):
             conn.execute("UPDATE staff SET status='active', load_pct=45 WHERE id=?", (staff_id,))
         elif act == "swap_prep":
             conn.execute("UPDATE staff SET tickets_count=MAX(1, tickets_count-2), load_pct=MAX(35, load_pct-15) WHERE id=?", (staff_id,))
+        elif act == "spike":
+            if (row["tickets_count"] or 0) > 0 or "kitchen" in (row["role"] or "").lower() or "chef" in (row["role"] or "").lower():
+                conn.execute("UPDATE staff SET status='active', load_pct=MIN(98, MAX(84, load_pct+22)), tickets_count=tickets_count+2 WHERE id=?", (staff_id,))
+            else:
+                conn.execute("UPDATE staff SET status='active', load_pct=MIN(98, MAX(82, load_pct+24)), tables_count=tables_count+1, guests_count=guests_count+4 WHERE id=?", (staff_id,))
         conn.commit()
         return {"ok": True}
     finally:
