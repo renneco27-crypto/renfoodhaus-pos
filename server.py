@@ -101,7 +101,7 @@ DEFAULT_INVENTORY = [
 DEFAULT_MENU = [
     ("sig-tonkotsu", "Signature Tonkotsu", "Ramen", "Ramen Line", 16.50, 480, "Chashu Pork Belly", 0, "assets/dishes/tonkotsu-intact.png"),
     ("spicy-miso", "Spicy Miso Ramen", "Ramen", "Ramen Line", 16.50, 420, "House-Made Noodles", 0, "assets/dishes/spicy-miso-intact.png"),
-    ("black-garlic", "Black Garlic Ramen", "Ramen", "Ramen Line", 17.00, 450, "Black Garlic Mayu", 0, "assets/dishes/kq-121-black-garlic.png"),
+    ("tom-yum", "Spicy Tom Yum Goong", "Ramen", "Ramen Line", 17.50, 450, "House-Made Noodles", 0, "assets/dishes/tomyum-intact.png"),
     ("salmon-roll", "Salmon Roll", "Sushi", "Sushi Bar", 12.50, 300, "Fresh Atlantic Salmon", 0, "assets/dishes/salmon-roll.webp"),
     ("crispy-gyoza", "Crispy Gyoza", "Sides", "Appetizer", 9.00, 300, "Pork Filling", 0, "assets/dishes/gyoza-intact.png"),
     ("takoyaki", "Osaka Takoyaki", "Sides", "Appetizer", 8.50, 240, "Octopus Batter", 0, "assets/dishes/takoyaki-intact.png"),
@@ -259,6 +259,7 @@ def init_db() -> None:
             cur.execute("INSERT OR IGNORE INTO inventory VALUES (?,?,?,?,?,?,?)", inv_row)
         for m_row in DEFAULT_MENU:
             cur.execute("INSERT OR IGNORE INTO menu_items VALUES (?,?,?,?,?,?,?,?,?)", m_row)
+        cur.execute("DELETE FROM menu_items WHERE id='black-garlic'")
         cur.execute("UPDATE menu_items SET image='assets/dishes/spicy-miso-intact.png' WHERE id='spicy-miso'")
         cur.execute("UPDATE menu_items SET image='assets/dishes/salmon-roll.webp', linked_stock='Fresh Atlantic Salmon' WHERE id='salmon-roll'")
         cur.execute("UPDATE menu_items SET image='assets/dishes/yuzu-soda.webp', linked_stock='Yuzu Craft Syrup' WHERE id='yuzu-soda'")
@@ -327,10 +328,10 @@ def seed_demo_orders(conn: sqlite3.Connection) -> None:
             [("Crispy Gyoza", 2, 9.00), ("Karaage Chicken", 1, 8.00)],
         ),
         (
-            121, "DINE-IN", "Table 15", "RAMEN STATION", "new", "UNPAID", 0, 0, 17.00,
-            450, 385.0, 0, now, iso, "assets/dishes/kq-121-black-garlic.png",
-            "1x Black Garlic Ramen",
-            [("Black Garlic Ramen", 1, 17.00)],
+            121, "DINE-IN", "Table 15", "RAMEN STATION", "new", "UNPAID", 0, 0, 17.50,
+            450, 385.0, 0, now, iso, "assets/dishes/tomyum-intact.png",
+            "1x Spicy Tom Yum Goong",
+            [("Spicy Tom Yum Goong", 1, 17.50)],
         ),
     ]
     for row in demo_orders:
@@ -435,8 +436,6 @@ def pick_dish_image(text: str) -> str:
         return "assets/dishes/gyoza-intact.png"
     if "spicy miso" in low or "miso" in low:
         return "assets/dishes/spicy-miso-intact.png"
-    if "black garlic" in low:
-        return "assets/dishes/kq-121-black-garlic.png"
     if "salmon" in low:
         return "assets/dishes/salmon-roll.webp"
     if "sushi" in low or "dragon" in low:
