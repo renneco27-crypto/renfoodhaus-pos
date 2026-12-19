@@ -1284,6 +1284,7 @@
 
       let lastQueueSig = '';
       function renderLiveShiftQueue(orders) {
+        if (queueHost.querySelector('[data-completing="1"]')) return;
         const active = (orders || []).filter((o) => o.status !== 'done' && o.status !== 'settled');
         const sig = active.map((o) => `${o.id}:${o.status}:${o.rush}:${o.items_summary}`).join('|');
 
@@ -1337,10 +1338,36 @@
               </div>
             </article>
           `;
-          wrap.querySelector('button').addEventListener('click', async () => {
+          const btn = wrap.querySelector('button');
+          const card = wrap.querySelector('.dish-card');
+          const metaEl = wrap.querySelector('.dish-meta');
+          btn.addEventListener('click', async () => {
+            if (btn.dataset.completing === '1') return;
+            btn.dataset.completing = '1';
+            btn.disabled = true;
+
+            // Turn button & card green first so user clearly sees confirmation before disappearing
+            btn.style.background = '#2E8B57';
+            btn.style.borderColor = '#2E8B57';
+            btn.style.color = '#FFFFFF';
+            btn.innerHTML = `<span>${isRush ? 'EXPEDITED' : 'DONE'} &#10003;</span>`;
+            card.style.borderColor = '#2E8B57';
+            card.style.boxShadow = '0 16px 34px rgba(46, 139, 87, 0.24)';
+            metaEl.textContent = 'Completed • Sent to pass';
+            metaEl.style.color = '#2E8B57';
+
             await RenFoodState.apiPost(`/api/orders/${o.id}/action`, { action: 'done' });
-            RenFoodState.toast(`Order #${o.order_number} bumped from queue`, 'green');
-            syncLiveShift();
+            RenFoodState.toast(`Order #${o.order_number} ${isRush ? 'expedited' : 'bumped from queue'}`, 'green');
+
+            setTimeout(() => {
+              wrap.style.transition = 'opacity 280ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1)';
+              wrap.style.opacity = '0';
+              wrap.style.transform = 'scale(0.95)';
+              setTimeout(() => {
+                lastQueueSig = '';
+                syncLiveShift();
+              }, 290);
+            }, 620);
           });
           queueHost.appendChild(wrap);
         });

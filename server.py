@@ -1000,9 +1000,10 @@ def api_create_order(req: NewOrderReq):
                 cur.execute("UPDATE inventory SET qty = MAX(0, qty - ?) WHERE id='matcha'", (it.qty,))
 
         # Update current hour bucket in hourly_volume (PHT)
-        hr = now_pht().hour
-        hr_clamped = max(8, min(23, hr))
-        slot = f"{hr_clamped} AM" if hr_clamped < 12 else ("12 PM" if hr_clamped == 12 else f"{hr_clamped - 12} PM")
+        # Demo-friendly real-seconds bucketing across the 16 "Hourly Volume" bars (rotates every 10s)
+        # so placing multiple orders during a live presentation visibly updates distinct bars immediately!
+        slot_idx = int(time.time() // 10) % len(HOUR_SLOTS)
+        slot = HOUR_SLOTS[slot_idx]
         if req.rush:
             cur.execute(
                 "UPDATE hourly_volume SET rush_count = rush_count + 1, sales_amount = sales_amount + ? WHERE hour_slot = ?",
@@ -1642,11 +1643,12 @@ def api_commit_excel_orders(req: CommitExcelReq):
         max_no = int(cur.execute("SELECT COALESCE(MAX(order_number), 400) FROM orders").fetchone()[0])
         now = time.time()
         iso = now_pht().isoformat(timespec="seconds")
-        hr = max(8, min(23, now_pht().hour))
-        slot = f"{hr} AM" if hr < 12 else ("12 PM" if hr == 12 else f"{hr - 12} PM")
+        # Spread imported orders across demo-second bars so chart immediately reflects batch activity
+        base_slot_idx = int(time.time() // 10) % len(HOUR_SLOTS)
 
         inserted = 0
         for r in req.rows:
+            slot = HOUR_SLOTS[(base_slot_idx + inserted) % len(HOUR_SLOTS)]
             max_no += 1
             ch = str(r.get("channel") or "DINE-IN").upper()
             ref = str(r.get("table_or_ref") or f"Table {random.randint(1, 16):02d}")
