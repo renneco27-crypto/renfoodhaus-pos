@@ -377,21 +377,50 @@
       return iframe;
     }
 
+    let navPlaceholder = null;
     function pinHostNavForSpa() {
       if (document.documentElement.classList.contains('rfh-spa-active')) return;
       const r = shell.getBoundingClientRect();
       hostPinnedRect = r;
+      // Leave an exact-height placeholder inside .workspace and reparent shell onto <body>
+      // so it completely escapes .workspace's z-index: 3 stacking context and stays above iframes!
+      if (!navPlaceholder) {
+        navPlaceholder = document.createElement('div');
+        navPlaceholder.id = 'rfh-nav-placeholder';
+        navPlaceholder.setAttribute('aria-hidden', 'true');
+      }
+      const cs = window.getComputedStyle(shell);
+      navPlaceholder.style.width = `${r.width}px`;
+      navPlaceholder.style.height = `${r.height}px`;
+      navPlaceholder.style.marginTop = cs.marginTop;
+      navPlaceholder.style.marginBottom = cs.marginBottom;
+      navPlaceholder.style.marginLeft = cs.marginLeft;
+      navPlaceholder.style.marginRight = cs.marginRight;
+      navPlaceholder.style.flexShrink = '0';
+      navPlaceholder.style.visibility = 'hidden';
+      if (shell.parentNode && shell.parentNode !== document.body) {
+        shell.parentNode.insertBefore(navPlaceholder, shell);
+        document.body.appendChild(shell);
+      }
       document.documentElement.classList.add('rfh-spa-active');
+      shell.style.position = 'fixed';
+      shell.style.zIndex = '9500';
       shell.style.top = `${r.top}px`;
       shell.style.left = `${r.left}px`;
       shell.style.width = `${r.width}px`;
       shell.style.margin = '0';
+      drawOutline();
     }
 
     function unpinHostNav() {
       if (!document.documentElement.classList.contains('rfh-spa-active')) return;
       document.documentElement.classList.remove('rfh-spa-active');
+      if (navPlaceholder && navPlaceholder.parentNode) {
+        navPlaceholder.parentNode.insertBefore(shell, navPlaceholder);
+        navPlaceholder.remove();
+      }
       shell.style.position = 'sticky';
+      shell.style.zIndex = '45';
       shell.style.top = '10px';
       shell.style.left = '';
       shell.style.width = '';
