@@ -503,7 +503,7 @@
     <!-- LEFT SIDEBAR -->
     <aside class="sidebar">
       <div class="brand-block">
-        <a href="order-menu.html" title="Customer Ordering Screen">
+        <a href="/order-menu" title="Customer Ordering Screen">
           <img class="brand-logo" src="assets/logo-dark-bg.png" alt="RenFOODHaus" />
         </a>
         <div class="brand-sub">STAFF FLOOR &bull; TERMINAL 04</div>
@@ -522,17 +522,17 @@
         <div>
           <div class="stat-group-label">LABOR COST</div>
           <div class="labor-cost-row">
-            <span class="labor-pct" id="labor-pct">15.2%</span>
+            <span class="labor-pct" id="labor-pct">0.0%</span>
             <span class="target-pill">TARGET 16.6%</span>
           </div>
         </div>
         <div>
           <div class="stat-group-label">ACTIVE STAFF</div>
-          <div class="stat-value" id="active-staff-text">11 On Floor &bull; 2 Kitchen &bull; 1 Break</div>
+          <div class="stat-value" id="active-staff-text">0 On Floor &bull; 0 Kitchen &bull; 0 Break</div>
         </div>
         <div>
           <div class="stat-group-label">FLOOR COVER LOAD</div>
-          <div class="stat-value">68 Guests &bull; Avg 14/Server</div>
+          <div class="stat-value" id="floor-covers-text">0 Guests</div>
         </div>
       </div>
 
@@ -583,247 +583,157 @@
 
     <!-- RIGHT WORKSPACE -->
     <main class="workspace">
-      <div class="top-status-bar" id="top-status-bar">11:42 AM &bull; 4 OVERDUE &bull; 10 PENDING</div>
+      <div class="top-status-bar" id="top-status-bar">--:-- -- &bull; 0 OVERDUE &bull; 0 PENDING</div>
       <nav class="top-nav-shell" aria-label="Dashboard sections">
-        <a class="nav-tab" href="shift-overview.html">Shift Overview</a>
-        <a class="nav-tab" href="kitchen-queue.html">Kitchen Queue</a>
-        <a class="nav-tab active" href="staff-floor.html">Staff Floor</a>
-        <a class="nav-tab" href="inventory.html">Inventory &amp; 86</a>
-        <a class="nav-tab" href="live-orders.html">Live Orders</a>
+        <a class="nav-tab" href="/shift-overview">Shift Overview</a>
+        <a class="nav-tab" href="/kitchen-queue">Kitchen Queue</a>
+        <a class="nav-tab active" href="/staff-floor">Staff Floor</a>
+        <a class="nav-tab" href="/inventory">Inventory &amp; 86</a>
+        <a class="nav-tab" href="/live-orders">Live Orders</a>
       </nav>
 
       <div class="section-header">
         <h1 class="page-heading">STAFF FLOOR</h1>
         <div class="live-meta" id="live-meta">
-          11:42 AM &bull; <span class="crit" id="crit-count">1 CRITICAL</span> &bull; <span id="active-count">11 ACTIVE</span>
+          <span id="staff-clock">--:-- --</span> &bull; <span class="crit" id="crit-count">0 CRITICAL</span> &bull; <span id="active-count">0 ACTIVE</span>
         </div>
       </div>
 
-      <section class="staff-grid" id="staff-grid" aria-label="Active staff cards"></section>
+      <section class="staff-grid rfh-hydrating" id="staff-grid" aria-label="Active staff cards"></section>
     </main>
   </div>
 
   <script src="app-state.js"></script>
   <script>
     (function () {
-      const STAFF = [
-        {
-          id: 'maya',
-          name: 'Maya L.',
-          role: 'Server • Section A (T01–T06)',
-          avatar: 'assets/avatar-maya.png',
-          badge: 'CRITICAL LOAD 84%',
-          badgeClass: 'badge-red',
-          metrics: '6 Tables • 22 Guests • 14.2m avg',
-          primaryLabel: 'ASSIGN FLOATER',
-          primaryClass: 'btn-red',
-          secondaryLabel: 'PING MAYA',
-          critical: true,
-          floaterAssigned: false
-        },
-        {
-          id: 'marcus',
-          name: 'Marcus T.',
-          role: 'Server • Section B (T07–T12)',
-          avatar: 'assets/avatar-marcus.png',
-          badge: 'LIGHT LOAD 40%',
-          badgeClass: 'badge-green',
-          metrics: '3 Tables • 8 Guests • 6.5m avg',
-          primaryLabel: 'REASSIGN TABLES',
-          primaryClass: 'btn-dark',
-          secondaryLabel: 'CUT SHIFT',
-          critical: false,
-          cut: false
-        },
-        {
-          id: 'ken',
-          name: 'Ken J.',
-          role: 'Cashier • Register 01',
-          avatar: 'assets/avatar-ken.png',
-          badge: 'BREAK DUE',
-          badgeClass: 'badge-amber',
-          metrics: '8 Checkouts/hr • On shift 4.5h',
-          primaryLabel: 'START BREAK',
-          primaryClass: 'btn-dark',
-          secondaryLabel: 'ROTATE',
-          critical: false,
-          onBreak: false
-        },
-        {
-          id: 'hiro',
-          name: 'Chef Hiro',
-          role: 'Kitchen Head • Ramen Line 1',
-          avatar: 'assets/avatar-hiro.png',
-          badge: 'BUSY • 8 TICKETS',
-          badgeClass: 'badge-red',
-          metrics: '12.4m avg cook time',
-          primaryLabel: 'SWAP PREP HELP',
-          primaryClass: 'btn-red',
-          secondaryLabel: 'PING LINE',
-          critical: false,
-          prepSwapped: false
-        }
-      ];
-
       const grid = document.getElementById('staff-grid');
-
-      function updateHeaderStats() {
-        const crits = STAFF.filter((s) => s.critical).length;
-        const active = 11 - STAFF.filter((s) => s.cut).length - STAFF.filter((s) => s.onBreak).length;
-        const onBreak = 1 + STAFF.filter((s) => s.onBreak).length;
-        document.getElementById('crit-count').textContent = `${crits} CRITICAL`;
-        document.getElementById('active-count').textContent = `${active} ACTIVE`;
-        document.getElementById('active-staff-text').textContent = `${active} On Floor • 2 Kitchen • ${onBreak} Break`;
-      }
-
-      function renderStaff() {
-        grid.innerHTML = '';
-        STAFF.forEach((s) => {
-          const wrap = document.createElement('div');
-          wrap.className = 'staff-card-wrap';
-          wrap.innerHTML = `
-            <img class="staff-portrait" src="${s.avatar}" alt="${s.name}" />
-            <article class="staff-card">
-              <div>
-                <h2 class="card-name">${s.name}</h2>
-                <div class="card-role">${s.role}</div>
-                <span class="status-badge ${s.badgeClass}">${s.badge}</span>
-              </div>
-              <div class="card-metrics">${s.metrics}</div>
-              <div class="card-actions">
-                <button type="button" class="btn-action ${s.primaryClass}" data-act="primary">${s.primaryLabel}</button>
-                <button type="button" class="btn-action btn-outline" data-act="secondary">${s.secondaryLabel}</button>
-              </div>
-            </article>
-          `;
-
-          wrap.querySelector('[data-act="primary"]').addEventListener('click', () => {
-            if (s.id === 'maya') {
-              s.floaterAssigned = !s.floaterAssigned;
-              s.critical = !s.floaterAssigned;
-              s.badge = s.floaterAssigned ? 'BALANCED 56%' : 'CRITICAL LOAD 84%';
-              s.badgeClass = s.floaterAssigned ? 'badge-green' : 'badge-red';
-              s.primaryLabel = s.floaterAssigned ? 'FLOATER ACTIVE' : 'ASSIGN FLOATER';
-              s.primaryClass = s.floaterAssigned ? 'btn-dark' : 'btn-red';
-              RenFoodState.toast(s.floaterAssigned ? 'Floater assigned to Maya L. (Section A)' : 'Floater released from Section A', s.floaterAssigned ? 'green' : 'dark');
-            } else if (s.id === 'marcus') {
-              RenFoodState.toast('Reassigned T05 & T06 from Section A to Marcus T.', 'dark');
-              s.badge = 'BALANCED 62%';
-              s.metrics = '5 Tables • 14 Guests • 7.8m avg';
-            } else if (s.id === 'ken') {
-              s.onBreak = !s.onBreak;
-              s.badge = s.onBreak ? 'ON BREAK • 30M' : 'BREAK DUE';
-              s.badgeClass = s.onBreak ? 'badge-slate' : 'badge-amber';
-              s.primaryLabel = s.onBreak ? 'END BREAK' : 'START BREAK';
-              RenFoodState.toast(s.onBreak ? 'Ken J. started 30m break rotation' : 'Ken J. returned to Register 01', 'dark');
-            } else if (s.id === 'hiro') {
-              s.prepSwapped = !s.prepSwapped;
-              s.badge = s.prepSwapped ? 'ASSISTED • 5 TICKETS' : 'BUSY • 8 TICKETS';
-              s.badgeClass = s.prepSwapped ? 'badge-amber' : 'badge-red';
-              s.primaryLabel = s.prepSwapped ? 'HELP ON LINE' : 'SWAP PREP HELP';
-              RenFoodState.toast(s.prepSwapped ? 'Prep cook moved to Ramen Line 1' : 'Prep cook returned to prep station', s.prepSwapped ? 'green' : 'dark');
-            }
-            renderStaff();
-            updateHeaderStats();
-          });
-
-          wrap.querySelector('[data-act="secondary"]').addEventListener('click', () => {
-            if (s.id === 'marcus') {
-              s.cut = !s.cut;
-              s.badge = s.cut ? 'SHIFT CUT' : 'LIGHT LOAD 40%';
-              s.badgeClass = s.cut ? 'badge-slate' : 'badge-green';
-              s.secondaryLabel = s.cut ? 'RECALL' : 'CUT SHIFT';
-              RenFoodState.toast(s.cut ? 'Marcus T. clocked out early (labor cost -0.8%)' : 'Marcus T. recalled to Section B', 'dark');
-              document.getElementById('labor-pct').textContent = s.cut ? '14.4%' : '15.2%';
-              renderStaff();
-              updateHeaderStats();
-            } else {
-              RenFoodState.toast(`Ping sent to ${s.name}'s handheld terminal`, 'dark');
-            }
-          });
-
-          grid.appendChild(wrap);
-        });
-      }
+      let latestRoster = [];
+      let firstHydrated = false;
 
       document.querySelectorAll('.ctrl-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           const g = btn.dataset.global;
-          if (g === 'cut') RenFoodState.toast('Low-load server Marcus T. flagged for early cut', 'dark');
-          if (g === 'break') RenFoodState.toast('30-minute break rotation timer started for Ken J.', 'dark');
-          if (g === 'backup') RenFoodState.toast('Standby backup ping sent to 2 on-call servers', 'green');
-          if (g === 'broadcast') RenFoodState.toast('Team Broadcast pushed to all 11 staff handhelds', 'red');
+          if (g === 'broadcast') {
+            if (!latestRoster.length) {
+              RenFoodState.toast('Cannot send Team Broadcast', 'amber', 'No staff members are currently clocked in on the floor.');
+              return;
+            }
+            RenFoodState.openComms('compose', {
+              category: 'BROADCAST',
+              recipient: `All Active Staff (${latestRoster.filter((s) => s.status !== 'cut').length})`,
+              subject: 'Team Broadcast — Floor Update',
+              body: ''
+            });
+            return;
+          }
+          const actionMap = { cut: 'cut_lowest', break: 'send_break', backup: 'call_backup' };
+          const res = await RenFoodState.apiPostFull('/api/staff/global-action', { action: actionMap[g] });
+          if (res.ok) {
+            RenFoodState.toast(res.data?.message || 'Shift control applied', 'green', 'Logged in Floor Comms.');
+            syncLiveStaff();
+          } else {
+            RenFoodState.toast('Shift control blocked', 'red', res.error || 'No eligible staff available.');
+          }
         });
       });
 
       document.getElementById('manager-profile').addEventListener('click', () => {
-        window.location.href = 'order-menu.html#login-video-section';
+        RenFoodState.openComms('inbox');
       });
 
-      renderStaff();
-      updateHeaderStats();
       RenFoodState.initFolderNav();
       RenFoodState.initGlobalStatus();
 
-      // ================= LIVE SQLITE ROSTER (SUPPORTS NEW FACES & PEOPLE FROM /ADMIN) =================
+      // ================= LIVE SQLITE ROSTER (ZERO PLACEHOLDER FLASH) =================
       async function syncLiveStaff() {
         const data = await RenFoodState.fetchBootstrap();
         if (!data) return;
         RenFoodState.updateGlobalStatusFromLive(data);
         const roster = data.staff || [];
-        const activeCount = roster.filter((s) => s.status !== 'cut').length;
-        const critCount = roster.filter((s) => s.load_pct >= 80 && s.status === 'active').length;
+        latestRoster = roster;
+
+        const activeStaff = roster.filter((s) => s.status === 'active');
+        const onBreak = roster.filter((s) => s.status === 'break').length;
+        const kitchen = activeStaff.filter((s) => (s.role || '').toLowerCase().includes('kitchen') || (s.role || '').toLowerCase().includes('chef')).length;
+        const critCount = activeStaff.filter((s) => s.load_pct >= 80).length;
+        const totalGuests = roster.reduce((acc, s) => acc + (s.guests_count || 0), 0);
+        const hourlyLabor = activeStaff.reduce((acc, s) => acc + Number(s.hourly_rate || 0), 0);
+        const laborPct = roster.length ? Math.min(35, Math.round((hourlyLabor / 6.5) * 10) / 10) : 0;
+
+        document.getElementById('staff-clock').textContent = RenFoodState.formatPHTTime();
         document.getElementById('crit-count').textContent = `${critCount} CRITICAL`;
-        document.getElementById('active-count').textContent = `${activeCount} ACTIVE`;
+        document.getElementById('active-count').textContent = `${activeStaff.length} ACTIVE`;
+        const laborEl = document.getElementById('labor-pct');
+        if (laborEl) laborEl.textContent = `${laborPct.toFixed(1)}%`;
+        const activeTextEl = document.getElementById('active-staff-text');
+        if (activeTextEl) activeTextEl.textContent = `${activeStaff.length} On Floor • ${kitchen} Kitchen • ${onBreak} Break`;
+        const coversEl = document.getElementById('floor-covers-text');
+        if (coversEl) coversEl.textContent = `${totalGuests} Guests`;
 
         grid.innerHTML = '';
-        roster.forEach((s) => {
-          const isCut = s.status === 'cut';
-          const isBreak = s.status === 'break';
-          const badgeTone = isCut ? 'badge-amber' : (isBreak ? 'badge-amber' : (s.load_pct >= 80 ? 'badge-red' : 'badge-green'));
-          const badgeText = isCut ? 'SHIFT CUT' : (isBreak ? 'ON BREAK (30M)' : (s.tickets_count > 0 ? `BUSY • ${s.tickets_count} TICKETS` : `LOAD ${s.load_pct}%`));
-          const statsLine = s.tickets_count > 0
-            ? `${s.avg_mins}m avg cook time`
-            : `${s.tables_count} Tables &bull; ${s.guests_count} Guests &bull; ${s.avg_mins}m avg`;
+        if (!roster.length) {
+          grid.innerHTML = `
+            <div style="grid-column:1/-1;background:#FFFFFF;border:1.5px dashed #CFCAC0;border-radius:16px;padding:54px 28px;text-align:center;color:#76726D;">
+              <div style="font-size:20px;font-weight:900;color:#181815;margin-bottom:8px;letter-spacing:-0.01em;">NO STAFF ON FLOOR YET</div>
+              <div style="font-size:13.5px;max-width:420px;margin:0 auto 20px;line-height:1.5;">The dining room is empty. Add team members or click Load Demo Shift in <strong>/admin</strong> to populate the floor.</div>
+              <a href="/admin" style="display:inline-flex;align-items:center;gap:6px;padding:11px 20px;border-radius:9px;background:#E53545;color:#FFF;font-size:12px;font-weight:800;text-decoration:none;letter-spacing:0.04em;">+ ADD STAFF IN /ADMIN &rarr;</a>
+            </div>
+          `;
+        } else {
+          roster.forEach((s) => {
+            const isCut = s.status === 'cut';
+            const isBreak = s.status === 'break';
+            const badgeTone = isCut ? 'badge-slate' : (isBreak ? 'badge-amber' : (s.load_pct >= 80 ? 'badge-red' : 'badge-green'));
+            const badgeText = isCut ? 'SHIFT CUT' : (isBreak ? 'ON BREAK (30M)' : (s.tickets_count > 0 ? `BUSY • ${s.tickets_count} TICKETS` : `LOAD ${s.load_pct}%`));
+            const statsLine = s.tickets_count > 0
+              ? `${s.avg_mins}m avg cook time`
+              : `${s.tables_count} Tables &bull; ${s.guests_count} Guests &bull; ${s.avg_mins}m avg`;
 
-          const wrap = document.createElement('div');
-          wrap.className = 'staff-card-wrap';
-          wrap.innerHTML = `
-            <article class="staff-card ${isCut ? 'is-cut' : ''}">
-              <div class="avatar-ring">
-                <img class="avatar-img" src="${s.avatar}" alt="${s.name}" />
-              </div>
-              <div class="card-body">
-                <h2 class="staff-name">${s.name}</h2>
-                <div class="staff-role">${s.role} &bull; ${s.section}</div>
-                <div><span class="status-badge ${badgeTone}">${badgeText}</span></div>
-                <div class="staff-stats">${statsLine}</div>
-                <div class="staff-actions">
-                  <button type="button" class="staff-btn ${s.load_pct >= 80 ? 'btn-red' : 'btn-dark'}" data-act="primary">
+            const wrap = document.createElement('div');
+            wrap.className = 'staff-card-wrap';
+            wrap.innerHTML = `
+              <img class="staff-portrait" src="${s.avatar || 'assets/avatar-alex.png'}" alt="${RenFoodState.escapeHtml(s.name)}" />
+              <article class="staff-card ${isCut ? 'is-cut' : ''}">
+                <div>
+                  <h2 class="card-name">${RenFoodState.escapeHtml(s.name)}</h2>
+                  <div class="card-role">${RenFoodState.escapeHtml(s.role)} &bull; ${RenFoodState.escapeHtml(s.section)}</div>
+                  <span class="status-badge ${badgeTone}">${badgeText}</span>
+                </div>
+                <div class="card-metrics">${statsLine}</div>
+                <div class="card-actions">
+                  <button type="button" class="btn-action ${s.load_pct >= 80 ? 'btn-red' : 'btn-dark'}" data-act="primary">
                     ${s.tickets_count > 0 ? 'SWAP PREP HELP' : (s.load_pct >= 80 ? 'ASSIGN FLOATER' : 'REASSIGN TABLES')}
                   </button>
-                  <button type="button" class="staff-btn btn-outline" data-act="secondary">
+                  <button type="button" class="btn-action btn-outline" data-act="secondary">
                     ${isBreak ? 'END BREAK' : (isCut ? 'RECALL' : 'START BREAK')}
                   </button>
                 </div>
-              </div>
-            </article>
-          `;
-          wrap.querySelector('[data-act="primary"]').addEventListener('click', async () => {
-            const act = s.tickets_count > 0 ? 'swap_prep' : (s.load_pct >= 80 ? 'floater' : 'reassign');
-            await RenFoodState.apiPost(`/api/staff/${s.id}/action`, { action: act });
-            RenFoodState.toast(`Updated workload for ${s.name}`, 'green');
-            syncLiveStaff();
+              </article>
+            `;
+            wrap.querySelector('[data-act="primary"]').addEventListener('click', async () => {
+              const act = s.tickets_count > 0 ? 'swap_prep' : (s.load_pct >= 80 ? 'floater' : 'reassign');
+              await RenFoodState.apiPost(`/api/staff/${s.id}/action`, { action: act });
+              RenFoodState.toast(`Updated workload for ${s.name}`, 'green');
+              syncLiveStaff();
+            });
+            wrap.querySelector('[data-act="secondary"]').addEventListener('click', async () => {
+              await RenFoodState.apiPost(`/api/staff/${s.id}/action`, { action: isCut ? 'rotate' : 'break' });
+              RenFoodState.toast(`Updated shift status for ${s.name}`, 'dark');
+              syncLiveStaff();
+            });
+            grid.appendChild(wrap);
           });
-          wrap.querySelector('[data-act="secondary"]').addEventListener('click', async () => {
-            await RenFoodState.apiPost(`/api/staff/${s.id}/action`, { action: isCut ? 'rotate' : 'break' });
-            RenFoodState.toast(`Updated shift status for ${s.name}`, 'dark');
-            syncLiveStaff();
-          });
-          grid.appendChild(wrap);
-        });
+        }
+
+        if (!firstHydrated) {
+          firstHydrated = true;
+          grid.classList.remove('rfh-hydrating');
+          grid.classList.add('rfh-hydrated');
+          RenFoodState.animateCards('.staff-card-wrap');
+        }
       }
 
+      window.addEventListener('rfh:refresh', syncLiveStaff);
       if (RenFoodState.isServerMode()) {
         syncLiveStaff();
         setInterval(syncLiveStaff, 2000);

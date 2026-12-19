@@ -8,3 +8,8 @@ __pycache__/
 *.pyc
 assets/uploads/*
 !assets/uploads/.gitkeep
+
+node_modules/
+package-lock.json
+
+~$*

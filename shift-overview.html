@@ -381,6 +381,7 @@
       color: #FFFFFF;
       font-weight: 700;
       height: 46px;
+      left: 1.85%;
       clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
       border-radius: 7px 7px 0 7px;
       box-shadow: 0 6px 14px rgba(229, 53, 69, 0.28);
@@ -842,9 +843,9 @@
       <div class="sidebar-top">
         <div class="live-badge">LIVE SHIFT &bull; TERMINAL 04</div>
         <h1 class="dash-title">MANAGER<br />DASHBOARD</h1>
-        <p class="dash-status">11:42 AM &bull; SYSTEM ACTIVE</p>
+        <p class="dash-status" id="dash-status">--:-- -- &bull; SYSTEM ACTIVE</p>
 
-        <div class="manager-row" id="manager-profile" title="Click to sign out / switch staff">
+        <div class="manager-row" id="manager-profile" title="Active Shift Manager">
           <img class="manager-avatar" src="assets/avatar-alex.png" alt="Alex M." />
           <div>
             <div class="manager-name">ALEX M.</div>
@@ -855,8 +856,8 @@
 
       <div class="sales-block">
         <div class="section-eyebrow">TOTAL SHIFT SALES</div>
-        <div class="sales-figure" id="sales-figure">$12,788.56</div>
-        <span class="delta-pill">+8.2% vs yesterday</span>
+        <div class="sales-figure" id="sales-figure">$0.00</div>
+        <span class="delta-pill" id="sales-delta">Loading shift...</span>
       </div>
 
       <div class="chart-block">
@@ -881,34 +882,28 @@
       </div>
 
       <div class="tables-block">
-        <div class="section-eyebrow">TABLES: 18 / 24 OCCUPIED</div>
-        <div class="table-pills">
-          <button class="table-pill t-red" data-table="Table 04">Table 04</button>
-          <button class="table-pill" data-table="Table 12">Table 12</button>
-          <button class="table-pill t-amber" data-table="Table 07">Table 07</button>
-          <button class="table-pill t-green" data-table="Table 09">Table 09</button>
-          <button class="table-pill" data-table="Table 15">Table 15</button>
-        </div>
+        <div class="section-eyebrow" id="tables-label">TABLES: 0 / 24 OCCUPIED</div>
+        <div class="table-pills" id="table-pills-host"></div>
       </div>
     </aside>
 
     <!-- RIGHT WORKSPACE -->
     <main class="workspace">
-      <div class="top-status-bar" id="top-status-bar">11:42 AM &bull; 4 OVERDUE &bull; 10 PENDING</div>
+      <div class="top-status-bar" id="top-status-bar">--:-- -- &bull; 0 OVERDUE &bull; 0 PENDING</div>
       <!-- Top Navigation Tab Bar -->
       <header class="top-nav-shell">
         <nav class="top-nav" aria-label="Dashboard sections">
-          <a class="nav-tab active" href="shift-overview.html">Shift Overview</a>
-          <a class="nav-tab" href="kitchen-queue.html">Kitchen Queue</a>
-          <a class="nav-tab" href="staff-floor.html">Staff Floor</a>
-          <a class="nav-tab" href="inventory.html">Inventory &amp; 86</a>
-          <a class="nav-tab" href="live-orders.html">Live Orders</a>
+          <a class="nav-tab active" href="/shift-overview">Shift Overview</a>
+          <a class="nav-tab" href="/kitchen-queue">Kitchen Queue</a>
+          <a class="nav-tab" href="/staff-floor">Staff Floor</a>
+          <a class="nav-tab" href="/inventory">Inventory &amp; 86</a>
+          <a class="nav-tab" href="/live-orders">Live Orders</a>
         </nav>
       </header>
 
       <!-- Main Grid -->
-      <div class="content-grid">
-        <!-- Kitchen Priority Queue (scrolls through 6 dishes with peek at bottom + hover explode) -->
+      <div class="content-grid rfh-hydrating" id="shift-content-grid">
+        <!-- Kitchen Priority Queue (scrolls through live dishes with hover explode) -->
         <section class="queue-section" aria-label="Kitchen Priority Queue">
           <h2 class="col-heading" style="margin-bottom: 10px;">KITCHEN PRIORITY QUEUE</h2>
           <div class="queue-viewport">
@@ -922,40 +917,7 @@
 
           <div class="station-card">
             <div class="station-title">STATION LOAD</div>
-            <div class="staff-list">
-              <a class="staff-item" href="staff-floor.html">
-                <img class="staff-avatar" src="assets/avatar-ken.png" alt="Ken J." />
-                <div class="staff-meta">
-                  <div class="staff-name">Ken J.</div>
-                  <div class="staff-sub">Cashier<br />Register 01</div>
-                </div>
-                <div class="mini-bars" aria-hidden="true">
-                  <span style="height: 36%;"></span>
-                  <span style="height: 55%;"></span>
-                  <span style="height: 92%;" class="hi"></span>
-                  <span style="height: 45%;"></span>
-                  <span style="height: 62%;"></span>
-                  <span style="height: 82%;" class="hi"></span>
-                  <span style="height: 48%;"></span>
-                </div>
-              </a>
-
-              <a class="staff-item" href="staff-floor.html">
-                <img class="staff-avatar" src="assets/avatar-maya.png" alt="Maya L." />
-                <div class="staff-meta">
-                  <div class="staff-name">Maya L.</div>
-                  <div class="staff-sub">Waitstaff<br />6 Tables</div>
-                </div>
-              </a>
-
-              <a class="staff-item" href="staff-floor.html">
-                <img class="staff-avatar" src="assets/avatar-hiro.png" alt="Chef Hiro" />
-                <div class="staff-meta">
-                  <div class="staff-name">Chef Hiro</div>
-                  <div class="staff-sub">Kitchen Head<br />8 Orders Pending</div>
-                </div>
-              </a>
-            </div>
+            <div class="staff-list" id="live-staff-list"></div>
           </div>
 
           <div class="status-dark-card">
@@ -1027,150 +989,105 @@
   </div>
 
   <script src="app-state.js"></script>
+  <!-- Table Inspector Modal -->
+  <div class="modal-backdrop" id="table-inspector-modal" role="dialog" aria-modal="true" aria-label="Table Details">
+    <div class="modal-card" style="max-width:440px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 id="ti-title" style="font-size:20px;font-weight:900;color:#1E1D1B;">Table 04</h3>
+        <span id="ti-status-badge" style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.05em;">OPEN</span>
+      </div>
+      <div id="ti-body" style="font-size:13px;color:#524E48;line-height:1.5;margin-bottom:16px;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+        <button type="button" id="ti-close" class="chamfer-btn" style="padding:8px 14px;font-size:12px;">Close</button>
+        <a id="ti-order-link" href="/order-menu" class="chamfer-btn" style="padding:8px 14px;font-size:12px;text-decoration:none;">Order Menu</a>
+        <a id="ti-live-link" href="/live-orders" class="chamfer-btn btn-red" style="padding:8px 14px;font-size:12px;text-decoration:none;display:none;">Manage Check &rarr;</a>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       const state = RenFoodState.load();
-
-      // Render Hourly Volume Bar Chart matching Page 2 exact bar heights
-      const hourlyData = [
-        { hour: '8 AM',  cream: 14, red: 4 },
-        { hour: '9 AM',  cream: 10, red: 4 },
-        { hour: '10 AM', cream: 16, red: 5 },
-        { hour: '11 AM', cream: 32, red: 22 },
-        { hour: '12 PM', cream: 24, red: 18 },
-        { hour: '1 PM',  cream: 52, red: 28 },
-        { hour: '2 PM',  cream: 26, red: 16 },
-        { hour: '3 PM',  cream: 40, red: 24 },
-        { hour: '4 PM',  cream: 24, red: 18 },
-        { hour: '5 PM',  cream: 15, red: 14 },
-        { hour: '6 PM',  cream: 36, red: 26 },
-        { hour: '7 PM',  cream: 48, red: 34 },
-        { hour: '8 PM',  cream: 56, red: 38 },
-        { hour: '9 PM',  cream: 36, red: 30 },
-        { hour: '10 PM', cream: 24, red: 22 },
-        { hour: '11 PM', cream: 16, red: 18 },
-        { hour: '12 AM', cream: 12, red: 6 }
-      ];
-
       const barsHost = document.getElementById('hourly-bars');
-      hourlyData.forEach((d) => {
-        const col = document.createElement('div');
-        col.className = 'bar-col';
-        col.title = `${d.hour}: ${d.cream + d.red} orders`;
-        col.innerHTML = `
-          <div class="bar-stack" style="height: ${d.cream + d.red}%;">
-            <div class="bar-red" style="flex: ${d.red};"></div>
-            <div class="bar-cream" style="flex: ${d.cream};"></div>
-          </div>
-        `;
-        col.addEventListener('click', () => {
-          RenFoodState.toast(`${d.hour} Volume: ${d.cream + d.red} orders (${d.red} rush)`, 'dark');
-        });
-        barsHost.appendChild(col);
-      });
-
-      // Render Kitchen Priority Queue Cards
       const queueHost = document.getElementById('priority-queue');
-      function renderPriorityQueue() {
-        queueHost.innerHTML = '';
-        state.priorityQueue.forEach((item, idx) => {
-          const isExpedited = item.status === 'expedited' || item.status === 'served';
-          const wrap = document.createElement('div');
-          wrap.className = 'dish-card-wrap';
-          wrap.innerHTML = `
-            <img
-              class="dish-photo intact"
-              src="${item.image}"
-              alt="${item.title}"
-            />
-            <img
-              class="dish-photo exploded"
-              src="${item.explodedImage || item.image}"
-              alt="${item.title} exploded"
-            />
-            <article class="dish-card">
-              <div class="dish-photo-slot"></div>
-              <div class="dish-info">
-                <h3 class="dish-title">${item.title}</h3>
-                <p class="dish-sub">${item.subtitle}</p>
-                <p class="dish-meta ${isExpedited ? 'done' : ''}">
-                  ${isExpedited ? (item.hasArrow ? 'Expedited • Priority Sent' : 'Served • Table 14') : item.meta}
-                </p>
-                <button type="button" class="chamfer-btn ${isExpedited ? 'expedited' : ''}" data-idx="${idx}">
-                  <span>${isExpedited ? (item.hasArrow ? 'EXPEDITED' : 'SERVED') : item.actionLabel}</span>
-                  ${item.hasArrow && !isExpedited ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' : ''}
-                </button>
-              </div>
-            </article>
-          `;
-          wrap.querySelector('button').addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (item.hasArrow) {
-              item.status = item.status === 'expedited' ? 'rush' : 'expedited';
-              RenFoodState.toast(
-                item.status === 'expedited'
-                  ? `${item.title} expedited to pass!`
-                  : `${item.title} returned to Rush queue`,
-                item.status === 'expedited' ? 'green' : 'dark'
-              );
-            } else {
-              item.status = item.status === 'served' ? 'ready' : 'served';
-              RenFoodState.toast(
-                item.status === 'served'
-                  ? `${item.title} marked served!`
-                  : `${item.title} marked Ready`,
-                item.status === 'served' ? 'green' : 'dark'
-              );
-            }
-            RenFoodState.save(state);
-            renderPriorityQueue();
-          });
-          queueHost.appendChild(wrap);
-        });
-      }
-      renderPriorityQueue();
+      const staffHost = document.getElementById('live-staff-list');
+      const tablePillsHost = document.getElementById('table-pills-host');
+      const contentGrid = document.getElementById('shift-content-grid');
+      let latestBootstrap = null;
+      let firstHydrated = false;
 
-      // Table pill clicks -> open Customer Order Menu (Page 6) for that table!
-      document.querySelectorAll('.table-pill').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const tbl = btn.dataset.table;
-          window.location.href = `order-menu.html?table=${encodeURIComponent(tbl)}`;
-        });
-      });
-
-      // Alert Floor button
+      // Alert Floor -> opens real In-App Comms Dispatch composer!
       document.getElementById('alert-floor-btn').addEventListener('click', () => {
-        RenFoodState.toast('Floor Alert broadcasted to all 11 active staff handhelds', 'red');
+        RenFoodState.openComms('compose', {
+          category: 'ALERT',
+          recipient: 'All Floor & Kitchen',
+          subject: 'Floor Alert — Immediate Attention',
+          body: ''
+        });
       });
 
       // End Shift Report Modal
       const modal = document.getElementById('shift-modal');
       document.getElementById('end-shift-btn').addEventListener('click', () => {
+        const salesVal = latestBootstrap?.metrics?.total_sales ?? 0;
         document.getElementById('modal-sales').textContent =
-          '$' + state.salesTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          '$' + Number(salesVal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         modal.classList.add('open');
       });
-      document.getElementById('close-modal-btn').addEventListener('click', () => {
-        modal.classList.remove('open');
-      });
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) modal.classList.remove('open');
-      });
-      document.getElementById('signout-btn').addEventListener('click', () => {
-        window.location.href = 'order-menu.html#login-video-section';
-      });
-      document.getElementById('manager-profile').addEventListener('click', () => {
-        window.location.href = 'order-menu.html#login-video-section';
-      });
+      document.getElementById('close-modal-btn').addEventListener('click', () => modal.classList.remove('open'));
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+      document.getElementById('signout-btn').addEventListener('click', () => RenFoodState.signOut());
+      document.getElementById('manager-profile').addEventListener('click', () => RenFoodState.openComms('inbox'));
+
+      // Table Inspector Modal
+      const tiModal = document.getElementById('table-inspector-modal');
+      document.getElementById('ti-close').addEventListener('click', () => tiModal.classList.remove('open'));
+      tiModal.addEventListener('click', (e) => { if (e.target === tiModal) tiModal.classList.remove('open'); });
+
+      function openTableInspector(tableName, tableOrders) {
+        const occupied = tableOrders && tableOrders.length > 0;
+        document.getElementById('ti-title').textContent = tableName;
+        const badge = document.getElementById('ti-status-badge');
+        badge.textContent = occupied ? 'OCCUPIED' : 'OPEN • AVAILABLE';
+        badge.style.background = occupied ? 'rgba(223,62,75,0.14)' : 'rgba(46,125,82,0.14)';
+        badge.style.color = occupied ? '#C62839' : '#2E7D52';
+
+        const body = document.getElementById('ti-body');
+        if (!occupied) {
+          body.innerHTML = `<p><strong>${tableName}</strong> is currently <strong>OPEN</strong> with no active dine-in orders.</p><p style="margin-top:6px;color:#7A756E;">Open the Order Menu below to seat guests and start a new ticket for this table.</p>`;
+          document.getElementById('ti-live-link').style.display = 'none';
+        } else {
+          const totalSum = tableOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+          body.innerHTML = `
+            <div style="margin-bottom:8px;font-weight:700;color:#1E1D1B;">Currently Being Served (${tableOrders.length} active check${tableOrders.length > 1 ? 's' : ''}):</div>
+            ${tableOrders.map((o) => `
+              <div style="padding:10px 12px;border-radius:9px;background:#F7F5F0;border:1px solid #E5E0D7;margin-bottom:8px;">
+                <div style="display:flex;justify-content:space-between;font-weight:800;font-size:12.5px;color:#1E1D1B;">
+                  <span>Order #${o.order_number} &bull; ${o.station}</span>
+                  <span style="color:${o.remaining_seconds <= 0 ? '#DF3E4B' : '#2E7D52'};">${RenFoodState.formatCountdown(o.remaining_seconds)}</span>
+                </div>
+                <div style="margin-top:4px;font-size:12.5px;color:#45423D;">${RenFoodState.escapeHtml(o.items_summary)}</div>
+                <div style="margin-top:4px;font-size:11.5px;font-weight:700;color:#74706A;">${o.payment_status} &bull; $${Number(o.total).toFixed(2)}</div>
+              </div>
+            `).join('')}
+            <div style="font-weight:800;font-size:14px;color:#1E1D1B;text-align:right;">Table Total: $${totalSum.toFixed(2)}</div>
+          `;
+          document.getElementById('ti-live-link').style.display = 'inline-flex';
+        }
+        document.getElementById('ti-order-link').href = `/order-menu?table=${encodeURIComponent(tableName)}`;
+        tiModal.classList.add('open');
+      }
+
       RenFoodState.initFolderNav();
       RenFoodState.initGlobalStatus(state);
 
       // ================= LIVE SQLITE + REAL CPU TELEMETRY + COUNTDOWN TIMERS =================
-      const salesNumEl = document.querySelector('.sales-amount');
-      const salesDeltaEl = document.querySelector('.sales-delta');
-      const dashStatusEl = document.querySelector('.dash-status');
-      const tablesHeaderEl = document.querySelector('.tables-label');
-      const statusVals = document.querySelectorAll('.status-card .status-val');
+      const salesNumEl = document.getElementById('sales-figure');
+      const salesDeltaEl = document.getElementById('sales-delta');
+      const dashStatusEl = document.getElementById('dash-status');
+      const tablesHeaderEl = document.getElementById('tables-label');
+      const backlogEl = document.getElementById('backlog-status');
+      const tempEl = document.querySelector('.status-val-temp');
 
       function renderLiveHourly(hourlyRows) {
         if (!hourlyRows || !hourlyRows.length) return;
@@ -1178,7 +1095,7 @@
         const maxTot = Math.max(10, ...hourlyRows.map((h) => (h.regular_count || 0) + (h.rush_count || 0)));
         hourlyRows.forEach((d) => {
           const tot = (d.regular_count || 0) + (d.rush_count || 0);
-          const pct = tot === 0 ? 2 : Math.max(6, Math.round((tot / maxTot) * 100));
+          const pct = tot === 0 ? 3 : Math.max(8, Math.round((tot / maxTot) * 100));
           const col = document.createElement('div');
           col.className = 'bar-col';
           col.title = `${d.hour_slot}: ${tot} orders (${d.rush_count} rush • $${Number(d.sales_amount || 0).toFixed(2)})`;
@@ -1189,10 +1106,79 @@
             </div>
           `;
           col.addEventListener('click', () => {
-            RenFoodState.toast(`${d.hour_slot}: ${tot} orders (${d.rush_count} rush) • $${Number(d.sales_amount || 0).toFixed(2)}`, 'dark');
+            RenFoodState.toast(`${d.hour_slot} Volume`, 'dark', `${tot} orders (${d.rush_count} rush) • $${Number(d.sales_amount || 0).toFixed(2)}`);
           });
           barsHost.appendChild(col);
         });
+      }
+
+      function renderLiveTables(orders) {
+        const activeDineIn = (orders || []).filter((o) => o.channel === 'DINE-IN' && o.status !== 'done' && o.status !== 'settled');
+        const byTable = {};
+        activeDineIn.forEach((o) => {
+          const key = o.table_or_ref;
+          if (!byTable[key]) byTable[key] = [];
+          byTable[key].push(o);
+        });
+        const occupiedNames = Object.keys(byTable);
+        if (tablesHeaderEl) {
+          tablesHeaderEl.textContent = `TABLES: ${occupiedNames.length} / 24 OCCUPIED`;
+        }
+        // Show all occupied tables first, then fill up to 6 quick-view tables with Open tables
+        const defaults = ['Table 04', 'Table 07', 'Table 09', 'Table 12', 'Table 15', 'Table 02'];
+        const displayTables = [...occupiedNames];
+        for (const t of defaults) {
+          if (displayTables.length >= 6) break;
+          if (!displayTables.includes(t)) displayTables.push(t);
+        }
+        tablePillsHost.innerHTML = '';
+        displayTables.forEach((tbl) => {
+          const list = byTable[tbl] || [];
+          const hasOverdue = list.some((o) => o.remaining_seconds <= 0 || o.rush);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'table-pill ' + (list.length ? (hasOverdue ? 't-red' : 't-amber') : 't-green');
+          btn.title = list.length ? `Occupied • ${list[0].items_summary}` : 'Open • Click to inspect or seat';
+          btn.innerHTML = `${tbl} <span style="opacity:0.75;font-size:9.5px;margin-left:3px;">${list.length ? '●' : '○'}</span>`;
+          btn.addEventListener('click', () => openTableInspector(tbl, list));
+          tablePillsHost.appendChild(btn);
+        });
+      }
+
+      function renderLiveStaff(staffRows) {
+        staffHost.innerHTML = '';
+        const list = (staffRows || []).filter((s) => s.status !== 'cut');
+        if (!list.length) {
+          staffHost.innerHTML = `
+            <div style="padding:18px 12px;text-align:center;color:#76726D;font-size:12.5px;">
+              <div style="font-weight:800;color:#1E1D1B;margin-bottom:4px;">No Staff On Shift</div>
+              <div style="margin-bottom:10px;">Clock in staff or Load Demo Shift in /admin.</div>
+              <a href="/admin" style="display:inline-block;padding:6px 12px;border-radius:7px;background:#DF3E4B;color:#fff;font-size:11px;font-weight:800;text-decoration:none;">OPEN /ADMIN &rarr;</a>
+            </div>
+          `;
+          return;
+        }
+        list.slice(0, 4).forEach((s) => {
+          const a = document.createElement('a');
+          a.className = 'staff-item';
+          a.href = '/staff-floor';
+          const detail = s.tickets_count > 0 ? `${s.tickets_count} Orders Pending` : (s.tables_count > 0 ? `${s.tables_count} Tables` : s.section);
+          a.innerHTML = `
+            <img class="staff-avatar" src="${s.avatar || 'assets/avatar-alex.png'}" alt="${RenFoodState.escapeHtml(s.name)}" />
+            <div class="staff-meta">
+              <div class="staff-name">${RenFoodState.escapeHtml(s.name)}</div>
+              <div class="staff-sub">${RenFoodState.escapeHtml(s.role)}<br />${RenFoodState.escapeHtml(detail)}${s.status === 'break' ? ' • ON BREAK' : ''}</div>
+            </div>
+            <div style="font-size:11px;font-weight:800;color:${s.load_pct > 75 ? '#DF3E4B' : '#2E7D52'};">${s.load_pct}%</div>
+          `;
+          staffHost.appendChild(a);
+        });
+      }
+
+      function getExplodedImage(imgPath) {
+        if (!imgPath) return '';
+        if (imgPath.includes('spicy-miso-intact')) return 'assets/dishes/spicy-miso-exploded.jpg';
+        return imgPath.replace('-intact.png', '-exploded.png');
       }
 
       function renderLiveShiftQueue(orders) {
@@ -1202,7 +1188,7 @@
           queueHost.innerHTML = `
             <div style="background:#FFFFFF;border:1.5px dashed #CFCAC0;border-radius:14px;padding:34px 24px;text-align:center;color:#76726D;">
               <div style="font-size:16px;font-weight:800;color:#181815;margin-bottom:6px;">No Active Orders in Priority Queue</div>
-              <div style="font-size:12.5px;margin-bottom:14px;">Clean slate active. Place an order from the Menu or import mock orders in Admin Console.</div>
+              <div style="font-size:12.5px;margin-bottom:14px;">Clean slate active. Place an order from the Menu or Load Demo Shift in Admin Console.</div>
               <a href="/admin" style="display:inline-block;padding:8px 16px;border-radius:7px;background:#E53545;color:#FFF;font-size:11.5px;font-weight:800;text-decoration:none;letter-spacing:0.04em;">OPEN /ADMIN CONSOLE &rarr;</a>
             </div>
           `;
@@ -1211,7 +1197,7 @@
         active.forEach((o) => {
           const isOverdue = o.remaining_seconds <= 0;
           const isRush = Boolean(o.rush) || isOverdue;
-          const explodedImg = (o.dish_image || '').replace('-intact.png', '-exploded.png');
+          const explodedImg = getExplodedImage(o.dish_image);
           const timerTxt = RenFoodState.formatCountdown(o.remaining_seconds);
           const wrap = document.createElement('div');
           wrap.className = 'dish-card-wrap';
@@ -1221,8 +1207,8 @@
             <article class="dish-card">
               <div class="dish-photo-slot"></div>
               <div class="dish-info">
-                <h3 class="dish-title">${o.items_summary.split(',')[0]}</h3>
-                <p class="dish-sub">${o.table_or_ref} &bull; #${o.order_number} &bull; $${Number(o.total).toFixed(2)}</p>
+                <h3 class="dish-title">${RenFoodState.escapeHtml(o.items_summary.split(',')[0])}</h3>
+                <p class="dish-sub">${RenFoodState.escapeHtml(o.table_or_ref)} &bull; #${o.order_number} &bull; $${Number(o.total).toFixed(2)}</p>
                 <p class="dish-meta ${isOverdue ? '' : (o.remaining_seconds > 120 ? 'done' : '')}" style="font-variant-numeric:tabular-nums;">
                   ${isRush ? 'Rush • ' : ''}${timerTxt}
                 </p>
@@ -1235,7 +1221,7 @@
           `;
           wrap.querySelector('button').addEventListener('click', async () => {
             await RenFoodState.apiPost(`/api/orders/${o.id}/action`, { action: 'done' });
-            RenFoodState.toast(`Order #${o.order_number} bumped from queue!`, 'green');
+            RenFoodState.toast(`Order #${o.order_number} bumped from queue`, 'green');
             syncLiveShift();
           });
           queueHost.appendChild(wrap);
@@ -1245,36 +1231,50 @@
       async function syncLiveShift() {
         const data = await RenFoodState.fetchBootstrap();
         if (!data) return;
+        latestBootstrap = data;
         RenFoodState.updateGlobalStatusFromLive(data);
 
-        // Live Sales & Delta
+        // Live Sales & Delta (zero ghost values!)
+        const totalSales = Number(data.metrics.total_sales || 0);
         if (salesNumEl) {
-          state.salesTotal = data.metrics.total_sales;
-          salesNumEl.textContent = '$' + Number(data.metrics.total_sales).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          state.salesTotal = totalSales;
+          salesNumEl.textContent = '$' + totalSales.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
         if (salesDeltaEl) {
-          const d = data.metrics.sales_delta_pct;
-          salesDeltaEl.textContent = `${d >= 0 ? '+' : ''}${d}% vs yesterday`;
+          if (totalSales <= 0) {
+            salesDeltaEl.textContent = 'No sales recorded yet';
+          } else {
+            const d = data.metrics.sales_delta_pct;
+            salesDeltaEl.textContent = `${d >= 0 ? '+' : ''}${d}% vs yesterday`;
+          }
         }
         if (dashStatusEl) {
-          dashStatusEl.textContent = `${data.telemetry.clock_str} • SYSTEM ACTIVE`;
+          dashStatusEl.textContent = `${RenFoodState.formatPHTTime()} • SYSTEM ACTIVE`;
         }
-        if (tablesHeaderEl) {
-          tablesHeaderEl.textContent = `TABLES: ${data.metrics.open_tables} / 24 OCCUPIED`;
+        if (backlogEl) {
+          backlogEl.textContent = `${data.telemetry.backlog} (${data.telemetry.cpu_pct}% CPU)`;
+          backlogEl.style.color = data.telemetry.backlog === 'High' ? '#E84E5C' : (data.telemetry.backlog === 'Moderate' ? '#E2A33E' : '#54B96E');
         }
-        // Real CPU Telemetry -> Order Backlog & Kitchen Temp (names stay fixed!)
-        if (statusVals.length >= 2) {
-          statusVals[0].textContent = `${data.telemetry.backlog} (${data.telemetry.cpu_pct}% CPU)`;
-          statusVals[0].style.color = data.telemetry.backlog === 'High' ? '#E84E5C' : (data.telemetry.backlog === 'Moderate' ? '#E2A33E' : '#54B96E');
-          statusVals[1].textContent = `${data.telemetry.kitchen_temp_c}°C`;
+        if (tempEl) {
+          tempEl.textContent = `${data.telemetry.kitchen_temp_c}°C`;
         }
         renderLiveHourly(data.hourly_volume);
+        renderLiveTables(data.orders);
+        renderLiveStaff(data.staff);
         renderLiveShiftQueue(data.orders);
+
+        if (!firstHydrated) {
+          firstHydrated = true;
+          contentGrid.classList.remove('rfh-hydrating');
+          contentGrid.classList.add('rfh-hydrated');
+          RenFoodState.animateCards('.dish-card-wrap, .station-card, .status-dark-card');
+        }
       }
 
+      window.addEventListener('rfh:refresh', syncLiveShift);
       if (RenFoodState.isServerMode()) {
         syncLiveShift();
-        setInterval(syncLiveShift, 1000);
+        setInterval(syncLiveShift, 1500);
       }
     })();
   </script>

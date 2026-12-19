@@ -537,13 +537,13 @@
     <!-- LEFT SIDEBAR -->
     <aside class="sidebar">
       <div class="brand-block">
-        <a href="order-menu.html" title="Customer Ordering Screen">
+        <a href="/order-menu" title="Customer Ordering Screen">
           <img class="brand-logo" src="assets/logo-dark-bg.png" alt="RenFOODHaus" />
         </a>
         <div class="brand-sub">STOCK VAULT &bull; TERMINAL 04</div>
       </div>
 
-      <div class="manager-row" id="manager-profile" title="Click to sign out / switch staff">
+      <div class="manager-row" id="manager-profile" title="Open Comms Inbox">
         <img class="manager-avatar" src="assets/avatar-alex.png" alt="Alex M." />
         <div>
           <div class="manager-name">Alex M.</div>
@@ -553,9 +553,9 @@
 
       <div class="vault-stats">
         <div class="section-eyebrow">VAULT HEALTH</div>
-        <div class="vault-metric red" id="stat-86">3 ITEMS 86'D</div>
-        <div class="vault-metric amber" id="stat-low">4 LOW PAR</div>
-        <div class="vault-metric green" id="stat-stocked">92% STOCKED</div>
+        <div class="vault-metric red" id="stat-86">0 ITEMS 86'D</div>
+        <div class="vault-metric amber" id="stat-low">0 LOW PAR</div>
+        <div class="vault-metric green" id="stat-stocked">100% STOCKED</div>
       </div>
 
       <div class="command-bar">
@@ -605,82 +605,97 @@
 
     <!-- RIGHT WORKSPACE -->
     <main class="workspace">
-      <div class="top-status-bar" id="top-status-bar">11:42 AM &bull; 4 OVERDUE &bull; 10 PENDING</div>
+      <div class="top-status-bar" id="top-status-bar">--:-- -- &bull; 0 OVERDUE &bull; 0 PENDING</div>
       <nav class="top-nav-shell" aria-label="Dashboard sections">
-        <a class="nav-tab" href="shift-overview.html">Shift Overview</a>
-        <a class="nav-tab" href="kitchen-queue.html">Kitchen Queue</a>
-        <a class="nav-tab" href="staff-floor.html">Staff Floor</a>
-        <a class="nav-tab active" href="inventory.html">Inventory &amp; 86</a>
-        <a class="nav-tab" href="live-orders.html">Live Orders</a>
+        <a class="nav-tab" href="/shift-overview">Shift Overview</a>
+        <a class="nav-tab" href="/kitchen-queue">Kitchen Queue</a>
+        <a class="nav-tab" href="/staff-floor">Staff Floor</a>
+        <a class="nav-tab active" href="/inventory">Inventory &amp; 86</a>
+        <a class="nav-tab" href="/live-orders">Live Orders</a>
       </nav>
 
       <div class="page-header-row">
         <h1 class="page-heading">INVENTORY &amp; 86</h1>
         <div class="live-meta">
-          11:42 AM &bull; <span class="locked" id="hdr-locked">3 LOCKED</span> &bull; <span class="lowpar" id="hdr-low">4 LOW PAR</span>
+          <span id="inv-clock">--:-- --</span> &bull; <span class="locked" id="hdr-locked">0 LOCKED</span> &bull; <span class="lowpar" id="hdr-low">0 LOW PAR</span>
         </div>
       </div>
 
-      <section class="inv-list" id="inv-list"></section>
+      <section class="inv-list rfh-hydrating" id="inv-list"></section>
     </main>
+  </div>
+
+  <!-- Purchase Order Modal -->
+  <div id="po-modal-bg" style="position:fixed;inset:0;z-index:10010;background:rgba(15,15,18,0.45);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px;">
+    <div style="width:min(440px,100%);background:#FFFFFF;border-radius:16px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,0.32);display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:16px;font-weight:900;color:#181815;text-transform:uppercase;">DISPATCH PURCHASE ORDER (+PO)</h3>
+        <button type="button" id="po-close" style="background:#F2EFEA;border:none;width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:800;">✕</button>
+      </div>
+      <div id="po-item-summary" style="font-size:13px;font-weight:700;color:#E53545;background:#FDF2F3;padding:9px 12px;border-radius:8px;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:#6E6A64;">
+          ORDER QUANTITY
+          <input id="po-qty" type="number" min="1" value="25" style="height:36px;padding:0 10px;border-radius:8px;border:1px solid #D5D0C7;font-size:13px;font-weight:700;" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:#6E6A64;">
+          SUPPLIER
+          <input id="po-supplier" type="text" value="RenFood Wholesale Supply" style="height:36px;padding:0 10px;border-radius:8px;border:1px solid #D5D0C7;font-size:13px;" />
+        </label>
+      </div>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:#6E6A64;">
+        DELIVERY NOTES (OPTIONAL)
+        <input id="po-notes" type="text" placeholder="Urgent morning drop before 10 AM..." style="height:36px;padding:0 10px;border-radius:8px;border:1px solid #D5D0C7;font-size:13px;" />
+      </label>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button type="button" id="po-cancel" style="padding:9px 14px;border-radius:8px;border:1px solid #D5D0C7;background:#fff;font-weight:700;font-size:12px;cursor:pointer;">Cancel</button>
+        <button type="button" id="po-submit" style="padding:9px 16px;border-radius:8px;border:none;background:#E53545;color:#fff;font-weight:800;font-size:12px;cursor:pointer;">SEND PO TO COMMS &rarr;</button>
+      </div>
+    </div>
   </div>
 
   <script src="app-state.js"></script>
   <script>
     (function () {
-      const items = [
-        {
-          id: 'chashu',
-          name: 'Chashu Pork Belly',
-          category: 'Ramen Protein',
-          par: 40,
-          qty: 6,
-          lastQty: 6,
-          locked: false,
-          img: 'assets/dishes/inv-chashu.png'
-        },
-        {
-          id: 'noodles',
-          name: 'House-Made Noodles',
-          category: 'Dry & Fresh',
-          par: 60,
-          qty: 48,
-          lastQty: 48,
-          locked: false,
-          img: 'assets/dishes/inv-noodles.png'
-        },
-        {
-          id: 'eggs',
-          name: 'Ajitama Soft Eggs',
-          category: 'Toppings',
-          par: 30,
-          qty: 0,
-          lastQty: 12,
-          locked: true,
-          img: 'assets/dishes/inv-eggs.png'
-        },
-        {
-          id: 'mayu',
-          name: 'Black Garlic Mayu',
-          category: 'Sauces & Oils',
-          par: 25,
-          qty: 5,
-          lastQty: 5,
-          locked: false,
-          img: 'assets/dishes/inv-mayu.png'
-        }
-      ];
-
+      let items = [];
+      let activePoItem = null;
+      let firstHydrated = false;
       const listEl = document.getElementById('inv-list');
+      const poModal = document.getElementById('po-modal-bg');
+
+      function openPoModal(item) {
+        activePoItem = item;
+        document.getElementById('po-item-summary').textContent = `${item.name} • Current: ${item.qty} / Par ${item.par}`;
+        document.getElementById('po-qty').value = String(Math.max(10, item.par - item.qty));
+        document.getElementById('po-notes').value = '';
+        poModal.style.display = 'flex';
+      }
+      function closePoModal() { poModal.style.display = 'none'; activePoItem = null; }
+      document.getElementById('po-close').addEventListener('click', closePoModal);
+      document.getElementById('po-cancel').addEventListener('click', closePoModal);
+      poModal.addEventListener('click', (e) => { if (e.target === poModal) closePoModal(); });
+
+      document.getElementById('po-submit').addEventListener('click', async () => {
+        if (!activePoItem) return;
+        const order_qty = Math.max(1, parseInt(document.getElementById('po-qty').value, 10) || activePoItem.par);
+        const supplier = document.getElementById('po-supplier').value.trim() || 'RenFood Wholesale Supply';
+        const notes = document.getElementById('po-notes').value.trim();
+        const res = await RenFoodState.apiPostFull(`/api/inventory/${encodeURIComponent(activePoItem.id)}/po`, { order_qty, supplier, notes });
+        if (res.ok) {
+          RenFoodState.toast(`${res.data.po_num} sent for ${activePoItem.name}`, 'green', `Open Comms Inbox to mark PO Received & auto-restock.`);
+          closePoModal();
+          syncLiveInventory();
+        } else {
+          RenFoodState.toast('PO dispatch failed', 'red', res.error || 'Server error');
+        }
+      });
 
       function updateCounters() {
-        const lockedVisible = items.filter((i) => i.locked || i.qty === 0).length;
-        const lowVisible = items.filter((i) => !i.locked && i.qty > 0 && i.qty / i.par <= 0.30).length;
-        // Offset by +2 background vault items so initial screen matches PDF (3 LOCKED / 4 LOW PAR) and stays live!
-        const totalLocked = lockedVisible + 2;
-        const totalLow = lowVisible + 2;
-        const stockedPct = Math.max(60, Math.min(100, Math.round(98 - totalLocked * 2)));
+        const totalLocked = items.filter((i) => i.is_86 || i.qty <= 0).length;
+        const totalLow = items.filter((i) => !i.is_86 && i.qty > 0 && i.qty / i.par <= 0.35).length;
+        const stockedPct = items.length ? Math.round(((items.length - totalLocked) / items.length) * 100) : 0;
 
+        document.getElementById('inv-clock').textContent = RenFoodState.formatPHTTime();
         document.getElementById('stat-86').textContent = `${totalLocked} ITEMS 86'D`;
         document.getElementById('stat-low').textContent = `${totalLow} LOW PAR`;
         document.getElementById('stat-stocked').textContent = `${stockedPct}% STOCKED`;
@@ -690,9 +705,20 @@
 
       function renderRows() {
         listEl.innerHTML = '';
+        if (!items.length) {
+          listEl.innerHTML = `
+            <div style="background:#FFFFFF;border:1.5px dashed #CFCAC0;border-radius:14px;padding:44px 24px;text-align:center;color:#76726D;">
+              <div style="font-size:17px;font-weight:900;color:#181815;margin-bottom:6px;">STOCK VAULT EMPTY</div>
+              <div style="font-size:13px;margin-bottom:16px;">Add stock items or click Load Demo Shift in /admin.</div>
+              <a href="/admin" style="display:inline-block;padding:9px 18px;border-radius:8px;background:#E53545;color:#fff;font-size:12px;font-weight:800;text-decoration:none;">OPEN /ADMIN &rarr;</a>
+            </div>
+          `;
+          updateCounters();
+          return;
+        }
         items.forEach((item) => {
-          const isLocked = item.locked || item.qty <= 0;
-          const ratio = item.qty / item.par;
+          const isLocked = Boolean(item.is_86) || item.qty <= 0;
+          const ratio = item.par > 0 ? item.qty / item.par : 0;
           const isHealthy = !isLocked && ratio > 0.35;
           const filledSegs = isLocked ? 0 : Math.max(1, Math.min(6, Math.round(ratio * 6)));
           const segClass = isLocked ? 'locked-empty' : (isHealthy ? 'green' : 'amber');
@@ -706,10 +732,10 @@
           const row = document.createElement('article');
           row.className = `inv-row ${isLocked ? 'locked-row' : ''}`;
           row.innerHTML = `
-            <img class="inv-photo" src="${item.img}" alt="${item.name}" />
+            <img class="inv-photo" src="${item.image || 'assets/dishes/inv-chashu.png'}" alt="${RenFoodState.escapeHtml(item.name)}" />
             <div class="inv-info">
-              <div class="inv-name">${item.name}</div>
-              <div class="inv-sub">${item.category} &bull; ${isLocked ? 'Out of Stock' : `Par ${item.par}`}</div>
+              <div class="inv-name">${RenFoodState.escapeHtml(item.name)}</div>
+              <div class="inv-sub">${RenFoodState.escapeHtml(item.category)} &bull; ${isLocked ? 'Out of Stock' : `Par ${item.par}`}</div>
               <div class="meter-row">
                 <div class="meter-segs">${segsHtml}</div>
                 <span class="meter-label ${lblClass}">${item.qty} left</span>
@@ -718,7 +744,7 @@
 
             ${isLocked
               ? `<span class="locked-pill">86'D &bull; LOCKED</span>`
-              : `<div class="qty-stepper" aria-label="${item.name} quantity">
+              : `<div class="qty-stepper" aria-label="${RenFoodState.escapeHtml(item.name)} quantity">
                   <button type="button" class="step-btn" data-act="dec" data-id="${item.id}" aria-label="Decrease">&minus;</button>
                   <span class="qty-val">${item.qty}</span>
                   <button type="button" class="step-btn" data-act="inc" data-id="${item.id}" aria-label="Increase">+</button>
@@ -735,70 +761,93 @@
         updateCounters();
       }
 
-      listEl.addEventListener('click', (e) => {
+      listEl.addEventListener('click', async (e) => {
         const btn = e.target.closest('button[data-act]');
         if (!btn) return;
         const item = items.find((x) => x.id === btn.dataset.id);
         if (!item) return;
         const act = btn.dataset.act;
 
-        if (act === 'inc') {
-          item.qty = Math.min(item.par * 2, item.qty + 1);
-          item.lastQty = item.qty;
-          item.locked = false;
-        } else if (act === 'dec') {
-          item.qty = Math.max(0, item.qty - 1);
-          if (item.qty === 0) {
-            item.locked = true;
-            RenFoodState.toast(`${item.name} hit 0 — auto-86'd across all POS terminals`, 'red');
-          } else {
-            item.lastQty = item.qty;
-          }
-        } else if (act === 'toggle86') {
-          if (item.locked || item.qty === 0) {
-            item.locked = false;
-            item.qty = Math.max(item.lastQty || 10, 10);
-            RenFoodState.toast(`${item.name} restored to live menu (${item.qty} portions)`, 'green');
-          } else {
-            item.lastQty = item.qty;
-            item.qty = 0;
-            item.locked = true;
-            RenFoodState.toast(`${item.name} 86'd & locked across all terminals`, 'red');
-          }
-        } else if (act === 'po') {
-          RenFoodState.toast(`Purchase Order queued for ${item.name} (Par ${item.par})`, 'dark');
+        if (act === 'po') {
+          openPoModal(item);
           return;
         }
-        if (RenFoodState.isServerMode()) {
-          RenFoodState.apiPatch(`/api/inventory/${item.id}`, { qty: item.qty, is_86: item.locked ? 1 : 0 });
+        let nextQty = item.qty;
+        let next86 = item.is_86 ? 1 : 0;
+        if (act === 'inc') {
+          nextQty = Math.min(item.par * 2, item.qty + 1);
+          next86 = 0;
+        } else if (act === 'dec') {
+          nextQty = Math.max(0, item.qty - 1);
+          if (nextQty === 0) {
+            next86 = 1;
+            RenFoodState.toast(`${item.name} hit 0 — auto-86'd`, 'red', '86 Notice dispatched to Floor Comms.');
+          }
+        } else if (act === 'toggle86') {
+          if (item.is_86 || item.qty === 0) {
+            next86 = 0;
+            nextQty = Math.max(item.qty, Math.round(item.par * 0.5) || 10);
+            RenFoodState.toast(`${item.name} restored (${nextQty} units)`, 'green', 'Restock notice sent to Floor Comms.');
+          } else {
+            next86 = 1;
+            nextQty = 0;
+            RenFoodState.toast(`${item.name} 86'd & locked`, 'red', 'Linked menu dishes disabled & Comms alerted.');
+          }
         }
-        renderRows();
+        await RenFoodState.apiPatch(`/api/inventory/${encodeURIComponent(item.id)}`, { qty: nextQty, is_86: next86 });
+        syncLiveInventory();
       });
 
       document.querySelectorAll('.cmd-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           const cmd = btn.dataset.cmd;
+          if (!items.length) {
+            RenFoodState.toast('Stock Vault is empty', 'amber', 'Load Demo Shift or add items in /admin first.');
+            return;
+          }
           if (cmd === 'delivery') {
-            items.forEach((i) => {
-              if (!i.locked && i.qty < i.par) i.qty = Math.min(i.par, i.qty + 10);
-            });
-            renderRows();
-            RenFoodState.toast('Delivery crate logged — stock levels replenished (+10)', 'green');
+            const lowItems = items.filter((i) => i.qty < i.par);
+            if (!lowItems.length) {
+              RenFoodState.toast('All items are already at or above Par', 'dark');
+              return;
+            }
+            for (const i of lowItems) {
+              await RenFoodState.apiPatch(`/api/inventory/${encodeURIComponent(i.id)}`, { qty: Math.min(i.par, i.qty + 10), is_86: 0 });
+            }
+            RenFoodState.toast(`Delivery logged (+10 to ${lowItems.length} items)`, 'green');
+            syncLiveInventory();
           } else if (cmd === 'waste') {
-            RenFoodState.toast('Waste & spoilage log opened for Terminal 04', 'dark');
+            RenFoodState.openComms('compose', {
+              category: 'ALERT',
+              recipient: 'Kitchen Head & Inventory',
+              subject: 'Waste & Spoilage Log Report',
+              body: 'Item: \nQuantity wasted: \nReason: '
+            });
           } else if (cmd === 'restock') {
-            RenFoodState.toast('Vendor Restock PO dispatched for all low-par items', 'red');
+            const needPo = items.filter((i) => i.is_86 || i.qty / i.par <= 0.35);
+            if (!needPo.length) {
+              RenFoodState.toast('No low-par items need restocking', 'dark');
+              return;
+            }
+            for (const i of needPo) {
+              await RenFoodState.apiPostFull(`/api/inventory/${encodeURIComponent(i.id)}/po`, {
+                order_qty: Math.max(10, i.par - i.qty),
+                supplier: 'RenFood Wholesale Supply'
+              });
+            }
+            RenFoodState.toast(`Dispatched ${needPo.length} Vendor Restock POs`, 'green', 'Review & receive them in Comms Inbox.');
+            syncLiveInventory();
           } else if (cmd === 'sync') {
-            RenFoodState.toast('All dining & kiosk POS terminals synced with Stock Vault', 'green');
+            await syncLiveInventory();
+            RenFoodState.toast('All dining & kiosk terminals synced', 'green');
           }
         });
       });
 
       document.getElementById('manager-profile').addEventListener('click', () => {
-        window.location.href = 'order-menu.html#login-video-section';
+        RenFoodState.openComms('inbox');
       });
 
-      renderRows();
       RenFoodState.initFolderNav();
       RenFoodState.initGlobalStatus();
 
@@ -806,18 +855,20 @@
         const data = await RenFoodState.fetchBootstrap();
         if (!data || !data.inventory) return;
         RenFoodState.updateGlobalStatusFromLive(data);
-        data.inventory.forEach((srv) => {
-          const local = items.find((i) => i.id === srv.id);
-          if (local) {
-            local.qty = srv.qty;
-            local.locked = Boolean(srv.is_86);
-          }
-        });
+        items = data.inventory;
         renderRows();
+        if (!firstHydrated) {
+          firstHydrated = true;
+          listEl.classList.remove('rfh-hydrating');
+          listEl.classList.add('rfh-hydrated');
+          RenFoodState.animateCards('.inv-row');
+        }
       }
+
+      window.addEventListener('rfh:refresh', syncLiveInventory);
       if (RenFoodState.isServerMode()) {
         syncLiveInventory();
-        setInterval(syncLiveInventory, 2000);
+        setInterval(syncLiveInventory, 2500);
       }
     })();
   </script>

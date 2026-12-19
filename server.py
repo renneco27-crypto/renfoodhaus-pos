@@ -6,18 +6,24 @@ import random
 import sqlite3
 import time
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import httpx
 import openpyxl
 import psutil
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+
+PHT = timezone(timedelta(hours=8))
+
+
+def now_pht() -> datetime:
+    return datetime.now(PHT)
 
 ROOT_DIR = Path(__file__).resolve().parent
 DB_PATH = ROOT_DIR / "ramenhaus.db"
@@ -87,21 +93,32 @@ DEFAULT_INVENTORY = [
     ("noodles", "House-Made Noodles", "Dry & Fresh", 60, 48, 0, "assets/dishes/inv-noodles.png"),
     ("eggs", "Ajitama Soft Eggs", "Toppings", 30, 0, 1, "assets/dishes/inv-eggs.png"),
     ("mayu", "Black Garlic Mayu", "Sauces & Oils", 25, 5, 0, "assets/dishes/inv-mayu.png"),
+    ("salmon", "Fresh Atlantic Salmon", "Sushi & Sashimi", 30, 18, 0, "assets/dishes/salmon-roll.webp"),
+    ("yuzu", "Yuzu Craft Syrup", "Beverage Bar", 40, 26, 0, "assets/dishes/yuzu-soda.webp"),
+    ("matcha", "Ceremonial Uji Matcha", "Beverage Bar", 35, 22, 0, "assets/dishes/iced-matcha.webp"),
 ]
 
 DEFAULT_MENU = [
-    ("sig-tonkotsu", "Signature Tonkotsu", "Ramen", "Ramen Line", 16.50, 480, "Chashu Pork Belly", 0, "assets/dishes/lo-tonkotsu.png"),
-    ("spicy-miso", "Spicy Miso Ramen", "Ramen", "Ramen Line", 16.50, 420, "House-Made Noodles", 0, "assets/dishes/kq-112-spicy-miso.png"),
+    ("sig-tonkotsu", "Signature Tonkotsu", "Ramen", "Ramen Line", 16.50, 480, "Chashu Pork Belly", 0, "assets/dishes/tonkotsu-intact.png"),
+    ("spicy-miso", "Spicy Miso Ramen", "Ramen", "Ramen Line", 16.50, 420, "House-Made Noodles", 0, "assets/dishes/spicy-miso-intact.png"),
     ("black-garlic", "Black Garlic Ramen", "Ramen", "Ramen Line", 17.00, 450, "Black Garlic Mayu", 0, "assets/dishes/kq-121-black-garlic.png"),
-    ("salmon-roll", "Salmon Roll", "Sushi", "Sushi Bar", 12.50, 300, "Fresh Salmon", 0, "assets/dishes/dragon-sushi-intact.png"),
-    ("crispy-gyoza", "Crispy Gyoza", "Sides", "Appetizer", 9.00, 300, "Pork Filling", 0, "assets/dishes/lo-gyoza.png"),
-    ("takoyaki", "Osaka Takoyaki", "Sides", "Appetizer", 8.50, 240, "Octopus Batter", 1, "assets/dishes/takoyaki-intact.png"),
-    ("yuzu-soda", "Yuzu Soda", "Drinks", "Bar", 4.50, 60, "Yuzu Syrup", 0, "assets/dishes/mango-sticky-intact.png"),
-    ("iced-matcha", "Iced Matcha", "Drinks", "Bar", 5.50, 90, "Uji Matcha", 0, "assets/dishes/mango-sticky-intact.png"),
+    ("salmon-roll", "Salmon Roll", "Sushi", "Sushi Bar", 12.50, 300, "Fresh Atlantic Salmon", 0, "assets/dishes/salmon-roll.webp"),
+    ("crispy-gyoza", "Crispy Gyoza", "Sides", "Appetizer", 9.00, 300, "Pork Filling", 0, "assets/dishes/gyoza-intact.png"),
+    ("takoyaki", "Osaka Takoyaki", "Sides", "Appetizer", 8.50, 240, "Octopus Batter", 0, "assets/dishes/takoyaki-intact.png"),
+    ("yuzu-soda", "Yuzu Soda", "Drinks", "Bar", 4.50, 60, "Yuzu Craft Syrup", 0, "assets/dishes/yuzu-soda.webp"),
+    ("iced-matcha", "Iced Matcha", "Drinks", "Bar", 5.50, 90, "Ceremonial Uji Matcha", 0, "assets/dishes/iced-matcha.webp"),
 ]
 
+VALID_STAFF_PINS = {
+    "408219": {"staffId": "408219", "name": "Alex M.", "role": "Shift Manager", "terminal": "TERMINAL 04", "avatar": "assets/avatar-alex.png"},
+    "102488": {"staffId": "102488", "name": "Maya L.", "role": "Server", "terminal": "TERMINAL 02", "avatar": "assets/avatar-maya.png"},
+    "204910": {"staffId": "204910", "name": "Ken J.", "role": "Cashier", "terminal": "REGISTER 01", "avatar": "assets/avatar-ken.png"},
+    "309512": {"staffId": "309512", "name": "Chef Hiro", "role": "Kitchen Head", "terminal": "KITCHEN KDS", "avatar": "assets/avatar-hiro.png"},
+    "501234": {"staffId": "501234", "name": "Marcus T.", "role": "Server", "terminal": "TERMINAL 03", "avatar": "assets/avatar-marcus.png"},
+}
+
 ALLOWED_ADMIN_TABLES = {
-    "orders", "order_items", "staff", "inventory", "menu_items", "hourly_volume", "system_state"
+    "orders", "order_items", "staff", "inventory", "menu_items", "hourly_volume", "system_state", "messages"
 }
 
 
@@ -196,31 +213,56 @@ def init_db() -> None:
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            category TEXT NOT NULL DEFAULT 'BROADCAST',
+            sender TEXT NOT NULL DEFAULT 'Alex M. (Shift Manager)',
+            recipient TEXT NOT NULL DEFAULT 'All Floor & Kitchen',
+            subject TEXT NOT NULL,
+            body TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'unread',
+            meta_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL
+        );
         """
     )
 
-    # Seed defaults if empty
-    if cur.execute("SELECT COUNT(*) FROM staff").fetchone()[0] == 0:
-        cur.executemany(
-            "INSERT INTO staff VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            DEFAULT_STAFF,
-        )
-    if cur.execute("SELECT COUNT(*) FROM inventory").fetchone()[0] == 0:
-        cur.executemany(
-            "INSERT INTO inventory VALUES (?,?,?,?,?,?,?)",
-            DEFAULT_INVENTORY,
-        )
-    if cur.execute("SELECT COUNT(*) FROM menu_items").fetchone()[0] == 0:
-        cur.executemany(
-            "INSERT INTO menu_items VALUES (?,?,?,?,?,?,?,?,?)",
-            DEFAULT_MENU,
-        )
-    if cur.execute("SELECT COUNT(*) FROM hourly_volume").fetchone()[0] == 0:
-        for idx, (slot, reg, rush, sales) in enumerate(DEFAULT_HOURLY):
-            cur.execute(
-                "INSERT INTO hourly_volume (hour_slot, sort_order, regular_count, rush_count, sales_amount) VALUES (?,?,?,?,?)",
-                (slot, idx, reg, rush, sales),
+    already_initialized = cur.execute("SELECT COUNT(*) FROM system_state WHERE key='initialized'").fetchone()[0] > 0
+
+    # Seed defaults ONLY on very first boot so user-cleared tables stay empty across restarts
+    if not already_initialized:
+        if cur.execute("SELECT COUNT(*) FROM staff").fetchone()[0] == 0:
+            cur.executemany(
+                "INSERT INTO staff VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                DEFAULT_STAFF,
             )
+        if cur.execute("SELECT COUNT(*) FROM inventory").fetchone()[0] == 0:
+            cur.executemany(
+                "INSERT INTO inventory VALUES (?,?,?,?,?,?,?)",
+                DEFAULT_INVENTORY,
+            )
+        if cur.execute("SELECT COUNT(*) FROM menu_items").fetchone()[0] == 0:
+            cur.executemany(
+                "INSERT INTO menu_items VALUES (?,?,?,?,?,?,?,?,?)",
+                DEFAULT_MENU,
+            )
+        if cur.execute("SELECT COUNT(*) FROM hourly_volume").fetchone()[0] == 0:
+            for idx, (slot, reg, rush, sales) in enumerate(DEFAULT_HOURLY):
+                cur.execute(
+                    "INSERT INTO hourly_volume (hour_slot, sort_order, regular_count, rush_count, sales_amount) VALUES (?,?,?,?,?)",
+                    (slot, idx, reg, rush, sales),
+                )
+    else:
+        # Ensure new inventory items (salmon, yuzu, matcha) & updated dish images are migrated cleanly
+        for inv_row in DEFAULT_INVENTORY:
+            cur.execute("INSERT OR IGNORE INTO inventory VALUES (?,?,?,?,?,?,?)", inv_row)
+        for m_row in DEFAULT_MENU:
+            cur.execute("INSERT OR IGNORE INTO menu_items VALUES (?,?,?,?,?,?,?,?,?)", m_row)
+        cur.execute("UPDATE menu_items SET image='assets/dishes/spicy-miso-intact.png' WHERE id='spicy-miso'")
+        cur.execute("UPDATE menu_items SET image='assets/dishes/salmon-roll.webp', linked_stock='Fresh Atlantic Salmon' WHERE id='salmon-roll'")
+        cur.execute("UPDATE menu_items SET image='assets/dishes/yuzu-soda.webp', linked_stock='Yuzu Craft Syrup' WHERE id='yuzu-soda'")
+        cur.execute("UPDATE menu_items SET image='assets/dishes/iced-matcha.webp', linked_stock='Ceremonial Uji Matcha' WHERE id='iced-matcha'")
 
     defaults_sys = {
         "speed_multiplier": "1",
@@ -232,8 +274,7 @@ def init_db() -> None:
     for k, v in defaults_sys.items():
         cur.execute("INSERT OR IGNORE INTO system_state (key, value) VALUES (?,?)", (k, v))
 
-    # Seed demo orders on very first boot unless DB already initialized
-    if cur.execute("SELECT COUNT(*) FROM system_state WHERE key='initialized'").fetchone()[0] == 0:
+    if not already_initialized:
         cur.execute("INSERT INTO system_state (key, value) VALUES ('initialized', '1')")
         conn.commit()
         seed_demo_orders(conn)
@@ -242,9 +283,26 @@ def init_db() -> None:
     conn.close()
 
 
+def insert_message(
+    conn: sqlite3.Connection,
+    category: str,
+    subject: str,
+    body: str,
+    sender: str = "Alex M. (Shift Manager)",
+    recipient: str = "All Floor & Kitchen",
+    meta: Optional[Dict[str, Any]] = None,
+) -> int:
+    iso = now_pht().strftime("%I:%M %p • %b %d").lstrip("0")
+    cur = conn.execute(
+        "INSERT INTO messages (category, sender, recipient, subject, body, status, meta_json, created_at) VALUES (?,?,?,?,?,?,?,?)",
+        (category.upper(), sender, recipient, subject, body, "unread", json.dumps(meta or {}), iso),
+    )
+    return cur.lastrowid
+
+
 def seed_demo_orders(conn: sqlite3.Connection) -> None:
     now = time.time()
-    iso = datetime.now().isoformat(timespec="seconds")
+    iso = now_pht().isoformat(timespec="seconds")
     cur = conn.cursor()
     cur.execute("DELETE FROM order_items")
     cur.execute("DELETE FROM orders")
@@ -258,7 +316,7 @@ def seed_demo_orders(conn: sqlite3.Connection) -> None:
         ),
         (
             112, "DELIVERY", "#409", "RAMEN & SUSHI", "pending", "PAID • COURIER HERE", 0, 0, 39.00,
-            420, 258.0, 0, now, iso, "assets/dishes/kq-112-spicy-miso.png",
+            420, 258.0, 0, now, iso, "assets/dishes/spicy-miso-intact.png",
             "1x Spicy Miso Ramen, 1x Salmon Roll, 1x Karaage Chicken",
             [("Spicy Miso Ramen", 1, 16.50), ("Salmon Roll", 1, 12.50), ("Karaage Chicken", 1, 10.00)],
         ),
@@ -304,6 +362,43 @@ def seed_demo_orders(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def seed_demo_all(conn: sqlite3.Connection) -> None:
+    """Restore EVERYTHING for a complete demo shift: staff, inventory, menu, orders, hourly volume, messages."""
+    cur = conn.cursor()
+    cur.execute("DELETE FROM staff")
+    cur.executemany("INSERT INTO staff VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", DEFAULT_STAFF)
+
+    cur.execute("DELETE FROM inventory")
+    cur.executemany("INSERT INTO inventory VALUES (?,?,?,?,?,?,?)", DEFAULT_INVENTORY)
+
+    cur.execute("DELETE FROM menu_items")
+    cur.executemany("INSERT INTO menu_items VALUES (?,?,?,?,?,?,?,?,?)", DEFAULT_MENU)
+
+    cur.execute("INSERT OR REPLACE INTO system_state VALUES ('speed_multiplier', '1')")
+    cur.execute("INSERT OR REPLACE INTO system_state VALUES ('throttle_until', '0')")
+    cur.execute("INSERT OR REPLACE INTO system_state VALUES ('last_broadcast', '')")
+    cur.execute("INSERT OR REPLACE INTO system_state VALUES ('broadcast_at', '0')")
+
+    cur.execute("DELETE FROM messages")
+    insert_message(
+        conn,
+        "SHIFT",
+        "Demo Shift Initialized — Dinner Service Ready",
+        "All 4 staff members clocked in, 7 stock items loaded, 8 menu dishes synced, and 4 live orders queued.",
+        sender="System",
+        recipient="All Floor & Kitchen",
+    )
+    insert_message(
+        conn,
+        "86",
+        "Stock Alert: Ajitama Soft Eggs (0 / 30)",
+        "Ajitama Soft Eggs hit 0 units and was automatically marked 86'd. Submit a +PO from Inventory to restock.",
+        sender="Inventory Watch",
+        recipient="Kitchen Head & Purchasing",
+    )
+    seed_demo_orders(conn)
+
+
 def get_sys_map(conn: sqlite3.Connection) -> Dict[str, str]:
     rows = conn.execute("SELECT key, value FROM system_state").fetchall()
     return {r["key"]: r["value"] for r in rows}
@@ -339,11 +434,17 @@ def pick_dish_image(text: str) -> str:
     if "gyoza" in low:
         return "assets/dishes/gyoza-intact.png"
     if "spicy miso" in low or "miso" in low:
-        return "assets/dishes/kq-112-spicy-miso.png"
+        return "assets/dishes/spicy-miso-intact.png"
     if "black garlic" in low:
         return "assets/dishes/kq-121-black-garlic.png"
-    if "sushi" in low or "salmon" in low or "dragon" in low:
-        return "assets/dishes/dragon-sushi-intact.png"
+    if "salmon" in low:
+        return "assets/dishes/salmon-roll.webp"
+    if "sushi" in low or "dragon" in low:
+        return "assets/dishes/sushi-intact.png"
+    if "yuzu" in low or "soda" in low or "ramune" in low:
+        return "assets/dishes/yuzu-soda.webp"
+    if "matcha" in low:
+        return "assets/dishes/iced-matcha.webp"
     if "takoyaki" in low:
         return "assets/dishes/takoyaki-intact.png"
     if "tom yum" in low:
@@ -367,7 +468,8 @@ def build_telemetry(conn: sqlite3.Connection) -> Dict[str, Any]:
         "mem_pct": mem,
         "kitchen_temp_c": temp_c,
         "backlog": backlog,
-        "clock_str": datetime.now().strftime("%I:%M %p").lstrip("0"),
+        "clock_str": now_pht().strftime("%I:%M %p").lstrip("0"),
+        "timezone": "Asia/Manila (PHT)",
         "db_file": "ramenhaus.db",
     }
 
@@ -412,14 +514,16 @@ def api_bootstrap():
         inventory = [dict(r) for r in conn.execute("SELECT * FROM inventory ORDER BY rowid ASC").fetchall()]
         menu_items = [dict(r) for r in conn.execute("SELECT * FROM menu_items ORDER BY rowid ASC").fetchall()]
         hourly = [dict(r) for r in conn.execute("SELECT * FROM hourly_volume ORDER BY sort_order ASC").fetchall()]
+        messages = [dict(r) for r in conn.execute("SELECT * FROM messages ORDER BY id DESC LIMIT 60").fetchall()]
+        unread_messages = sum(1 for m in messages if m["status"] == "unread")
         sys_map = get_sys_map(conn)
         telemetry = build_telemetry(conn)
 
         hourly_sales = sum(float(h["sales_amount"]) for h in hourly)
-        order_sales = sum(float(o["total"]) for o in orders)
+        order_sales = sum(float(o["total"]) for o in orders if o["payment_status"] != "VOIDED / REFUNDED")
         total_sales = round(hourly_sales if hourly_sales > 0 else order_sales, 2)
         yesterday = float(sys_map.get("yesterday_sales", "11819.37") or 11819.37)
-        delta_pct = round(((total_sales - yesterday) / yesterday) * 100.0, 1) if yesterday > 0 else 0.0
+        delta_pct = round(((total_sales - yesterday) / yesterday) * 100.0, 1) if (yesterday > 0 and total_sales > 0) else 0.0
 
         active_orders = [o for o in orders if o["status"] not in ("done", "settled")]
         overdue_cnt = sum(1 for o in active_orders if o["status"] == "overdue" or o["remaining_seconds"] <= 0)
@@ -427,11 +531,16 @@ def api_bootstrap():
         unpaid_total = round(sum(float(o["total"]) for o in orders if o["payment_status"] == "UNPAID"), 2)
         open_tables = len({o["table_or_ref"] for o in active_orders if o["channel"] == "DINE-IN"})
 
+        throttle_until = float(sys_map.get("throttle_until", "0") or 0)
+        throttle_remaining = max(0, int(round(throttle_until - time.time())))
+
         return {
             "telemetry": telemetry,
             "system": {
                 "speed_multiplier": int(float(sys_map.get("speed_multiplier", "1"))),
-                "throttle_until": float(sys_map.get("throttle_until", "0")),
+                "throttle_until": throttle_until,
+                "throttle_active": throttle_remaining > 0,
+                "throttle_remaining_sec": throttle_remaining,
                 "last_broadcast": sys_map.get("last_broadcast", ""),
                 "broadcast_at": float(sys_map.get("broadcast_at", "0")),
             },
@@ -443,13 +552,119 @@ def api_bootstrap():
                 "active_order_count": len(active_orders),
                 "unpaid_total": unpaid_total,
                 "open_tables": open_tables,
+                "unread_messages": unread_messages,
             },
             "orders": orders,
             "staff": staff,
             "inventory": inventory,
             "menu_items": menu_items,
             "hourly_volume": hourly,
+            "messages": messages,
         }
+    finally:
+        conn.close()
+
+
+# ================= AUTH & IN-APP DISPATCH COMMS =================
+
+class AuthLoginReq(BaseModel):
+    staff_id: str
+
+
+@app.post("/api/auth/login")
+def api_auth_login(req: AuthLoginReq):
+    pin = (req.staff_id or "").strip()
+    if not pin.isdigit() or len(pin) != 6:
+        raise HTTPException(status_code=401, detail="Staff ID must be a valid 6-digit numeric PIN.")
+    user = VALID_STAFF_PINS.get(pin)
+    if not user:
+        raise HTTPException(status_code=401, detail=f"Invalid Staff ID ({pin}). Access denied — check your assigned 6-digit PIN.")
+    return {"ok": True, "session": {**user, "signedIn": True}}
+
+
+@app.get("/api/messages")
+def api_get_messages():
+    conn = get_conn()
+    try:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM messages ORDER BY id DESC LIMIT 80").fetchall()]
+        unread = sum(1 for r in rows if r["status"] == "unread")
+        return {"ok": True, "messages": rows, "unread_count": unread}
+    finally:
+        conn.close()
+
+
+class NewMessageReq(BaseModel):
+    category: str = "BROADCAST"
+    sender: str = "Alex M. (Shift Manager)"
+    recipient: str = "All Floor & Kitchen"
+    subject: str
+    body: str
+    meta: Optional[Dict[str, Any]] = None
+
+
+@app.post("/api/messages")
+def api_create_message(req: NewMessageReq):
+    if not (req.subject or "").strip() or not (req.body or "").strip():
+        raise HTTPException(status_code=400, detail="Subject and message body are required.")
+    conn = get_conn()
+    try:
+        mid = insert_message(
+            conn,
+            req.category,
+            req.subject.strip(),
+            req.body.strip(),
+            sender=req.sender.strip() or "Alex M. (Shift Manager)",
+            recipient=req.recipient.strip() or "All Floor & Kitchen",
+            meta=req.meta,
+        )
+        if req.category.upper() in ("ALERT", "BROADCAST"):
+            conn.execute("INSERT OR REPLACE INTO system_state VALUES ('last_broadcast', ?)", (req.body.strip(),))
+            conn.execute("INSERT OR REPLACE INTO system_state VALUES ('broadcast_at', ?)", (str(time.time()),))
+        conn.commit()
+        return {"ok": True, "id": mid}
+    finally:
+        conn.close()
+
+
+class MessageActionReq(BaseModel):
+    action: str = "read"  # read, resolve, receive_po
+
+
+@app.post("/api/messages/{msg_id}/read")
+def api_message_action(msg_id: int, req: MessageActionReq):
+    conn = get_conn()
+    try:
+        row = conn.execute("SELECT * FROM messages WHERE id=?", (msg_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Message not found")
+        if req.action == "receive_po":
+            meta = json.loads(row["meta_json"] or "{}")
+            inv_id = meta.get("inv_id")
+            order_qty = int(meta.get("order_qty") or 20)
+            if inv_id:
+                inv = conn.execute("SELECT * FROM inventory WHERE id=?", (inv_id,)).fetchone()
+                if inv:
+                    new_qty = int(inv["qty"]) + order_qty
+                    conn.execute("UPDATE inventory SET qty=?, is_86=0 WHERE id=?", (new_qty, inv_id))
+                    conn.execute("UPDATE menu_items SET is_86=0 WHERE linked_stock=?", (inv["name"],))
+            conn.execute("UPDATE messages SET status='resolved' WHERE id=?", (msg_id,))
+            conn.commit()
+            return {"ok": True, "status": "resolved", "restocked": True}
+        new_status = "resolved" if req.action == "resolve" else "read"
+        conn.execute("UPDATE messages SET status=? WHERE id=?", (new_status, msg_id))
+        conn.commit()
+        return {"ok": True, "status": new_status}
+    finally:
+        conn.close()
+
+
+@app.post("/api/messages/read-all")
+def api_messages_read_all():
+    conn = get_conn()
+    try:
+        conn.execute("UPDATE messages SET status='read' WHERE status='unread'")
+        conn.commit()
+        return {"ok": True}
     finally:
         conn.close()
 
@@ -473,14 +688,36 @@ class NewOrderReq(BaseModel):
 def api_create_order(req: NewOrderReq):
     conn = get_conn()
     try:
+        sys_map = get_sys_map(conn)
+        throttle_until = float(sys_map.get("throttle_until", "0") or 0)
+        now = time.time()
+        if throttle_until > now:
+            rem = int(round(throttle_until - now))
+            mm, ss = divmod(rem, 60)
+            raise HTTPException(
+                status_code=429,
+                detail=f"Kitchen orders are temporarily throttled (paused) for {mm}m {ss:02d}s. Please try again shortly.",
+            )
+
+        # Check if any ordered item is 86'd
+        for it in req.items:
+            m_row = conn.execute(
+                "SELECT name, is_86 FROM menu_items WHERE LOWER(name)=LOWER(?)",
+                (it.name,),
+            ).fetchone()
+            if m_row and m_row["is_86"]:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"{m_row['name']} is currently 86'd (sold out). Remove it from your order.",
+                )
+
         cur = conn.cursor()
         max_no = cur.execute("SELECT COALESCE(MAX(order_number), 120) FROM orders").fetchone()[0]
         next_no = int(max_no) + 1
         total = round(sum(i.qty * i.price for i in req.items), 2)
         summary = ", ".join(f"{i.qty}x {i.name}" for i in req.items)
         dish_img = pick_dish_image(summary)
-        now = time.time()
-        iso = datetime.now().isoformat(timespec="seconds")
+        iso = now_pht().isoformat(timespec="seconds")
         pay_status = "UNPAID" if req.channel == "DINE-IN" else "PAID • READY"
         cur.execute(
             """
@@ -508,9 +745,15 @@ def api_create_order(req: NewOrderReq):
             low = it.name.lower()
             if "ramen" in low or "tonkotsu" in low:
                 cur.execute("UPDATE inventory SET qty = MAX(0, qty - ?) WHERE id IN ('chashu', 'noodles')", (it.qty,))
+            elif "salmon" in low:
+                cur.execute("UPDATE inventory SET qty = MAX(0, qty - ?) WHERE id='salmon'", (it.qty,))
+            elif "yuzu" in low:
+                cur.execute("UPDATE inventory SET qty = MAX(0, qty - ?) WHERE id='yuzu'", (it.qty,))
+            elif "matcha" in low:
+                cur.execute("UPDATE inventory SET qty = MAX(0, qty - ?) WHERE id='matcha'", (it.qty,))
 
-        # Update current hour bucket in hourly_volume
-        hr = datetime.now().hour
+        # Update current hour bucket in hourly_volume (PHT)
+        hr = now_pht().hour
         hr_clamped = max(8, min(23, hr))
         slot = f"{hr_clamped} AM" if hr_clamped < 12 else ("12 PM" if hr_clamped == 12 else f"{hr_clamped - 12} PM")
         if req.rush:
@@ -530,8 +773,11 @@ def api_create_order(req: NewOrderReq):
 
 
 class OrderActionReq(BaseModel):
-    action: str  # rush, refire, done, settle, handoff, pickup, adjust_seconds, pause, reset
+    action: str  # rush, refire, done, settle, handoff, pickup, adjust_seconds, pause, reset, void, comp, split, merge
     delta_seconds: int = 0
+    discount_pct: int = 100
+    reason: str = ""
+    merge_order_id: Optional[int] = None
 
 
 @app.post("/api/orders/{order_id}/action")
@@ -560,6 +806,85 @@ def api_order_action(order_id: int, req: OrderActionReq):
             conn.execute("UPDATE orders SET status='settled', payment_status='HANDED TO COURIER', timer_paused=1 WHERE id=?", (order_id,))
         elif act == "pickup":
             conn.execute("UPDATE orders SET status='settled', payment_status='PICKED UP', timer_paused=1 WHERE id=?", (order_id,))
+        elif act == "void":
+            conn.execute(
+                "UPDATE orders SET status='settled', payment_status='VOIDED / REFUNDED', total=0, timer_paused=1 WHERE id=?",
+                (order_id,),
+            )
+            insert_message(
+                conn,
+                "ORDER",
+                f"Order #{row['order_number']} ({row['table_or_ref']}) Voided / Refunded",
+                f"Original total ${float(row['total']):.2f} was voided/refunded. Reason: {req.reason or 'Manager override'}.",
+            )
+        elif act == "comp":
+            pct = max(5, min(100, int(req.discount_pct or 100)))
+            orig = float(row["total"])
+            new_total = round(orig * (1.0 - pct / 100.0), 2)
+            if pct >= 100:
+                conn.execute(
+                    "UPDATE orders SET status='settled', payment_status='COMPED (100%)', total=0, timer_paused=1 WHERE id=?",
+                    (order_id,),
+                )
+            else:
+                conn.execute(
+                    "UPDATE orders SET payment_status=?, total=? WHERE id=?",
+                    (f"DISCOUNTED (-{pct}%)", new_total, order_id),
+                )
+            insert_message(
+                conn,
+                "ORDER",
+                f"Order #{row['order_number']} ({row['table_or_ref']}) Comp / Discount (-{pct}%)",
+                f"Adjusted from ${orig:.2f} to ${new_total:.2f}. Reason: {req.reason or 'VIP / Apology Comp'}.",
+            )
+        elif act == "split":
+            items = conn.execute("SELECT * FROM order_items WHERE order_id=?", (order_id,)).fetchall()
+            half_total = round(float(row["total"]) / 2.0, 2)
+            other_half = round(float(row["total"]) - half_total, 2)
+            max_no = int(conn.execute("SELECT COALESCE(MAX(order_number), 120) FROM orders").fetchone()[0]) + 1
+            base_ref = row["table_or_ref"].replace(" (A)", "").replace(" (B)", "")
+            conn.execute(
+                "UPDATE orders SET table_or_ref=?, total=? WHERE id=?",
+                (f"{base_ref} (A)", half_total, order_id),
+            )
+            cur = conn.cursor()
+            cur.execute(
+                """
+                INSERT INTO orders (
+                    order_number, channel, table_or_ref, station, status, payment_status,
+                    rush, vip, total, prep_seconds, remaining_seconds, timer_paused,
+                    last_tick_at, created_at, dish_image, items_summary
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    max_no, row["channel"], f"{base_ref} (B)", row["station"], row["status"], "UNPAID",
+                    row["rush"], row["vip"], other_half, row["prep_seconds"], row["remaining_seconds"],
+                    row["timer_paused"], now, now_pht().isoformat(timespec="seconds"), row["dish_image"],
+                    f"Split Share (50%) — {row['items_summary']}",
+                ),
+            )
+            new_oid = cur.lastrowid
+            cur.execute(
+                "INSERT INTO order_items (order_id, item_name, qty, unit_price) VALUES (?,?,?,?)",
+                (new_oid, f"Split Share of #{row['order_number']}", 1, other_half),
+            )
+        elif act == "merge":
+            if not req.merge_order_id or req.merge_order_id == order_id:
+                raise HTTPException(status_code=400, detail="Select a second distinct order to merge.")
+            other = conn.execute("SELECT * FROM orders WHERE id=?", (req.merge_order_id,)).fetchone()
+            if not other:
+                raise HTTPException(status_code=404, detail="Target order to merge not found.")
+            combined_total = round(float(row["total"]) + float(other["total"]), 2)
+            combined_summary = f"{row['items_summary']}, {other['items_summary']}"
+            conn.execute(
+                "UPDATE order_items SET order_id=? WHERE order_id=?",
+                (order_id, req.merge_order_id),
+            )
+            conn.execute(
+                "UPDATE orders SET total=?, items_summary=?, table_or_ref=? WHERE id=?",
+                (combined_total, combined_summary, f"{row['table_or_ref']} + {other['table_or_ref']}", order_id),
+            )
+            conn.execute("DELETE FROM orders WHERE id=?", (req.merge_order_id,))
         elif act == "adjust_seconds":
             new_rem = float(row["remaining_seconds"]) + req.delta_seconds
             new_st = "overdue" if new_rem <= 0 else ("pending" if row["status"] == "overdue" else row["status"])
@@ -640,11 +965,108 @@ def api_staff_action(staff_id: str, req: StaffActionReq):
         conn.close()
 
 
+class GlobalStaffActionReq(BaseModel):
+    action: str  # cut_lowest, send_break, call_backup
+    message: str = ""
+
+
+@app.post("/api/staff/global-action")
+def api_staff_global_action(req: GlobalStaffActionReq):
+    conn = get_conn()
+    try:
+        all_staff = [dict(r) for r in conn.execute("SELECT * FROM staff ORDER BY load_pct ASC").fetchall()]
+        if not all_staff:
+            raise HTTPException(
+                status_code=400,
+                detail="Action failed: Staff floor is completely empty. Add staff or Load Demo Shift in /admin first.",
+            )
+        act = req.action
+        active = [s for s in all_staff if s["status"] == "active"]
+        if act == "cut_lowest":
+            if not active:
+                raise HTTPException(status_code=400, detail="Cannot cut shift: no active staff members on the floor right now.")
+            target = active[0]
+            conn.execute("UPDATE staff SET status='cut', load_pct=0, tables_count=0, guests_count=0 WHERE id=?", (target["id"],))
+            insert_message(
+                conn,
+                "SHIFT",
+                f"Shift Cut: {target['name']} ({target['role']})",
+                f"{target['name']} was sent home early due to low station load ({target['load_pct']}%).",
+            )
+            conn.commit()
+            return {"ok": True, "message": f"Cut shift for {target['name']} (lowest load: {target['load_pct']}%)"}
+        elif act == "send_break":
+            if not active:
+                raise HTTPException(status_code=400, detail="Cannot send on break: no active staff available to rotate.")
+            target = active[-1]  # highest-load active staff gets priority break
+            conn.execute("UPDATE staff SET status='break' WHERE id=?", (target["id"],))
+            insert_message(
+                conn,
+                "SHIFT",
+                f"30m Break Rotation: {target['name']}",
+                f"{target['name']} ({target['section']}) started a 30-minute break rotation.",
+            )
+            conn.commit()
+            return {"ok": True, "message": f"{target['name']} sent on 30-minute break rotation"}
+        elif act == "call_backup":
+            standby = [s for s in all_staff if s["status"] in ("cut", "break")]
+            if standby:
+                target = standby[0]
+                conn.execute("UPDATE staff SET status='active', load_pct=45 WHERE id=?", (target["id"],))
+                insert_message(
+                    conn,
+                    "SHIFT",
+                    f"Backup Recalled: {target['name']}",
+                    f"{target['name']} was recalled from standby ({target['status']}) back onto the active floor.",
+                )
+                conn.commit()
+                return {"ok": True, "message": f"Recalled {target['name']} from standby to active floor"}
+            insert_message(
+                conn,
+                "SHIFT",
+                "Standby Backup Pinged",
+                "All scheduled staff are already active on the floor. Off-shift standby pool has been pinged via Comms.",
+            )
+            conn.commit()
+            return {"ok": True, "message": "All scheduled staff are already active — standby pool pinged in Comms"}
+        raise HTTPException(status_code=400, detail=f"Unknown shift action: {act}")
+    finally:
+        conn.close()
+
+
 # ================= INVENTORY & MENU =================
+
+class NewInventoryReq(BaseModel):
+    name: str
+    category: str = "Ramen Protein"
+    par: int = 30
+    qty: int = 20
+    image: str = ""
+
+
+@app.post("/api/inventory")
+def api_add_inventory(req: NewInventoryReq):
+    iid = f"inv_{uuid.uuid4().hex[:8]}"
+    img = req.image.strip() or pick_dish_image(req.name)
+    is_86 = 1 if req.qty <= 0 else 0
+    conn = get_conn()
+    try:
+        conn.execute(
+            "INSERT INTO inventory VALUES (?,?,?,?,?,?,?)",
+            (iid, req.name.strip(), req.category.strip(), max(1, req.par), max(0, req.qty), is_86, img),
+        )
+        conn.commit()
+        return {"ok": True, "id": iid}
+    finally:
+        conn.close()
+
 
 class InventoryPatchReq(BaseModel):
     qty: Optional[int] = None
+    par: Optional[int] = None
     is_86: Optional[int] = None
+    category: Optional[str] = None
+    name: Optional[str] = None
 
 
 @app.patch("/api/inventory/{inv_id}")
@@ -655,12 +1077,73 @@ def api_patch_inventory(inv_id: str, req: InventoryPatchReq):
         if not row:
             raise HTTPException(status_code=404, detail="Inventory item not found")
         qty = row["qty"] if req.qty is None else max(0, req.qty)
+        par = row["par"] if req.par is None else max(1, req.par)
+        name = row["name"] if req.name is None else req.name.strip()
+        category = row["category"] if req.category is None else req.category.strip()
         is_86 = row["is_86"] if req.is_86 is None else (1 if req.is_86 else 0)
-        if qty == 0:
+        if qty == 0 and req.is_86 is None:
             is_86 = 1
-        conn.execute("UPDATE inventory SET qty=?, is_86=? WHERE id=?", (qty, is_86, inv_id))
+        conn.execute(
+            "UPDATE inventory SET name=?, category=?, par=?, qty=?, is_86=? WHERE id=?",
+            (name, category, par, qty, is_86, inv_id),
+        )
+        # Sync linked menu item 86 status & dispatch alert if 86 state changed
+        if is_86 != row["is_86"]:
+            conn.execute("UPDATE menu_items SET is_86=? WHERE linked_stock=?", (is_86, row["name"]))
+            if is_86:
+                insert_message(
+                    conn,
+                    "86",
+                    f"86 ALERT: {name} Marked Sold Out",
+                    f"{name} ({qty}/{par}) has been 86'd. Linked dishes are now disabled on the Ordering Menu.",
+                    recipient="All Servers & Kitchen",
+                    meta={"inv_id": inv_id},
+                )
+            else:
+                insert_message(
+                    conn,
+                    "86",
+                    f"RESTOCKED: {name} Back On Menu",
+                    f"{name} ({qty}/{par}) has been restored and is available for ordering again.",
+                    recipient="All Servers & Kitchen",
+                    meta={"inv_id": inv_id},
+                )
         conn.commit()
-        return {"ok": True, "qty": qty, "is_86": is_86}
+        return {"ok": True, "qty": qty, "par": par, "is_86": is_86}
+    finally:
+        conn.close()
+
+
+class PurchaseOrderReq(BaseModel):
+    order_qty: int = 25
+    supplier: str = "RenFood Wholesale Supply"
+    notes: str = ""
+
+
+@app.post("/api/inventory/{inv_id}/po")
+def api_create_po(inv_id: str, req: PurchaseOrderReq):
+    conn = get_conn()
+    try:
+        row = conn.execute("SELECT * FROM inventory WHERE id=?", (inv_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Inventory item not found")
+        po_num = f"PO-{random.randint(1000, 9999)}"
+        qty_ord = max(1, int(req.order_qty or row["par"]))
+        body = (
+            f"Purchase Order {po_num} dispatched to {req.supplier} for +{qty_ord} units of {row['name']} "
+            f"(Current stock: {row['qty']}/{row['par']}). "
+            f"{('Notes: ' + req.notes) if req.notes else 'Mark as Received in Comms Inbox once delivered to auto-restock.'}"
+        )
+        mid = insert_message(
+            conn,
+            "PO",
+            f"{po_num}: Restock +{qty_ord} {row['name']}",
+            body,
+            recipient=req.supplier,
+            meta={"po_num": po_num, "inv_id": inv_id, "order_qty": qty_ord, "supplier": req.supplier},
+        )
+        conn.commit()
+        return {"ok": True, "po_num": po_num, "message_id": mid}
     finally:
         conn.close()
 
@@ -732,9 +1215,32 @@ def api_system(req: SystemActionReq):
         if req.throttle_minutes is not None:
             until = time.time() + req.throttle_minutes * 60 if req.throttle_minutes > 0 else 0
             conn.execute("INSERT OR REPLACE INTO system_state VALUES ('throttle_until', ?)", (str(until),))
+            if req.throttle_minutes > 0:
+                insert_message(
+                    conn,
+                    "ALERT",
+                    f"Order Throttle Activated ({req.throttle_minutes}m)",
+                    f"Incoming online & kiosk orders are paused for {req.throttle_minutes} minutes while the kitchen clears backlog.",
+                    recipient="All Terminals & Order Kiosks",
+                )
+            else:
+                insert_message(
+                    conn,
+                    "ALERT",
+                    "Order Throttle Lifted",
+                    "Kitchen is accepting incoming online & table orders again.",
+                    recipient="All Terminals & Order Kiosks",
+                )
         if req.broadcast is not None:
             conn.execute("INSERT OR REPLACE INTO system_state VALUES ('last_broadcast', ?)", (req.broadcast,))
             conn.execute("INSERT OR REPLACE INTO system_state VALUES ('broadcast_at', ?)", (str(time.time()),))
+            insert_message(
+                conn,
+                "BROADCAST",
+                "Floor & Kitchen Broadcast",
+                req.broadcast.strip(),
+                recipient="All Floor & Kitchen Displays",
+            )
         conn.commit()
         return {"ok": True}
     finally:
@@ -749,9 +1255,12 @@ def api_admin_start_empty():
     try:
         conn.execute("DELETE FROM order_items")
         conn.execute("DELETE FROM orders")
+        conn.execute("DELETE FROM staff")
+        conn.execute("DELETE FROM messages")
         conn.execute("UPDATE hourly_volume SET regular_count=0, rush_count=0, sales_amount=0")
+        conn.execute("INSERT OR REPLACE INTO system_state VALUES ('throttle_until', '0')")
         conn.commit()
-        return {"ok": True, "message": "Database cleared to Clean Slate (0 active orders)"}
+        return {"ok": True, "message": "Database cleared to Clean Slate (0 orders, 0 staff, $0.00 sales)"}
     finally:
         conn.close()
 
@@ -760,8 +1269,8 @@ def api_admin_start_empty():
 def api_admin_load_demo():
     conn = get_conn()
     try:
-        seed_demo_orders(conn)
-        return {"ok": True, "message": "Loaded 4 signature demo orders & shift volume"}
+        seed_demo_all(conn)
+        return {"ok": True, "message": "Loaded full demo shift: 4 staff, 7 stock items, 8 menu dishes, 4 live orders & shift volume"}
     finally:
         conn.close()
 
@@ -834,8 +1343,8 @@ def api_commit_excel_orders(req: CommitExcelReq):
         cur = conn.cursor()
         max_no = int(cur.execute("SELECT COALESCE(MAX(order_number), 400) FROM orders").fetchone()[0])
         now = time.time()
-        iso = datetime.now().isoformat(timespec="seconds")
-        hr = max(8, min(23, datetime.now().hour))
+        iso = now_pht().isoformat(timespec="seconds")
+        hr = max(8, min(23, now_pht().hour))
         slot = f"{hr} AM" if hr < 12 else ("12 PM" if hr == 12 else f"{hr - 12} PM")
 
         inserted = 0
@@ -960,14 +1469,39 @@ async def api_sync_supabase():
 
 # ================= CLEAN ROUTES & STATIC FILES =================
 
-@app.get("/admin")
-def route_admin():
-    return FileResponse(ROOT_DIR / "admin.html")
+CLEAN_PAGES = {
+    "admin": "admin.html",
+    "shift-overview": "shift-overview.html",
+    "kitchen-queue": "kitchen-queue.html",
+    "staff-floor": "staff-floor.html",
+    "inventory": "inventory.html",
+    "live-orders": "live-orders.html",
+    "order-menu": "order-menu.html",
+}
 
 
 @app.get("/")
 def route_root():
     return FileResponse(ROOT_DIR / "order-menu.html")
+
+
+@app.get("/{page}.html")
+def redirect_html_ext(page: str, request: Request):
+    if page in CLEAN_PAGES:
+        qs = f"?{request.url.query}" if request.url.query else ""
+        return RedirectResponse(url=f"/{page}{qs}", status_code=302)
+    raise HTTPException(status_code=404, detail="Page not found")
+
+
+@app.get("/{page}")
+def route_clean_page(page: str):
+    if page in CLEAN_PAGES:
+        return FileResponse(ROOT_DIR / CLEAN_PAGES[page])
+    # Fall back to static file if it exists at root (e.g., favicon.ico, app-state.js)
+    candidate = ROOT_DIR / page
+    if candidate.is_file():
+        return FileResponse(candidate)
+    raise HTTPException(status_code=404, detail="Not found")
 
 
 app.mount("/", StaticFiles(directory=str(ROOT_DIR), html=True), name="static")

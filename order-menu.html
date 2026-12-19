@@ -82,6 +82,22 @@
       height: 100%;
       pointer-events: none;
       z-index: 1;
+      transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    /* Ordering-focus kinetic push: when ordering/hovering right menu, center diagonal + black fill + ramen glide left; hovering CHEF SPECIAL / SIGNATURE RAMEN restores normal */
+    .hero-sticky-frame.ordering-focus .diagonal-bg {
+      transform: translateX(-6.5%);
+    }
+    .hero-sticky-frame.ordering-focus .hero-left {
+      transform: translateX(-4.5%);
+    }
+    .hero-sticky-frame.ordering-focus .ramen-3d-stage {
+      transform: translate(calc(-50% - 6.2vw), -50%) scale(0.95);
+    }
+    .hero-sticky-frame.ordering-focus .hero-right {
+      transform: translateX(-1.5%);
     }
 
     /* Left Brand & Chef Special Copy */
@@ -95,6 +111,7 @@
       flex-direction: column;
       justify-content: flex-start;
       pointer-events: none;
+      transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .brand-logo-link {
@@ -113,6 +130,9 @@
     .hero-copy {
       margin: auto 0;
       padding-bottom: 5vh;
+      pointer-events: auto;
+      width: fit-content;
+      cursor: default;
     }
 
     .chef-badge {
@@ -158,6 +178,7 @@
       z-index: 6;
       cursor: grab;
       will-change: left, top, transform, opacity;
+      transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .ramen-3d-stage:active {
@@ -182,6 +203,169 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Frameless inline Table Picker (no box, just solid black filled downward arrow) */
+    .table-select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .table-select-inline {
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: inherit;
+      font-size: clamp(12.5px, 1vw, 15px);
+      font-weight: 700;
+      color: var(--ink-dark);
+      padding: 4px 18px 4px 2px;
+      cursor: pointer;
+    }
+    .table-select-arrow {
+      position: absolute;
+      right: 2px;
+      pointer-events: none;
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid #181815;
+    }
+
+    /* Menu row thumbnail hover explode support (e.g. Spicy Miso Ramen) */
+    .menu-thumb-wrap {
+      position: relative;
+      width: 66px;
+      height: 66px;
+      flex: 0 0 66px;
+      display: grid;
+      place-items: center;
+    }
+    .menu-thumb-wrap img {
+      width: 66px;
+      height: 66px;
+      object-fit: cover;
+      border-radius: 50%;
+      transition: opacity 260ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .menu-thumb-wrap .thumb-exploded {
+      position: absolute;
+      inset: -6px;
+      width: 78px;
+      height: 78px;
+      border-radius: 12px;
+      opacity: 0;
+      transform: scale(0.86);
+      pointer-events: none;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.28);
+      z-index: 4;
+    }
+    .menu-row:hover .menu-thumb-wrap.has-exploded .thumb-intact {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+    .menu-row:hover .menu-thumb-wrap.has-exploded .thumb-exploded {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+
+    .throttle-banner {
+      display: none;
+      padding: 9px 13px;
+      border-radius: 10px;
+      background: rgba(229, 53, 69, 0.12);
+      border: 1px solid rgba(229, 53, 69, 0.38);
+      color: #B91C1C;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+    .throttle-banner.show { display: block; }
+
+    .login-error-msg {
+      display: none;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: rgba(229, 53, 69, 0.16);
+      border: 1px solid rgba(229, 53, 69, 0.55);
+      color: #FCA5A5;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+    .login-error-msg.show { display: block; }
+    .field-box.has-error { border-color: #E53545 !important; box-shadow: 0 0 0 2px rgba(229, 53, 69, 0.25); }
+    @keyframes rfh-shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-7px); }
+      40%, 80% { transform: translateX(7px); }
+    }
+    .login-card.shake { animation: rfh-shake 360ms ease; }
+
+    /* Phone Responsive Layout matching vertical iPhone Order Menu mockup */
+    @media (max-width: 900px) {
+      html, body { scroll-snap-type: none !important; overflow-x: hidden; }
+      .hero-runway { height: auto !important; min-height: 100vh; }
+      .hero-sticky-frame {
+        position: relative !important;
+        height: auto !important;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: #F6F5F0;
+      }
+      .diagonal-bg { display: none !important; }
+      .hero-left {
+        width: 100% !important;
+        height: auto !important;
+        background: #1E1E1C;
+        padding: 20px 20px 108px !important;
+        position: relative;
+        clip-path: polygon(0 0, 100% 0, 100% 82%, 0 96%);
+        border-bottom: 6px solid #E53545;
+      }
+      .hero-copy { margin: 18px 0 0 !important; padding-bottom: 0 !important; }
+      .hero-title { font-size: 48px !important; }
+      .ramen-3d-stage {
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        transform: none !important;
+        margin: -110px auto -24px !important;
+        width: 240px !important;
+        height: 240px !important;
+        z-index: 8;
+      }
+      .hero-right {
+        position: relative !important;
+        width: 100% !important;
+        height: auto !important;
+        padding: 12px 18px 96px !important;
+        gap: 14px;
+      }
+      .cat-bar { justify-content: space-between !important; gap: 10px !important; }
+      .cart-bar {
+        position: fixed !important;
+        left: 14px !important;
+        right: 14px !important;
+        bottom: 14px !important;
+        z-index: 40;
+        margin: 0 !important;
+      }
+      .login-video-section {
+        display: flex !important;
+        flex-direction: column;
+        min-height: 100vh;
+        padding: 28px 18px;
+        justify-content: center;
+      }
+      .login-left-spacer { display: none !important; }
+      .login-right-zone { width: 100% !important; padding: 0 !important; }
     }
 
     .top-status-bar {
@@ -612,18 +796,18 @@
 <body>
   <!-- ================= SECTION 1: PAGE 6 ORDERING HERO + 3D LIQUID RAMEN ================= -->
   <section class="hero-section" id="hero-section">
-    <div class="hero-sticky-frame">
+    <div class="hero-sticky-frame" id="hero-sticky-frame">
       <svg class="diagonal-bg" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
         <polygon points="0,0 778,0 598,900 0,900" fill="#E53545" />
         <polygon points="0,0 756,0 576,900 0,900" fill="#1E1E1C" />
       </svg>
 
       <div class="hero-left">
-        <a class="brand-logo-link" href="shift-overview.html" title="Manager Dashboard">
+        <a class="brand-logo-link" href="/shift-overview" title="Manager Dashboard">
           <img class="brand-logo" src="assets/logo-dark-bg.png" alt="RenFOODHaus" />
         </a>
 
-        <div class="hero-copy">
+        <div class="hero-copy" id="hero-copy-zone">
           <span class="chef-badge">CHEF SPECIAL</span>
           <h1 class="hero-title">SIGNATURE<br />RAMEN</h1>
           <p class="hero-sub">TONKOTSU &bull; HOUSE-MADE NOODLES &bull; CHASHU</p>
@@ -636,22 +820,29 @@
       </div>
 
       <!-- Right Menu & Floating Cart -->
-      <div class="hero-right">
+      <div class="hero-right" id="hero-right-panel">
         <header class="cat-bar">
           <button type="button" class="cat-btn active" data-cat="Ramen">Ramen</button>
           <button type="button" class="cat-btn" data-cat="Sushi">Sushi</button>
           <button type="button" class="cat-btn" data-cat="Sides">Sides</button>
           <button type="button" class="cat-btn" data-cat="Drinks">Drinks</button>
           <span class="cat-divider" aria-hidden="true"></span>
-          <a class="table-link" id="table-badge" href="shift-overview.html" title="Back to Shift Overview">Table 04</a>
+          <span class="table-select-wrap" title="Choose your table">
+            <select id="table-select" class="table-select-inline" aria-label="Select table"></select>
+            <span class="table-select-arrow" aria-hidden="true"></span>
+          </span>
         </header>
+
+        <div class="throttle-banner" id="order-throttle-banner">
+          Kitchen orders are temporarily paused (throttled). Please wait before placing an order.
+        </div>
 
         <div class="menu-list" id="menu-list"></div>
 
         <div class="cart-bar">
           <div>
-            <div class="cart-count" id="cart-count">2 ITEMS</div>
-            <div class="cart-total" id="cart-total">$29.00</div>
+            <div class="cart-count" id="cart-count">0 ITEMS</div>
+            <div class="cart-total" id="cart-total">$0.00</div>
           </div>
           <button type="button" class="order-now-btn" id="order-now-btn">ORDER NOW</button>
         </div>
@@ -730,6 +921,8 @@
             </button>
           </div>
 
+          <div class="login-error-msg" id="login-error-msg" role="alert"></div>
+
           <button type="submit" class="submit-btn">
             <span>SIGN IN TO SYSTEM</span>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -751,34 +944,67 @@
       const state = RenFoodState.load();
       RenFoodState.initGlobalStatus(state);
       const params = new URLSearchParams(window.location.search);
-      const tableName = params.get('table') || 'Table 04';
-      document.getElementById('table-badge').textContent = tableName;
+      let tableName = params.get('table') || 'Table 04';
+
+      // Populate minimal frameless Table 01 - Table 24 dropdown
+      const tableSelect = document.getElementById('table-select');
+      for (let t = 1; t <= 24; t++) {
+        const lbl = `Table ${String(t).padStart(2, '0')}`;
+        const opt = document.createElement('option');
+        opt.value = lbl;
+        opt.textContent = lbl;
+        tableSelect.appendChild(opt);
+      }
+      if (!Array.from(tableSelect.options).some((o) => o.value === tableName)) {
+        const extra = document.createElement('option');
+        extra.value = tableName;
+        extra.textContent = tableName;
+        tableSelect.appendChild(extra);
+      }
+      tableSelect.value = tableName;
+      tableSelect.addEventListener('change', () => {
+        tableName = tableSelect.value;
+        RenFoodState.toast(`Ordering for ${tableName}`, 'dark');
+      });
+
+      // Kinetic ordering-focus push: hovering/interacting on right menu glides diagonal + ramen left; hovering CHEF SPECIAL / SIGNATURE RAMEN restores normal
+      const stickyFrame = document.getElementById('hero-sticky-frame');
+      const rightPanel = document.getElementById('hero-right-panel');
+      const heroCopyZone = document.getElementById('hero-copy-zone');
+      const ramenStage = document.getElementById('ramen-3d-stage');
+
+      rightPanel.addEventListener('mouseenter', () => stickyFrame.classList.add('ordering-focus'));
+      rightPanel.addEventListener('pointerdown', () => stickyFrame.classList.add('ordering-focus'));
+      heroCopyZone.addEventListener('mouseenter', () => stickyFrame.classList.remove('ordering-focus'));
+      ramenStage.addEventListener('mouseenter', () => stickyFrame.classList.remove('ordering-focus'));
 
       const MENU_CATALOG = {
         Ramen: [
-          { id: 'spicy-miso', name: 'Spicy Miso Ramen', price: 16.50, img: 'assets/dishes/p6-spicy-miso.png' },
-          { id: 'salmon-roll', name: 'Salmon Roll', price: 12.50, img: 'assets/dishes/p6-salmon-roll.png' },
-          { id: 'crispy-gyoza', name: 'Crispy Gyoza', price: 9.00, img: 'assets/dishes/p6-crispy-gyoza.png' }
+          { id: 'spicy-miso', name: 'Spicy Miso Ramen', price: 16.50, img: 'assets/dishes/spicy-miso-intact.png', explodedImg: 'assets/dishes/spicy-miso-exploded.jpg' },
+          { id: 'sig-tonkotsu', name: 'Signature Tonkotsu', price: 16.50, img: 'assets/dishes/tonkotsu-intact.png', explodedImg: 'assets/dishes/tonkotsu-exploded.png' },
+          { id: 'black-garlic', name: 'Black Garlic Ramen', price: 17.00, img: 'assets/dishes/kq-121-black-garlic.png' }
         ],
         Sushi: [
-          { id: 'salmon-roll', name: 'Salmon Roll', price: 12.50, img: 'assets/dishes/p6-salmon-roll.png' },
-          { id: 'dragon-platter', name: 'Dragon Sushi Platter', price: 19.50, img: 'assets/dishes/sushi-intact.png' },
-          { id: 'crispy-gyoza', name: 'Crispy Gyoza', price: 9.00, img: 'assets/dishes/p6-crispy-gyoza.png' }
+          { id: 'salmon-roll', name: 'Salmon Roll', price: 12.50, img: 'assets/dishes/salmon-roll.webp' },
+          { id: 'dragon-platter', name: 'Dragon Sushi Platter', price: 19.50, img: 'assets/dishes/sushi-intact.png', explodedImg: 'assets/dishes/sushi-exploded.png' }
         ],
         Sides: [
-          { id: 'crispy-gyoza', name: 'Crispy Gyoza', price: 9.00, img: 'assets/dishes/p6-crispy-gyoza.png' },
-          { id: 'takoyaki', name: 'Takoyaki', price: 8.50, img: 'assets/dishes/takoyaki-intact.png' },
-          { id: 'mango-rice', name: 'Mango Sticky Rice', price: 9.50, img: 'assets/dishes/mango-intact.png' }
+          { id: 'crispy-gyoza', name: 'Crispy Gyoza', price: 9.00, img: 'assets/dishes/gyoza-intact.png', explodedImg: 'assets/dishes/gyoza-exploded.png' },
+          { id: 'takoyaki', name: 'Osaka Takoyaki', price: 8.50, img: 'assets/dishes/takoyaki-intact.png', explodedImg: 'assets/dishes/takoyaki-exploded.png' },
+          { id: 'mango-rice', name: 'Mango Sticky Rice', price: 9.50, img: 'assets/dishes/mango-intact.png', explodedImg: 'assets/dishes/mango-exploded.png' }
         ],
         Drinks: [
-          { id: 'yuzu-soda', name: 'Yuzu Craft Soda', price: 4.50, img: 'assets/dishes/p6-spicy-miso.png' },
-          { id: 'iced-matcha', name: 'Iced Uji Matcha', price: 5.50, img: 'assets/dishes/mango-intact.png' },
-          { id: 'ramune', name: 'Original Ramune', price: 4.00, img: 'assets/dishes/p6-crispy-gyoza.png' }
+          { id: 'yuzu-soda', name: 'Yuzu Soda', price: 4.50, img: 'assets/dishes/yuzu-soda.webp' },
+          { id: 'iced-matcha', name: 'Iced Matcha', price: 5.50, img: 'assets/dishes/iced-matcha.webp' },
+          { id: 'ramune', name: 'Original Ramune', price: 4.00, img: 'assets/dishes/yuzu-soda.webp' }
         ]
       };
 
       let activeCat = 'Ramen';
+      let disabled86Names = new Set();
+      let liveThrottleRemaining = 0;
       const menuHost = document.getElementById('menu-list');
+      const throttleBanner = document.getElementById('order-throttle-banner');
 
       function updateCartUI() {
         const count = state.cart.reduce((acc, i) => acc + i.qty, 0);
@@ -788,30 +1014,60 @@
       }
 
       function addToCart(item) {
+        if (disabled86Names.has(item.name.toLowerCase())) {
+          RenFoodState.toast(`${item.name} is 86'd (Sold Out)`, 'red', 'Unavailable until restocked in Inventory.');
+          return;
+        }
+        stickyFrame.classList.add('ordering-focus');
         const existing = state.cart.find((c) => c.id === item.id);
         if (existing) existing.qty += 1;
         else state.cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
         RenFoodState.save(state);
         updateCartUI();
-        RenFoodState.toast(`Added ${item.name} to ${tableName}`, 'dark');
+        RenFoodState.toast(`Added ${item.name}`, 'dark', `${tableName} • $${item.price.toFixed(2)}`);
       }
 
       function renderMenu() {
         menuHost.innerHTML = '';
         (MENU_CATALOG[activeCat] || MENU_CATALOG.Ramen).forEach((item) => {
+          const is86 = disabled86Names.has(item.name.toLowerCase());
+          const hasExp = Boolean(item.explodedImg);
           const row = document.createElement('div');
           row.className = 'menu-row';
+          if (is86) row.style.opacity = '0.52';
           row.innerHTML = `
-            <img class="menu-thumb" src="${item.img}" alt="${item.name}" />
+            <div class="menu-thumb-wrap ${hasExp ? 'has-exploded' : ''}">
+              <img class="menu-thumb thumb-intact" src="${item.img}" alt="${item.name}" />
+              ${hasExp ? `<img class="thumb-exploded" src="${item.explodedImg}" alt="${item.name} exploded" />` : ''}
+            </div>
             <div class="menu-info">
-              <div class="menu-name">${item.name}</div>
+              <div class="menu-name">${item.name} ${is86 ? '<span style="font-size:10px;background:#E53545;color:#fff;padding:2px 6px;border-radius:4px;margin-left:6px;vertical-align:middle;">86\'D</span>' : ''}</div>
               <div class="menu-price">$${item.price.toFixed(2)}</div>
             </div>
-            <button type="button" class="add-btn" aria-label="Add ${item.name}">+</button>
+            <button type="button" class="add-btn" ${is86 ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : ''} aria-label="Add ${item.name}">+</button>
           `;
           row.querySelector('.add-btn').addEventListener('click', () => addToCart(item));
           menuHost.appendChild(row);
         });
+      }
+
+      async function pollMenuStatus() {
+        const data = await RenFoodState.fetchBootstrap();
+        if (!data) return;
+        const next86 = new Set((data.menu_items || []).filter((m) => m.is_86).map((m) => m.name.toLowerCase()));
+        const changed = next86.size !== disabled86Names.size || Array.from(next86).some((n) => !disabled86Names.has(n));
+        disabled86Names = next86;
+        if (changed) renderMenu();
+
+        liveThrottleRemaining = Number(data.system?.throttle_remaining_sec || 0);
+        if (liveThrottleRemaining > 0) {
+          const mm = Math.floor(liveThrottleRemaining / 60);
+          const ss = String(liveThrottleRemaining % 60).padStart(2, '0');
+          throttleBanner.textContent = `Kitchen orders are temporarily paused (throttled) — ${mm}m ${ss}s remaining.`;
+          throttleBanner.classList.add('show');
+        } else {
+          throttleBanner.classList.remove('show');
+        }
       }
 
       document.querySelectorAll('.cat-btn').forEach((btn) => {
@@ -825,12 +1081,12 @@
 
       document.getElementById('order-now-btn').addEventListener('click', async () => {
         if (!state.cart.length) {
-          RenFoodState.toast('Add at least one item to place an order', 'dark');
+          RenFoodState.toast('Cart is empty', 'amber', 'Tap + on any dish before clicking ORDER NOW.');
           return;
         }
         const total = state.cart.reduce((acc, i) => acc + i.price * i.qty, 0);
         if (RenFoodState.isServerMode()) {
-          const res = await RenFoodState.apiPost('/api/orders', {
+          const res = await RenFoodState.apiPostFull('/api/orders', {
             channel: 'DINE-IN',
             table_or_ref: tableName,
             station: 'RAMEN STATION',
@@ -838,25 +1094,35 @@
             rush: false,
             items: state.cart.map((c) => ({ name: c.name, qty: c.qty, price: c.price }))
           });
-          if (res && res.ok) {
+          if (res.ok) {
             state.cart = [];
             RenFoodState.save(state);
             updateCartUI();
-            RenFoodState.toast(`Order #${res.order_number} saved to SQLite for ${tableName} ($${total.toFixed(2)})!`, 'green');
+            RenFoodState.toast(`Ordered! Ticket #${res.data.order_number}`, 'green', `${tableName} • $${total.toFixed(2)} sent to kitchen.`);
             return;
           }
+          RenFoodState.toast('Order blocked', 'red', res.error || 'Unable to place order right now.');
+          pollMenuStatus();
+          return;
         }
         state.salesTotal = +(state.salesTotal + total).toFixed(2);
         RenFoodState.save(state);
-        RenFoodState.toast(`Order sent to Kitchen for ${tableName} ($${total.toFixed(2)})!`, 'green');
+        RenFoodState.toast(`Ordered for ${tableName}!`, 'green', `$${total.toFixed(2)} sent to kitchen.`);
       });
 
       renderMenu();
       updateCartUI();
+      if (RenFoodState.isServerMode()) {
+        pollMenuStatus();
+        setInterval(pollMenuStatus, 2500);
+      }
 
-      // Section 2 Staff Login Form (exact same wiring as index.html)
+      // Section 2 Staff Login Form — Strict 6-digit Staff ID validation!
       const loginForm = document.getElementById('login-form');
+      const loginCard = document.querySelector('.login-card');
       const staffIdInput = document.getElementById('staff-id');
+      const staffIdBox = staffIdInput.closest('.field-box');
+      const loginErrorEl = document.getElementById('login-error-msg');
       const pinInput = document.getElementById('access-pin');
       const toggleBtn = document.getElementById('reveal-pin-toggle');
       let pinRevealed = false;
@@ -869,16 +1135,40 @@
       });
 
       document.getElementById('forgot-pin-btn').addEventListener('click', () => {
-        RenFoodState.toast('Manager PIN reset code dispatched to Shift Manager (Alex M.)', 'dark');
+        RenFoodState.toast('Demo Manager Staff ID: 408219', 'dark', 'Other valid PINs: 102488, 204910, 309512, 501234');
       });
 
-      loginForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        state.session.signedIn = true;
-        state.session.staffId = staffIdInput.value.trim() || '408219';
-        RenFoodState.save(state);
-        window.location.href = 'shift-overview.html';
+      staffIdInput.addEventListener('input', () => {
+        staffIdBox.classList.remove('has-error');
+        loginErrorEl.classList.remove('show');
       });
+
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const sid = staffIdInput.value.trim();
+        const res = await RenFoodState.apiPostFull('/api/auth/login', { staff_id: sid });
+        if (!res.ok) {
+          staffIdBox.classList.add('has-error');
+          loginErrorEl.textContent = res.error || 'Invalid Staff ID. Enter a valid 6-digit staff PIN.';
+          loginErrorEl.classList.add('show');
+          loginCard.classList.remove('shake');
+          void loginCard.offsetWidth;
+          loginCard.classList.add('shake');
+          RenFoodState.toast('Sign-In Rejected', 'red', res.error || 'Invalid 6-digit Staff ID.');
+          return;
+        }
+        state.session = res.data.session;
+        RenFoodState.save(state);
+        RenFoodState.toast(`Welcome back, ${res.data.session.name}`, 'green', `${res.data.session.role} • ${res.data.session.terminal}`);
+        setTimeout(() => { window.location.href = '/shift-overview'; }, 350);
+      });
+
+      if (params.get('signin') === '1') {
+        setTimeout(() => {
+          document.getElementById('login-video-section').scrollIntoView({ behavior: 'smooth' });
+          staffIdInput.focus();
+        }, 200);
+      }
 
       // Clean Scroll-Triggered Intro -> Infinite Native Boomerang Smoke Loop (zero JS wipe timers, zero seams!)
       const vidIntro = document.getElementById('ramen-video-intro');

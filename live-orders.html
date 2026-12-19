@@ -268,6 +268,7 @@
       color: #FFFFFF;
       font-weight: 700;
       height: 46px;
+      left: 0.5vw;
       clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
       border-radius: 7px 7px 0 7px;
       box-shadow: 0 6px 14px rgba(229, 53, 69, 0.28);
@@ -315,28 +316,36 @@
       position: relative;
       display: flex;
       flex-direction: column;
+      padding-top: 8px;
       filter: drop-shadow(0 12px 24px rgba(24, 24, 21, 0.09)) drop-shadow(0 2px 6px rgba(24, 24, 21, 0.05));
-      transition: transform 160ms ease, opacity 180ms ease;
     }
 
-    .receipt-wrap:hover {
-      transform: translateY(-3px);
+    /* Stationary outer wrapper prevents hover up/down cursor-exit jitter! */
+    .receipt-wrap .receipt-card,
+    .receipt-wrap .receipt-dish {
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+      will-change: transform;
+    }
+
+    .receipt-wrap:hover .receipt-card,
+    .receipt-wrap:hover .receipt-dish {
+      transform: translateY(-5px);
     }
 
     .receipt-wrap.closed-check {
       opacity: 0.56;
     }
 
-    /* Overlapping top-right 300-DPI dish photo */
+    /* Positioned cleanly above ticket header so it NEVER overlaps +05:30 OVERDUE */
     .receipt-dish {
       position: absolute;
-      top: clamp(-38px, -4.8vh, -28px);
-      right: clamp(6px, 0.8vw, 14px);
-      width: clamp(92px, 8.2vw, 122px);
-      height: clamp(78px, 7vw, 102px);
+      top: -36px;
+      right: 12px;
+      width: clamp(72px, 6.2vw, 90px);
+      height: clamp(62px, 5.4vw, 76px);
       object-fit: contain;
       z-index: 6;
-      filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.24));
+      filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.22));
       pointer-events: none;
       user-select: none;
     }
@@ -345,7 +354,7 @@
       position: relative;
       background: var(--bg-card);
       border-radius: 12px 12px 0 0;
-      padding: clamp(16px, 2.2vh, 22px) clamp(16px, 1.5vw, 22px) clamp(26px, 3.6vh, 36px);
+      padding: clamp(22px, 2.8vh, 28px) clamp(16px, 1.5vw, 22px) clamp(26px, 3.6vh, 36px);
       display: flex;
       flex-direction: column;
       gap: clamp(4px, 0.8vh, 8px);
@@ -372,7 +381,7 @@
       border-radius: 50%;
       background: var(--bg-cream);
       box-shadow: inset 0 2px 4px rgba(24, 24, 21, 0.16);
-      margin-bottom: clamp(12px, 1.8vh, 18px);
+      margin-bottom: clamp(22px, 2.8vh, 28px);
     }
 
     .ticket-top-row {
@@ -538,7 +547,7 @@
     <!-- LEFT SIDEBAR -->
     <aside class="sidebar">
       <div class="brand-block">
-        <a href="order-menu.html" title="Customer Ordering Screen">
+        <a href="/order-menu" title="Customer Ordering Screen">
           <img class="brand-logo" src="assets/logo-dark-bg.png" alt="RenFOODHaus" />
         </a>
         <div class="brand-sub">LIVE ORDERS &bull; TERMINAL 04</div>
@@ -609,220 +618,175 @@
 
     <!-- RIGHT WORKSPACE -->
     <main class="workspace">
-      <div class="top-status-bar" id="top-status-bar">11:42 AM &bull; 4 OVERDUE &bull; 10 PENDING</div>
+      <div class="top-status-bar" id="top-status-bar">--:-- -- &bull; 0 OVERDUE &bull; 0 PENDING</div>
       <nav class="top-nav-shell" aria-label="Dashboard sections">
-        <a class="nav-tab" href="shift-overview.html">Shift Overview</a>
-        <a class="nav-tab" href="kitchen-queue.html">Kitchen Queue</a>
-        <a class="nav-tab" href="staff-floor.html">Staff Floor</a>
-        <a class="nav-tab" href="inventory.html">Inventory &amp; 86</a>
-        <a class="nav-tab active" href="live-orders.html">Live Orders</a>
+        <a class="nav-tab" href="/shift-overview">Shift Overview</a>
+        <a class="nav-tab" href="/kitchen-queue">Kitchen Queue</a>
+        <a class="nav-tab" href="/staff-floor">Staff Floor</a>
+        <a class="nav-tab" href="/inventory">Inventory &amp; 86</a>
+        <a class="nav-tab active" href="/live-orders">Live Orders</a>
       </nav>
 
       <div class="page-header-row">
         <h1 class="page-heading">LIVE ORDERS</h1>
         <div class="live-meta">
-          11:42 AM &bull; <span class="open" id="hdr-open">14 OPEN</span> &bull; <span class="unpaid" id="hdr-unpaid">$1,420.50</span>
+          <span id="lo-clock">--:-- --</span> &bull; <span class="open" id="hdr-open">0 OPEN</span> &bull; <span class="unpaid" id="hdr-unpaid">$0.00</span>
         </div>
       </div>
 
-      <section class="receipt-grid" id="receipt-grid"></section>
+      <section class="receipt-grid rfh-hydrating" id="receipt-grid"></section>
     </main>
+  </div>
+
+  <!-- Global Order Control Modal (Void/Refund, Comp/Discount, Split/Merge, Reprint) -->
+  <div id="ord-ctrl-modal" style="position:fixed;inset:0;z-index:10015;background:rgba(15,15,18,0.48);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px;">
+    <div style="width:min(460px,100%);background:#FFFFFF;border-radius:16px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,0.34);display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 id="ocm-title" style="font-size:16px;font-weight:900;color:#181815;text-transform:uppercase;">ORDER CONTROL</h3>
+        <button type="button" id="ocm-close" style="background:#F2EFEA;border:none;width:28px;height:28px;border-radius:8px;cursor:pointer;font-weight:800;">✕</button>
+      </div>
+      <div id="ocm-body" style="display:flex;flex-direction:column;gap:10px;font-size:13px;color:#444;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button type="button" id="ocm-cancel" style="padding:9px 14px;border-radius:8px;border:1px solid #D5D0C7;background:#fff;font-weight:700;font-size:12px;cursor:pointer;">Cancel</button>
+        <button type="button" id="ocm-confirm" style="padding:9px 16px;border-radius:8px;border:none;background:#E53545;color:#fff;font-weight:800;font-size:12px;cursor:pointer;">CONFIRM</button>
+      </div>
+    </div>
   </div>
 
   <script src="app-state.js"></script>
   <script>
     (function () {
-      const checks = [
-        {
-          id: 't04',
-          channel: 'DINE-IN • T04',
-          channelStyle: 'dark',
-          elapsed: '18m',
-          dish: 'assets/dishes/lo-tonkotsu.png',
-          items: [
-            ['2x Signature Tonkotsu', '$33.00'],
-            ['1x Crispy Gyoza', '$9.00'],
-            ['2x Yuzu Soda', '$9.00']
-          ],
-          total: 51.00,
-          statusText: 'UNPAID',
-          statusTone: 'amber',
-          primaryLabel: 'SETTLE BILL',
-          primaryStyle: 'dark',
-          secondaryLabel: 'COMP',
-          closed: false,
-          unpaid: true,
-          deliveryReady: false
-        },
-        {
-          id: 'del409',
-          channel: 'DELIVERY • #409',
-          channelStyle: 'red',
-          elapsed: '11m',
-          dish: 'assets/dishes/lo-spicy-miso.png',
-          items: [
-            ['1x Spicy Miso Ramen', '$16.50'],
-            ['1x Salmon Roll', '$12.50'],
-            ['1x Karaage Chicken', '$10.00']
-          ],
-          total: 39.00,
-          statusText: 'PAID • COURIER HERE',
-          statusTone: 'green',
-          primaryLabel: 'HANDOFF',
-          primaryStyle: 'red',
-          secondaryLabel: 'ISSUE',
-          closed: false,
-          unpaid: false,
-          deliveryReady: true
-        },
-        {
-          id: 'to882',
-          channel: 'TAKEOUT • #882',
-          channelStyle: 'dark',
-          elapsed: '6m',
-          dish: 'assets/dishes/lo-gyoza.png',
-          items: [
-            ['1x Black Garlic Ramen', '$17.00'],
-            ['1x Ajitama Eggs', '$3.50'],
-            ['1x Iced Matcha', '$5.50']
-          ],
-          total: 26.00,
-          statusText: 'PAID • READY',
-          statusTone: 'green',
-          primaryLabel: 'PICKED UP',
-          primaryStyle: 'dark',
-          secondaryLabel: 'REPRINT',
-          closed: false,
-          unpaid: false,
-          deliveryReady: false
-        }
-      ];
-
       const gridEl = document.getElementById('receipt-grid');
-      const baseOpen = 14;
-      const baseUnpaid = 1420.50;
-      const baseDeliveryReady = 3;
+      const modal = document.getElementById('ord-ctrl-modal');
+      let currentOpenChecks = [];
+      let activeModalHandler = null;
+      let firstHydrated = false;
 
-      function updateCounters() {
-        const closedCount = checks.filter((c) => c.closed).length;
-        const settledUnpaid = checks.filter((c) => c.id === 't04' && !c.unpaid).reduce((s, c) => s + c.total, 0);
-        const handedOffDelivery = checks.filter((c) => c.id === 'del409' && c.closed).length;
-
-        const openNow = Math.max(0, baseOpen - closedCount);
-        const unpaidNow = Math.max(0, baseUnpaid - settledUnpaid);
-        const deliveryNow = Math.max(0, baseDeliveryReady - handedOffDelivery);
-
-        const unpaidFmt = '$' + unpaidNow.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        document.getElementById('stat-open').textContent = `${openNow} OPEN CHECKS`;
-        document.getElementById('stat-unpaid').textContent = `${unpaidFmt} UNPAID`;
-        document.getElementById('stat-ready').textContent = `${deliveryNow} DELIVERY READY`;
-        document.getElementById('hdr-open').textContent = `${openNow} OPEN`;
-        document.getElementById('hdr-unpaid').textContent = unpaidFmt;
-      }
-
-      function renderChecks() {
-        gridEl.innerHTML = '';
-        checks.forEach((chk) => {
-          const wrap = document.createElement('div');
-          wrap.className = `receipt-wrap ${chk.closed ? 'closed-check' : ''}`;
-          const linesHtml = chk.items.map(([label, price]) => `
-            <div class="line-row">
-              <span>${label}</span>
-              <span class="line-price">${price}</span>
-            </div>
-          `).join('');
-
-          wrap.innerHTML = `
-            <img class="receipt-dish" src="${chk.dish}" alt="${chk.channel}" />
-            <article class="receipt-card">
-              <div>
-                <div class="punch-hole" aria-hidden="true"></div>
-                <div class="ticket-top-row">
-                  <span class="channel-pill ${chk.channelStyle}">${chk.channel}</span>
-                  <span class="elapsed-time">${chk.elapsed}</span>
-                </div>
-                <div class="line-items">${linesHtml}</div>
-                <div class="total-block">
-                  <div class="total-row">
-                    <span class="total-label">TOTAL</span>
-                    <span class="total-amount">$${chk.total.toFixed(2)}</span>
-                  </div>
-                  <span class="status-badge ${chk.statusTone}">${chk.statusText}</span>
-                </div>
-              </div>
-              <div class="card-actions">
-                <button type="button" class="act-btn act-primary ${chk.closed ? 'done' : chk.primaryStyle}" data-act="primary" data-id="${chk.id}">
-                  ${chk.closed ? 'COMPLETED' : chk.primaryLabel}
-                </button>
-                <button type="button" class="act-btn act-secondary" data-act="secondary" data-id="${chk.id}">
-                  ${chk.secondaryLabel}
-                </button>
-              </div>
-            </article>
-          `;
-          gridEl.appendChild(wrap);
-        });
-        updateCounters();
-      }
-
-      gridEl.addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-act]');
-        if (!btn) return;
-        const chk = checks.find((c) => c.id === btn.dataset.id);
-        if (!chk) return;
-
-        if (btn.dataset.act === 'primary') {
-          if (chk.closed) {
-            RenFoodState.toast(`${chk.channel} is already closed`, 'dark');
-            return;
-          }
-          chk.closed = true;
-          if (chk.id === 't04') {
-            chk.unpaid = false;
-            chk.statusText = 'PAID • SETTLED';
-            chk.statusTone = 'green';
-            RenFoodState.toast(`Table 04 bill settled ($${chk.total.toFixed(2)})`, 'green');
-          } else if (chk.id === 'del409') {
-            chk.statusText = 'HANDED TO COURIER';
-            chk.statusTone = 'dark';
-            RenFoodState.toast('Delivery #409 handed off to courier', 'green');
-          } else {
-            chk.statusText = 'PICKED UP';
-            chk.statusTone = 'dark';
-            RenFoodState.toast('Takeout #882 marked picked up', 'green');
-          }
-          renderChecks();
-        } else {
-          if (chk.secondaryLabel === 'COMP') {
-            RenFoodState.toast(`Manager Comp applied to ${chk.channel}`, 'dark');
-          } else if (chk.secondaryLabel === 'ISSUE') {
-            RenFoodState.toast(`Delivery issue ticket flagged for ${chk.channel}`, 'red');
-          } else {
-            RenFoodState.toast(`Thermal receipt reprinted for ${chk.channel}`, 'dark');
-          }
-        }
+      function closeModal() { modal.style.display = 'none'; activeModalHandler = null; }
+      document.getElementById('ocm-close').addEventListener('click', closeModal);
+      document.getElementById('ocm-cancel').addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+      document.getElementById('ocm-confirm').addEventListener('click', async () => {
+        if (activeModalHandler) await activeModalHandler();
       });
 
+      function orderOptionsHtml(list) {
+        return list.map((o) => `<option value="${o.id}">#${o.order_number} • ${o.channel} ${o.table_or_ref} ($${Number(o.total).toFixed(2)})</option>`).join('');
+      }
+
+      function openOrderControlModal(cmd, preselectId = null) {
+        if (!currentOpenChecks.length) {
+          RenFoodState.toast('No open checks available', 'amber', `Cannot run ${cmd.toUpperCase()} — there are 0 active live orders right now.`);
+          return;
+        }
+        const titleEl = document.getElementById('ocm-title');
+        const bodyEl = document.getElementById('ocm-body');
+        const confirmBtn = document.getElementById('ocm-confirm');
+
+        if (cmd === 'void') {
+          titleEl.textContent = 'VOID / REFUND ORDER';
+          confirmBtn.textContent = 'VOID & REFUND';
+          bodyEl.innerHTML = `
+            <label style="font-size:11px;font-weight:700;color:#6E6A64;">SELECT ORDER<select id="ocm-oid" style="width:100%;height:36px;margin-top:4px;border-radius:8px;border:1px solid #D5D0C7;padding:0 8px;">${orderOptionsHtml(currentOpenChecks)}</select></label>
+            <label style="font-size:11px;font-weight:700;color:#6E6A64;">REASON<input id="ocm-reason" placeholder="Customer cancelled / kitchen error" style="width:100%;height:36px;margin-top:4px;border-radius:8px;border:1px solid #D5D0C7;padding:0 10px;" /></label>
+          `;
+          if (preselectId) document.getElementById('ocm-oid').value = String(preselectId);
+          activeModalHandler = async () => {
+            const oid = document.getElementById('ocm-oid').value;
+            const reason = document.getElementById('ocm-reason').value.trim();
+            await RenFoodState.apiPostFull(`/api/orders/${oid}/action`, { action: 'void', reason });
+            RenFoodState.toast('Order voided & refunded', 'red', 'Logged in Floor Comms and removed from unpaid balance.');
+            closeModal();
+            syncLiveOrders();
+          };
+        } else if (cmd === 'comp') {
+          titleEl.textContent = 'COMP / DISCOUNT (COMPLIMENTARY)';
+          confirmBtn.textContent = 'APPLY COMP';
+          bodyEl.innerHTML = `
+            <div style="font-size:12px;color:#6E6A64;background:#F7F5F0;padding:8px 10px;border-radius:8px;"><strong>COMP</strong> = Complimentary (waiving part or 100% of the bill for VIP guests or service apology).</div>
+            <label style="font-size:11px;font-weight:700;color:#6E6A64;">SELECT ORDER<select id="ocm-oid" style="width:100%;height:36px;margin-top:4px;border-radius:8px;border:1px solid #D5D0C7;padding:0 8px;">${orderOptionsHtml(currentOpenChecks)}</select></label>
+            <label style="font-size:11px;font-weight:700;color:#6E6A64;">COMP / DISCOUNT LEVEL<select id="ocm-pct" style="width:100%;height:36px;margin-top:4px;border-radius:8px;border:1px solid #D5D0C7;padding:0 8px;">
+              <option value="100">100% Full Complimentary (Waive Bill)</option>
+              <option value="50">50% Apology Discount</option>
+              <option value="20">20% VIP / Loyalty Discount</option>
+            </select></label>
+            <label style="font-size:11px;font-weight:700;color:#6E6A64;">REASON<input id="ocm-reason" placeholder="VIP guest / overdue wait apology" style="width:100%;height:36px;margin-top:4px;border-radius:8px;border:1px solid #D5D0C7;padding:0 10px;" /></label>
+          `;
+          if (preselectId) document.getElementById('ocm-oid').value = String(preselectId);
+          activeModalHandler = async () => {
+            const oid = document.getElementById('ocm-oid').value;
+            const pct = parseInt(document.getElementById('ocm-pct').value, 10) || 100;
+            const reason = document.getElementById('ocm-reason').value.trim();
+            await RenFoodState.apiPostFull(`/api/orders/${oid}/action`, { action: 'comp', discount_pct: pct, reason });
+            RenFoodState.toast(`Applied -${pct}% Comp/Discount`, 'green', 'Check total updated and logged in Comms.');
+            closeModal();
+            syncLiveOrders();
+          };
+        } else if (cmd === 'split') {
+          titleEl.textContent = 'SPLIT / MERGE CHECKS';
+          confirmBtn.textContent = 'APPLY';
+          bodyEl.innerHTML = `
+            <label style="font-size:11px;font-weight:700;color:#6E6A64;">MODE<select id="ocm-mode" style="width:100%;height:36px;margin-top:4px;border-radius:8px;border:1px solid #D5D0C7;padding:0 8px;">
+              <option value="split">Split 1 Check into Two (50 / 50)</option>
+              <option value="merge" ${currentOpenChecks.length < 2 ? 'disabled' : ''}>Merge Two Open Checks Together</option>
+            </select></label>
+            <label style="font-size:11px;font-weight:700;color:#6E6A64;">PRIMARY CHECK<select id="ocm-oid" style="width:100%;height:36px;margin-top:4px;border-radius:8px;border:1px solid #D5D0C7;padding:0 8px;">${orderOptionsHtml(currentOpenChecks)}</select></label>
+            <label id="ocm-merge-wrap" style="display:none;font-size:11px;font-weight:700;color:#6E6A64;">MERGE WITH CHECK<select id="ocm-oid2" style="width:100%;height:36px;margin-top:4px;border-radius:8px;border:1px solid #D5D0C7;padding:0 8px;">${orderOptionsHtml(currentOpenChecks)}</select></label>
+          `;
+          const modeSel = document.getElementById('ocm-mode');
+          modeSel.addEventListener('change', () => {
+            document.getElementById('ocm-merge-wrap').style.display = modeSel.value === 'merge' ? 'block' : 'none';
+          });
+          activeModalHandler = async () => {
+            const mode = modeSel.value;
+            const oid = document.getElementById('ocm-oid').value;
+            if (mode === 'split') {
+              await RenFoodState.apiPostFull(`/api/orders/${oid}/action`, { action: 'split' });
+              RenFoodState.toast('Check split into Check (A) & Check (B)', 'green');
+            } else {
+              const oid2 = parseInt(document.getElementById('ocm-oid2').value, 10);
+              const r = await RenFoodState.apiPostFull(`/api/orders/${oid}/action`, { action: 'merge', merge_order_id: oid2 });
+              if (!r.ok) {
+                RenFoodState.toast('Merge failed', 'red', r.error || 'Choose two different checks.');
+                return;
+              }
+              RenFoodState.toast('Checks merged into one combined bill', 'green');
+            }
+            closeModal();
+            syncLiveOrders();
+          };
+        } else if (cmd === 'reprint') {
+          const target = currentOpenChecks.find((o) => String(o.id) === String(preselectId)) || currentOpenChecks[0];
+          titleEl.textContent = `THERMAL RECEIPT SLIP — #${target.order_number}`;
+          confirmBtn.textContent = 'PRINT THERMAL SLIP';
+          bodyEl.innerHTML = `
+            <div style="font-family:monospace;background:#FAF8F3;border:1px dashed #BDB7AC;border-radius:10px;padding:14px;font-size:12px;line-height:1.6;color:#181815;">
+              <div style="text-align:center;font-weight:900;">RENFOODHAUS POS • TERMINAL 04</div>
+              <div style="text-align:center;color:#6E6A64;">${RenFoodState.formatPHTTime()} (PHT)</div>
+              <hr style="border:none;border-top:1px dashed #CCC;margin:8px 0;" />
+              <div>ORDER #${target.order_number} • ${RenFoodState.escapeHtml(target.channel)} • ${RenFoodState.escapeHtml(target.table_or_ref)}</div>
+              <div style="margin-top:6px;">${RenFoodState.escapeHtml(target.items_summary)}</div>
+              <hr style="border:none;border-top:1px dashed #CCC;margin:8px 0;" />
+              <div style="display:flex;justify-content:space-between;font-weight:900;"><span>TOTAL</span><span>$${Number(target.total).toFixed(2)}</span></div>
+              <div style="margin-top:4px;font-size:11px;color:#6E6A64;">STATUS: ${RenFoodState.escapeHtml(target.payment_status)}</div>
+            </div>
+          `;
+          activeModalHandler = async () => {
+            RenFoodState.toast(`Thermal slip sent to Register 01 for #${target.order_number}`, 'green');
+            closeModal();
+          };
+        }
+        modal.style.display = 'flex';
+      }
+
       document.querySelectorAll('.cmd-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const cmd = btn.dataset.cmd;
-          if (cmd === 'void') {
-            RenFoodState.toast('Void / Refund manager PIN prompt ready on Terminal 04', 'red');
-          } else if (cmd === 'comp') {
-            RenFoodState.toast('VIP / Apology Comp selector opened', 'dark');
-          } else if (cmd === 'split') {
-            RenFoodState.toast('Split / Merge table check modal ready', 'dark');
-          } else if (cmd === 'reprint') {
-            RenFoodState.toast('Reprinting last 3 thermal receipts at Register 01', 'green');
-          }
-        });
+        btn.addEventListener('click', () => openOrderControlModal(btn.dataset.cmd));
       });
 
       document.getElementById('manager-profile').addEventListener('click', () => {
-        window.location.href = 'order-menu.html#login-video-section';
+        RenFoodState.openComms('inbox');
       });
 
-      renderChecks();
       RenFoodState.initFolderNav();
       RenFoodState.initGlobalStatus();
 
@@ -832,11 +796,13 @@
         if (!data) return;
         RenFoodState.updateGlobalStatusFromLive(data);
 
-        const openChecks = data.orders.filter((o) => o.status !== 'settled');
+        const openChecks = (data.orders || []).filter((o) => o.status !== 'settled');
+        currentOpenChecks = openChecks;
         const unpaidAmt = openChecks.filter((o) => o.payment_status === 'UNPAID').reduce((s, o) => s + Number(o.total), 0);
         const delReady = openChecks.filter((o) => o.channel === 'DELIVERY').length;
         const unpaidFmt = '$' + unpaidAmt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+        document.getElementById('lo-clock').textContent = RenFoodState.formatPHTTime();
         document.getElementById('stat-open').textContent = `${openChecks.length} OPEN CHECKS`;
         document.getElementById('stat-unpaid').textContent = `${unpaidFmt} UNPAID`;
         document.getElementById('stat-ready').textContent = `${delReady} DELIVERY READY`;
@@ -848,67 +814,79 @@
           gridEl.innerHTML = `
             <div style="grid-column:1/-1;background:#FFFFFF;border:1.5px dashed #CFCAC0;border-radius:14px;padding:48px 28px;text-align:center;color:#76726D;">
               <div style="font-size:18px;font-weight:900;color:#181815;margin-bottom:8px;">NO OPEN LIVE ORDERS</div>
-              <div style="font-size:13px;margin-bottom:16px;">All checks settled or Clean Slate active. Create a new order from the Menu or import Excel mock orders in /admin.</div>
-              <a href="/admin" style="display:inline-block;padding:9px 18px;border-radius:7px;background:#E53545;color:#FFF;font-size:11.5px;font-weight:800;text-decoration:none;">OPEN /ADMIN CONSOLE &rarr;</a>
+              <div style="font-size:13px;margin-bottom:16px;">All checks settled or Clean Slate active. Place an order from the Menu or Load Demo Shift in /admin.</div>
+              <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+                <a href="/order-menu" style="display:inline-block;padding:9px 18px;border-radius:7px;background:#1E1E1C;color:#FFF;font-size:11.5px;font-weight:800;text-decoration:none;">OPEN MENU</a>
+                <a href="/admin" style="display:inline-block;padding:9px 18px;border-radius:7px;background:#E53545;color:#FFF;font-size:11.5px;font-weight:800;text-decoration:none;">OPEN /ADMIN CONSOLE &rarr;</a>
+              </div>
             </div>
           `;
-          return;
+        } else {
+          openChecks.slice(0, 6).forEach((o) => {
+            const isDel = o.channel === 'DELIVERY';
+            const isDine = o.channel === 'DINE-IN';
+            const isUnpaid = o.payment_status === 'UNPAID';
+            const timerTxt = RenFoodState.formatCountdown(o.remaining_seconds);
+            const lineRows = (o.items && o.items.length)
+              ? o.items.map((it) => `<div class="line-row"><span>${it.qty}x ${RenFoodState.escapeHtml(it.item_name)}</span><span class="line-price">$${(it.qty * it.unit_price).toFixed(2)}</span></div>`).join('')
+              : `<div class="line-row"><span>${RenFoodState.escapeHtml(o.items_summary)}</span><span class="line-price">$${Number(o.total).toFixed(2)}</span></div>`;
+
+            const primaryLbl = isDine ? 'SETTLE BILL' : (isDel ? 'HANDOFF' : 'PICKED UP');
+            const primaryAct = isDine ? 'settle' : (isDel ? 'handoff' : 'pickup');
+            const secondaryLbl = isDine ? 'COMP' : (isDel ? 'ISSUE' : 'REPRINT');
+
+            const wrap = document.createElement('div');
+            wrap.className = 'receipt-wrap';
+            wrap.innerHTML = `
+              <img class="receipt-dish" src="${o.dish_image}" alt="#${o.order_number}" />
+              <article class="receipt-card">
+                <div>
+                  <div class="punch-hole" aria-hidden="true"></div>
+                  <div class="ticket-top-row">
+                    <span class="channel-pill ${isDel ? 'red' : 'dark'}">${RenFoodState.escapeHtml(o.channel)} &bull; ${RenFoodState.escapeHtml(o.table_or_ref)}</span>
+                    <span class="elapsed-time" style="font-variant-numeric:tabular-nums;color:${o.remaining_seconds <= 0 ? '#E53545' : '#76726D'};font-weight:700;">${timerTxt}</span>
+                  </div>
+                  <div class="line-items">${lineRows}</div>
+                  <div class="total-block">
+                    <div class="total-row">
+                      <span class="total-label">TOTAL</span>
+                      <span class="total-amount">$${Number(o.total).toFixed(2)}</span>
+                    </div>
+                    <span class="status-badge ${isUnpaid ? 'amber' : 'green'}">${RenFoodState.escapeHtml(o.payment_status)}</span>
+                  </div>
+                </div>
+                <div class="card-actions">
+                  <button type="button" class="act-btn act-primary ${isDel ? 'red' : 'dark'}" data-act="${primaryAct}">${primaryLbl}</button>
+                  <button type="button" class="act-btn act-secondary" data-act="sec">${secondaryLbl}</button>
+                </div>
+              </article>
+            `;
+            wrap.querySelector(`[data-act="${primaryAct}"]`).addEventListener('click', async () => {
+              await RenFoodState.apiPost(`/api/orders/${o.id}/action`, { action: primaryAct });
+              RenFoodState.toast(`${o.channel} ${o.table_or_ref} marked ${primaryLbl.toLowerCase()}`, 'green');
+              syncLiveOrders();
+            });
+            wrap.querySelector('[data-act="sec"]').addEventListener('click', () => {
+              if (secondaryLbl === 'COMP') openOrderControlModal('comp', o.id);
+              else if (secondaryLbl === 'REPRINT') openOrderControlModal('reprint', o.id);
+              else RenFoodState.openComms('compose', { category: 'ALERT', recipient: 'Dispatch & Kitchen', subject: `Delivery Issue — #${o.order_number}`, body: `Issue reported on ${o.channel} ${o.table_or_ref}: ` });
+            });
+            gridEl.appendChild(wrap);
+          });
         }
 
-        openChecks.slice(0, 3).forEach((o) => {
-          const isDel = o.channel === 'DELIVERY';
-          const isDine = o.channel === 'DINE-IN';
-          const isUnpaid = o.payment_status === 'UNPAID';
-          const timerTxt = RenFoodState.formatCountdown(o.remaining_seconds);
-          const lineRows = (o.items && o.items.length)
-            ? o.items.map((it) => `<div class="line-row"><span>${it.qty}x ${it.item_name}</span><span class="line-price">$${(it.qty * it.unit_price).toFixed(2)}</span></div>`).join('')
-            : `<div class="line-row"><span>${o.items_summary}</span><span class="line-price">$${Number(o.total).toFixed(2)}</span></div>`;
-
-          const primaryLbl = isDine ? 'SETTLE BILL' : (isDel ? 'HANDOFF' : 'PICKED UP');
-          const primaryAct = isDine ? 'settle' : (isDel ? 'handoff' : 'pickup');
-          const secondaryLbl = isDine ? 'COMP' : (isDel ? 'ISSUE' : 'REPRINT');
-
-          const wrap = document.createElement('div');
-          wrap.className = 'receipt-wrap';
-          wrap.innerHTML = `
-            <img class="receipt-dish" src="${o.dish_image}" alt="#${o.order_number}" />
-            <article class="receipt-card">
-              <div>
-                <div class="punch-hole" aria-hidden="true"></div>
-                <div class="ticket-top-row">
-                  <span class="channel-pill ${isDel ? 'red' : 'dark'}">${o.channel} &bull; ${o.table_or_ref}</span>
-                  <span class="elapsed-time" style="font-variant-numeric:tabular-nums;color:${o.remaining_seconds <= 0 ? '#E53545' : '#76726D'};font-weight:700;">${timerTxt}</span>
-                </div>
-                <div class="line-items">${lineRows}</div>
-                <div class="total-block">
-                  <div class="total-row">
-                    <span class="total-label">TOTAL</span>
-                    <span class="total-amount">$${Number(o.total).toFixed(2)}</span>
-                  </div>
-                  <span class="status-badge ${isUnpaid ? 'amber' : 'green'}">${o.payment_status}</span>
-                </div>
-              </div>
-              <div class="card-actions">
-                <button type="button" class="act-btn act-primary ${isDel ? 'red' : 'dark'}" data-act="${primaryAct}">${primaryLbl}</button>
-                <button type="button" class="act-btn act-secondary" data-act="sec">${secondaryLbl}</button>
-              </div>
-            </article>
-          `;
-          wrap.querySelector(`[data-act="${primaryAct}"]`).addEventListener('click', async () => {
-            await RenFoodState.apiPost(`/api/orders/${o.id}/action`, { action: primaryAct });
-            RenFoodState.toast(`${o.channel} ${o.table_or_ref} marked ${primaryLbl.toLowerCase()}!`, 'green');
-            syncLiveOrders();
-          });
-          wrap.querySelector('[data-act="sec"]').addEventListener('click', () => {
-            RenFoodState.toast(`${secondaryLbl} processed for #${o.order_number}`, 'dark');
-          });
-          gridEl.appendChild(wrap);
-        });
+        if (!firstHydrated) {
+          firstHydrated = true;
+          gridEl.classList.remove('rfh-hydrating');
+          gridEl.classList.add('rfh-hydrated');
+          RenFoodState.animateCards('.receipt-wrap');
+        }
       }
 
+      window.addEventListener('rfh:refresh', syncLiveOrders);
       if (RenFoodState.isServerMode()) {
         syncLiveOrders();
-        setInterval(syncLiveOrders, 1000);
+        setInterval(syncLiveOrders, 1500);
       }
     })();
   </script>

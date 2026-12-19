@@ -558,13 +558,13 @@
     <!-- LEFT DARK SIDEBAR -->
     <aside class="sidebar">
       <div class="brand-block">
-        <a href="shift-overview.html" title="Return to POS Dashboard">
+        <a href="/shift-overview" title="Return to POS Dashboard">
           <img class="brand-logo" src="assets/logo-dark-bg.png" alt="RenFOODHaus" />
         </a>
         <div class="brand-sub">ADMIN CONSOLE &bull; ROOT 04</div>
       </div>
 
-      <div class="profile-row">
+      <div class="profile-row" style="flex-wrap:wrap;gap:8px;">
         <div class="profile-left">
           <img class="profile-avatar" src="assets/avatar-alex.png" alt="Alex M." />
           <div>
@@ -572,7 +572,11 @@
             <div class="profile-role">Root Admin</div>
           </div>
         </div>
-        <a class="pos-link" href="shift-overview.html">OPEN POS &rarr;</a>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <a class="pos-link" href="/shift-overview">OPEN POS &rarr;</a>
+          <button type="button" class="pos-link" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);cursor:pointer;" onclick="RenFoodState.openComms('inbox')">✉ COMMS</button>
+          <button type="button" class="pos-link" style="background:rgba(229,53,69,0.18);border:1px solid rgba(229,53,69,0.45);cursor:pointer;" onclick="RenFoodState.signOut()">⎋</button>
+        </div>
       </div>
 
       <div class="telemetry-block">
@@ -597,7 +601,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           <div>
             <div class="sim-title">LOAD DEMO SHIFT</div>
-            <div class="sim-sub">Seed 4 signature orders</div>
+            <div class="sim-sub">Restore staff, stock, menu &amp; orders</div>
           </div>
         </button>
 
@@ -668,9 +672,82 @@
         <div>
           <div class="sec-head">
             <h2 class="sec-title">QUICK STOCK OVERRIDES</h2>
-            <span class="sec-tag">SYS.MENU // VAULT</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" class="mini-btn dark" id="btn-toggle-new-stock">+ ADD STOCK ITEM</button>
+              <span class="sec-tag">SYS.MENU // VAULT</span>
+            </div>
           </div>
-          <div class="stock-grid" id="stock-grid"></div>
+          <!-- Game-Settings Style Vault Inspector -->
+          <div id="stock-vault-panel" style="background:#FFFFFF;border:1px solid #DFDAD1;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px;box-shadow:0 6px 20px rgba(24,24,21,0.05);">
+            <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:10px;">
+              <div class="field">
+                <label>Category Filter</label>
+                <select id="vault-cat-filter"></select>
+              </div>
+              <div class="field">
+                <label>Select Stock Item</label>
+                <select id="vault-item-select"></select>
+              </div>
+            </div>
+
+            <div id="vault-inspector" style="display:grid;grid-template-columns:1.3fr 1fr;gap:14px;padding:14px;background:#F7F5F0;border:1px solid #E5E0D7;border-radius:11px;align-items:center;">
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <img id="vault-img" src="assets/dishes/inv-chashu.png" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover;background:#fff;border:1px solid #E2DDD4;" />
+                  <div>
+                    <div id="vault-name" style="font-weight:800;font-size:14px;color:#181815;">Select an item</div>
+                    <div id="vault-cat-label" style="font-size:11px;color:#74706A;font-weight:600;">--</div>
+                  </div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#55514B;">
+                    <span>LIVE QUANTITY</span>
+                    <span id="vault-qty-readout" style="font-family:var(--mono);color:#181815;">0 / 30</span>
+                  </div>
+                  <input type="range" id="vault-qty-slider" min="0" max="100" value="0" style="accent-color:#E53545;cursor:pointer;" />
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <div class="field">
+                    <label>Stock Qty</label>
+                    <input type="number" id="vault-qty-num" min="0" value="0" />
+                  </div>
+                  <div class="field">
+                    <label>Par Level</label>
+                    <input type="number" id="vault-par-num" min="1" value="30" />
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;">
+                  <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;cursor:pointer;color:#181815;">
+                    <input type="checkbox" id="vault-86-toggle" style="width:16px;height:16px;accent-color:#E53545;" />
+                    <span>86'D (SOLD OUT)</span>
+                  </label>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" class="mini-btn" id="vault-po-btn">+ PO</button>
+                    <button type="button" class="mini-btn red" id="vault-save-btn">APPLY</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Inline Add New Stock Item Drawer -->
+            <div id="vault-new-form" style="display:none;padding:12px;border-radius:10px;background:#1F1E1C;color:#fff;gap:10px;flex-direction:column;">
+              <div style="font-size:11.5px;font-weight:800;letter-spacing:0.06em;color:#FCA5A5;">ADD NEW INVENTORY STOCK ITEM</div>
+              <div style="display:grid;grid-template-columns:1.4fr 1fr 80px 80px;gap:8px;">
+                <input id="new-inv-name" placeholder="Item name (e.g. Spicy Chili Oil)" style="height:34px;padding:0 10px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:12.5px;" />
+                <input id="new-inv-cat" placeholder="Category (Sauces & Oils)" style="height:34px;padding:0 10px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:12.5px;" />
+                <input id="new-inv-qty" type="number" min="0" value="25" placeholder="Qty" style="height:34px;padding:0 8px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:12.5px;" />
+                <input id="new-inv-par" type="number" min="1" value="30" placeholder="Par" style="height:34px;padding:0 8px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:12.5px;" />
+              </div>
+              <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button type="button" class="mini-btn" id="btn-cancel-new-stock">Cancel</button>
+                <button type="button" class="mini-btn red" id="btn-save-new-stock">Create Stock Item</button>
+              </div>
+            </div>
+          </div>
+          <div class="stock-grid" id="stock-grid" style="display:none;"></div>
         </div>
       </section>
 
@@ -991,26 +1068,118 @@ LIMIT 10;</textarea>
           mRows.appendChild(el);
         });
 
-        // Tab 2: Quick Stock Overrides
-        const sGrid = document.getElementById('stock-grid');
-        sGrid.innerHTML = '';
-        data.inventory.forEach((inv) => {
-          const card = document.createElement('div');
-          card.className = 'stock-card';
-          card.innerHTML = `
-            <div class="stock-head">
-              <span>${inv.name}</span>
-              <span style="color:${inv.is_86 ? '#E53545' : '#36924D'}">${inv.qty}/${inv.par}</span>
-            </div>
-            <div class="stock-stepper">
-              <button type="button" data-inv="${inv.id}" data-qty="${Math.max(0, inv.qty - 1)}">&minus;</button>
-              <strong style="font-family:var(--mono);">${inv.is_86 ? "86'D" : inv.qty}</strong>
-              <button type="button" data-inv="${inv.id}" data-qty="${inv.qty + 1}">+</button>
-            </div>
-          `;
-          sGrid.appendChild(card);
-        });
+        // Tab 2: Quick Stock Overrides (Game-Settings Vault Inspector)
+        window.__vaultInventory = data.inventory || [];
+        renderStockVault(window.__vaultInventory);
       }
+
+      let selectedVaultId = null;
+      function renderStockVault(inventory) {
+        const catSel = document.getElementById('vault-cat-filter');
+        const itemSel = document.getElementById('vault-item-select');
+        if (!catSel || !itemSel) return;
+
+        const prevCat = catSel.value || 'ALL';
+        const cats = ['ALL', ...Array.from(new Set(inventory.map((i) => i.category)))];
+        catSel.innerHTML = cats.map((c) => `<option value="${c}">${c === 'ALL' ? 'All Categories (' + inventory.length + ')' : c}</option>`).join('');
+        catSel.value = cats.includes(prevCat) ? prevCat : 'ALL';
+
+        const filtered = catSel.value === 'ALL' ? inventory : inventory.filter((i) => i.category === catSel.value);
+        itemSel.innerHTML = filtered.map((i) => `<option value="${i.id}">${i.name} — ${i.is_86 ? "86'D" : i.qty + '/' + i.par}</option>`).join('');
+        if (!filtered.length) return;
+        if (!selectedVaultId || !filtered.some((i) => i.id === selectedVaultId)) {
+          selectedVaultId = filtered[0].id;
+        }
+        itemSel.value = selectedVaultId;
+        populateVaultInspector(filtered.find((i) => i.id === selectedVaultId));
+      }
+
+      function populateVaultInspector(item) {
+        if (!item) return;
+        document.getElementById('vault-img').src = item.image || 'assets/dishes/inv-chashu.png';
+        document.getElementById('vault-name').textContent = item.name;
+        document.getElementById('vault-cat-label').textContent = `${item.category} • ID: ${item.id}`;
+        const slider = document.getElementById('vault-qty-slider');
+        slider.max = String(Math.max(item.par * 2, item.qty + 20, 60));
+        slider.value = String(item.qty);
+        document.getElementById('vault-qty-num').value = String(item.qty);
+        document.getElementById('vault-par-num').value = String(item.par);
+        document.getElementById('vault-86-toggle').checked = !!item.is_86;
+        document.getElementById('vault-qty-readout').textContent = `${item.qty} / ${item.par} ${item.is_86 ? "• 86'D" : ''}`;
+      }
+
+      document.getElementById('vault-cat-filter').addEventListener('change', () => {
+        selectedVaultId = null;
+        renderStockVault(window.__vaultInventory || []);
+      });
+      document.getElementById('vault-item-select').addEventListener('change', (e) => {
+        selectedVaultId = e.target.value;
+        const item = (window.__vaultInventory || []).find((i) => i.id === selectedVaultId);
+        populateVaultInspector(item);
+      });
+      document.getElementById('vault-qty-slider').addEventListener('input', (e) => {
+        const v = parseInt(e.target.value, 10) || 0;
+        const par = parseInt(document.getElementById('vault-par-num').value, 10) || 30;
+        document.getElementById('vault-qty-num').value = String(v);
+        document.getElementById('vault-qty-readout').textContent = `${v} / ${par}`;
+        if (v === 0) document.getElementById('vault-86-toggle').checked = true;
+      });
+      document.getElementById('vault-qty-num').addEventListener('input', (e) => {
+        const v = Math.max(0, parseInt(e.target.value, 10) || 0);
+        const par = parseInt(document.getElementById('vault-par-num').value, 10) || 30;
+        document.getElementById('vault-qty-slider').value = String(v);
+        document.getElementById('vault-qty-readout').textContent = `${v} / ${par}`;
+      });
+      document.getElementById('vault-save-btn').addEventListener('click', async () => {
+        if (!selectedVaultId) return;
+        const qty = Math.max(0, parseInt(document.getElementById('vault-qty-num').value, 10) || 0);
+        const par = Math.max(1, parseInt(document.getElementById('vault-par-num').value, 10) || 30);
+        const is_86 = document.getElementById('vault-86-toggle').checked ? 1 : 0;
+        await fetch(`/api/inventory/${encodeURIComponent(selectedVaultId)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ qty, par, is_86 })
+        });
+        RenFoodState.toast('Stock Vault updated', 'green', `Saved qty ${qty}/${par}${is_86 ? " (86'd)" : ''}`);
+        refresh();
+      });
+      document.getElementById('vault-po-btn').addEventListener('click', async () => {
+        if (!selectedVaultId) return;
+        const par = Math.max(1, parseInt(document.getElementById('vault-par-num').value, 10) || 30);
+        const res = await RenFoodState.apiPostFull(`/api/inventory/${encodeURIComponent(selectedVaultId)}/po`, {
+          order_qty: par,
+          supplier: 'RenFood Wholesale Supply'
+        });
+        if (res.ok) {
+          RenFoodState.toast(`Dispatched ${res.data.po_num}`, 'green', 'Purchase Order logged in Comms Inbox.');
+          refresh();
+        }
+      });
+      document.getElementById('btn-toggle-new-stock').addEventListener('click', () => {
+        const f = document.getElementById('vault-new-form');
+        f.style.display = f.style.display === 'flex' ? 'none' : 'flex';
+      });
+      document.getElementById('btn-cancel-new-stock').addEventListener('click', () => {
+        document.getElementById('vault-new-form').style.display = 'none';
+      });
+      document.getElementById('btn-save-new-stock').addEventListener('click', async () => {
+        const name = document.getElementById('new-inv-name').value.trim();
+        const category = document.getElementById('new-inv-cat').value.trim() || 'Pantry';
+        const qty = Math.max(0, parseInt(document.getElementById('new-inv-qty').value, 10) || 0);
+        const par = Math.max(1, parseInt(document.getElementById('new-inv-par').value, 10) || 30);
+        if (!name) {
+          RenFoodState.toast('Missing item name', 'amber', 'Enter a stock item name first.');
+          return;
+        }
+        const res = await RenFoodState.apiPostFull('/api/inventory', { name, category, qty, par });
+        if (res.ok) {
+          selectedVaultId = res.data.id;
+          document.getElementById('new-inv-name').value = '';
+          document.getElementById('vault-new-form').style.display = 'none';
+          RenFoodState.toast(`Added ${name} to Stock Vault`, 'green', `${qty}/${par} in ${category}`);
+          refresh();
+        }
+      });
 
       // Event Delegation for Roster Delete / Timers / Menu / Stock
       document.getElementById('roster-grid').addEventListener('click', async (e) => {
