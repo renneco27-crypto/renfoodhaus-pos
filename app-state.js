@@ -739,22 +739,7 @@
     const style = document.createElement('style');
     style.id = 'rfh-shared-styles';
     style.textContent = `
-      @view-transition { navigation: auto; }
-      ::view-transition-old(root) {
-        animation: rfh-fade-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
-      }
-      ::view-transition-new(root) {
-        animation: rfh-fade-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-      }
-      @keyframes rfh-fade-out {
-        from { opacity: 1; transform: translateY(0); }
-        to { opacity: 0; transform: translateY(-6px); }
-      }
-      @keyframes rfh-fade-in {
-        from { opacity: 0; transform: translateY(8px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-
+      /* Cross-document @view-transition removed (in-memory SPA tabs + login redirect aborted it in Chromium) */
       /* Prevent initial flash of unhydrated content */
       .rfh-hydrating { opacity: 0 !important; }
       .rfh-hydrated { opacity: 1 !important; transition: opacity 220ms ease; }
