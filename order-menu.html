@@ -399,9 +399,10 @@
       position: absolute;
       top: calc(100% + 6px);
       right: 0;
-      width: 130px;
-      max-height: 204px;
+      width: 118px;
+      max-height: 184px;
       overflow-y: auto;
+      overscroll-behavior: contain;
       background: #FFFFFF;
       border: 1px solid #E2DDD5;
       border-radius: 10px;
@@ -1324,7 +1325,6 @@
         else state.cart.push({ id: item.id, name: item.name, price: item.price, qty: q });
         RenFoodState.save(state);
         updateCartUI();
-        RenFoodState.toast(`Added ${q}x ${item.name}`, 'dark', `${tableName} • $${(item.price * q).toFixed(2)}`);
       }
 
       function renderMenu() {
@@ -1607,6 +1607,9 @@
       }
 
       window.addEventListener('wheel', (e) => {
+        if (e.target && e.target.closest && e.target.closest('#table-dropdown-menu')) {
+          return;
+        }
         if (menuHost && menuHost.contains(e.target) && menuHost.scrollHeight > menuHost.clientHeight + 2) {
           return;
         }
