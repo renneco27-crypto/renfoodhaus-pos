@@ -2002,7 +2002,7 @@
       const center = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
       const maxDim = Math.max(size.x, size.y, size.z);
-      const scale = (isExploded ? 1.52 : 2.02) / maxDim;
+      const scale = 2.02 / maxDim;
 
       root.scale.setScalar(scale);
       root.position.sub(center.multiplyScalar(scale));
@@ -2225,8 +2225,6 @@
         const partBox = new THREE.Box3().setFromObject(node);
         const partSize = partBox.getSize(new THREE.Vector3());
         const partCenter = partBox.getCenter(new THREE.Vector3());
-        // model_part0 is the Ajitama egg -> scale uniformly around its center by 2.02/1.52 to match assembled bowl egg size!
-        const isEgg = (node.name === 'model_part0');
         // model_part5 is the circular outer soup-blob residue ring -> hide it completely for spotless broth!
         const isCircularResidue = (node.name === 'model_part5');
         // model_part2 & model_part3 are BOTH seaweed sheets -> skip green/black blob removal so ZERO holes inside seaweed!
@@ -2249,15 +2247,6 @@
             if (isChashu) {
               splitSlices = splitThreeChashuSlices(child, node, matList);
               return;
-            }
-            if (isEgg && child.geometry) {
-              const eggScale = 2.02 / 1.52;
-              child.geometry.computeBoundingBox();
-              const ec = new THREE.Vector3();
-              child.geometry.boundingBox.getCenter(ec);
-              child.geometry.translate(-ec.x, -ec.y, -ec.z);
-              child.geometry.scale(eggScale, eggScale, eggScale);
-              child.geometry.translate(ec.x, ec.y, ec.z);
             }
             if (isNori) {
               // Remove tiny disconnected floating leftover texture specks around the seaweed sheets!
