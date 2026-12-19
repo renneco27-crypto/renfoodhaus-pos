@@ -388,42 +388,7 @@
       border-top: 6px solid #181815;
     }
 
-    /* Menu row thumbnail hover explode support (e.g. Spicy Miso Ramen) */
-    .menu-thumb-wrap {
-      position: relative;
-      width: 66px;
-      height: 66px;
-      flex: 0 0 66px;
-      display: grid;
-      place-items: center;
-    }
-    .menu-thumb-wrap img {
-      width: 66px;
-      height: 66px;
-      object-fit: cover;
-      border-radius: 50%;
-      transition: opacity 260ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .menu-thumb-wrap .thumb-exploded {
-      position: absolute;
-      inset: -6px;
-      width: 78px;
-      height: 78px;
-      border-radius: 12px;
-      opacity: 0;
-      transform: scale(0.86);
-      pointer-events: none;
-      box-shadow: 0 10px 24px rgba(0,0,0,0.28);
-      z-index: 4;
-    }
-    .menu-row:hover .menu-thumb-wrap.has-exploded .thumb-intact {
-      opacity: 0;
-      transform: scale(0.9);
-    }
-    .menu-row:hover .menu-thumb-wrap.has-exploded .thumb-exploded {
-      opacity: 1;
-      transform: scale(1.06);
-    }
+    /* Frameless uncut menu dish images (no div box, no circle clipping, no explode) */
 
     .throttle-banner {
       display: none;
@@ -1267,16 +1232,12 @@
 
         allItems.forEach((item) => {
           const is86 = disabled86Names.has(item.name.toLowerCase());
-          const hasExp = Boolean(item.explodedImg);
           const q = rowQtyMap[item.id] || 1;
           const row = document.createElement('div');
           row.className = 'menu-row';
           if (is86) row.style.opacity = '0.52';
           row.innerHTML = `
-            <div class="menu-thumb-wrap ${hasExp ? 'has-exploded' : ''}">
-              <img class="menu-thumb thumb-intact" src="${item.img}" alt="${item.name}" />
-              ${hasExp ? `<img class="thumb-exploded" src="${item.explodedImg}" alt="${item.name} exploded" />` : ''}
-            </div>
+            <img class="menu-thumb" src="${item.img}" alt="${item.name}" />
             <div class="menu-info">
               <div class="menu-name">${item.name} ${is86 ? '<span style="font-size:10px;background:#E53545;color:#fff;padding:2px 6px;border-radius:4px;margin-left:6px;vertical-align:middle;">86\'D</span>' : ''}</div>
               <div class="menu-price">$${item.price.toFixed(2)}</div>
