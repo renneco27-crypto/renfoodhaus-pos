@@ -317,10 +317,11 @@
       position: relative;
       z-index: 3;
       height: 100%;
-      padding: clamp(12px, 1.8vh, 22px) clamp(24px, 3vw, 44px) clamp(14px, 2vh, 24px) clamp(12px, 1.6vw, 24px);
+      padding: clamp(12px, 1.8vh, 22px) clamp(24px, 3vw, 44px) clamp(16px, 2.2vh, 24px) clamp(12px, 1.6vw, 24px);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      overflow-y: auto;
     }
 
     .top-status-bar {
@@ -388,11 +389,12 @@
     /* Main 2-Column Content Grid */
     .content-grid {
       flex: 1;
+      min-height: 0;
       display: grid;
       grid-template-columns: 1.52fr 0.88fr;
       gap: clamp(20px, 2.6vw, 38px);
-      align-items: start;
-      padding-top: clamp(20px, 3.2vh, 38px);
+      align-items: stretch;
+      padding-top: clamp(10px, 1.8vh, 22px);
     }
 
     .col-heading {
@@ -400,7 +402,7 @@
       font-weight: 800;
       letter-spacing: 0.02em;
       color: var(--ink-dark);
-      margin-bottom: clamp(16px, 2.5vh, 26px);
+      margin-bottom: clamp(8px, 1.4vh, 16px);
       text-transform: uppercase;
     }
 
@@ -414,10 +416,11 @@
 
     .queue-viewport {
       position: relative;
-      height: clamp(430px, 65vh, 610px);
+      flex: 1;
+      min-height: 0;
       overflow-y: auto;
       overflow-x: hidden;
-      padding: 26px 14px 52px 34px;
+      padding: 18px 14px 44px 34px;
       margin-left: -34px;
       margin-top: 0;
       scroll-snap-type: y proximity;
@@ -719,7 +722,8 @@
       align-items: center;
       justify-content: flex-end;
       gap: 14px;
-      padding-top: 10px;
+      padding-top: 8px;
+      flex-shrink: 0;
     }
 
     .footer-actions .chamfer-btn {
