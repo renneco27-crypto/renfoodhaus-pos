@@ -647,6 +647,7 @@
       RenFoodState.initGlobalStatus();
 
       // ================= LIVE SQLITE ROSTER (ZERO PLACEHOLDER FLASH) =================
+      let lastStaffFloorSig = '';
       async function syncLiveStaff() {
         const data = await RenFoodState.fetchBootstrap();
         if (!data) return;
@@ -672,6 +673,13 @@
         const coversEl = document.getElementById('floor-covers-text');
         if (coversEl) coversEl.textContent = `${totalGuests} Guests`;
 
+        // Skip DOM rebuild if nothing about the staff roster changed (stops CPU/poll hover flicker completely!)
+        const sig = roster.length
+          ? roster.map((s) => `${s.id}:${s.name}:${s.role}:${s.section}:${s.status}:${s.load_pct}:${s.tables_count}:${s.guests_count}:${s.tickets_count}:${s.avatar}`).join('|')
+          : '__EMPTY__';
+        if (sig === lastStaffFloorSig && grid.children.length > 0) return;
+        lastStaffFloorSig = sig;
+
         grid.innerHTML = '';
         if (!roster.length) {
           grid.innerHTML = `
@@ -687,7 +695,13 @@
             const isCut = s.status === 'cut';
             const isBreak = s.status === 'break';
             const badgeTone = isCut ? 'badge-slate' : (isBreak ? 'badge-amber' : (s.load_pct >= 80 ? 'badge-red' : 'badge-green'));
-            const badgeText = isCut ? 'SHIFT CUT' : (isBreak ? 'ON BREAK (30M)' : (s.tickets_count > 0 ? `BUSY • ${s.tickets_count} TICKETS` : `LOAD ${s.load_pct}%`));
+            const badgeText = isCut
+              ? 'SHIFT CUT'
+              : (isBreak
+                ? 'ON BREAK (30M)'
+                : (s.load_pct >= 80
+                  ? `CRITICAL LOAD ${s.load_pct}%`
+                  : (s.tickets_count > 0 ? `BUSY • ${s.tickets_count} TICKETS` : `LOAD ${s.load_pct}%`)));
             const statsLine = s.tickets_count > 0
               ? `${s.avg_mins}m avg cook time`
               : `${s.tables_count} Tables &bull; ${s.guests_count} Guests &bull; ${s.avg_mins}m avg`;

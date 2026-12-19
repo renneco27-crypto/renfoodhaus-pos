@@ -934,9 +934,29 @@ LIMIT 10;</textarea>
           <input type="text" name="access_pin" id="es-pin" maxlength="12" required />
         </div>
       </div>
+
+      <!-- Live Workload Mutations (triggers Red CRITICAL LOAD >= 80% on Staff Floor) -->
+      <div style="margin-top:4px;padding:11px 12px;border-radius:10px;background:#F7F5F0;border:1px solid #E5E0D7;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:10.5px;font-weight:800;letter-spacing:0.05em;color:#55514B;">WORKLOAD MUTATION</span>
+          <span id="es-load-badge" style="font-family:var(--mono);font-size:11px;font-weight:800;color:#2E7D52;">45%</span>
+        </div>
+        <input type="range" name="load_pct" id="es-load-slider" min="0" max="100" value="45" style="accent-color:#E53545;cursor:pointer;" />
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;">
+          <div class="field"><label>Tables</label><input type="number" min="0" name="tables_count" id="es-tables" value="0" /></div>
+          <div class="field"><label>Guests</label><input type="number" min="0" name="guests_count" id="es-guests" value="0" /></div>
+          <div class="field"><label>Tickets</label><input type="number" min="0" name="tickets_count" id="es-tickets" value="0" /></div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="mini-btn" id="es-preset-normal" style="font-size:10px;">NORMAL (45%)</button>
+          <button type="button" class="mini-btn" id="es-preset-plus15" style="font-size:10px;">+15% LOAD</button>
+          <button type="button" class="mini-btn red" id="es-preset-overload" style="font-size:10px;">OVERLOAD (92%)</button>
+        </div>
+      </div>
+
       <div class="modal-foot">
         <button type="button" class="mini-btn" id="close-edit-staff-modal">CANCEL</button>
-        <button type="submit" class="mini-btn red">UPDATE CREDENTIALS</button>
+        <button type="submit" class="mini-btn red">SAVE STAFF &amp; LOAD</button>
       </div>
     </form>
   </div>
@@ -1072,13 +1092,17 @@ LIMIT 10;</textarea>
           const card = document.createElement('div');
           card.className = 'person-card';
           card.style.cursor = 'pointer';
-          card.title = 'Click to edit Name, Photo, Staff ID & Access PIN';
+          card.title = 'Click to edit Name, Photo, Staff ID, PIN & Workload';
+          const loadColor = st.load_pct >= 80 ? '#E53545' : '#2E7D52';
           card.innerHTML = `
             <img class="person-face" src="${st.avatar}" alt="${st.name}" />
             <button type="button" class="person-del" data-del-staff="${st.id}" title="Remove staff">&times;</button>
             <div class="person-name">${st.name}</div>
             <div class="person-meta">${st.role} &bull; ${st.section}</div>
-            <div style="margin-top:6px;font-family:var(--mono);font-size:10.5px;color:#5C5852;background:#F4F1EC;padding:2px 7px;border-radius:5px;width:fit-content;">ID: ${st.staff_id || '------'} &bull; PIN: ${st.access_pin || '1234'}</div>
+            <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <span style="font-family:var(--mono);font-size:10px;color:#5C5852;background:#F4F1EC;padding:2px 6px;border-radius:5px;">ID: ${st.staff_id || '------'} &bull; PIN: ${st.access_pin || '1234'}</span>
+              <span style="font-family:var(--mono);font-size:10px;font-weight:800;color:${loadColor};background:${st.load_pct >= 80 ? 'rgba(229,53,69,0.12)' : 'rgba(46,125,82,0.12)'};padding:2px 6px;border-radius:5px;">${st.load_pct >= 80 ? 'CRITICAL ' : ''}${st.load_pct}%</span>
+            </div>
           `;
           card.addEventListener('click', (e) => {
             if (e.target.closest('[data-del-staff]')) return;
@@ -1089,6 +1113,12 @@ LIMIT 10;</textarea>
             document.getElementById('es-rate').value = st.hourly_rate ?? 18.5;
             document.getElementById('es-sid').value = st.staff_id || '';
             document.getElementById('es-pin').value = st.access_pin || '1234';
+            const lp = st.load_pct ?? 45;
+            document.getElementById('es-load-slider').value = String(lp);
+            document.getElementById('es-tables').value = String(st.tables_count ?? 0);
+            document.getElementById('es-guests').value = String(st.guests_count ?? 0);
+            document.getElementById('es-tickets').value = String(st.tickets_count ?? 0);
+            updateEsLoadBadge(lp);
             document.getElementById('edit-staff-modal').classList.add('open');
           });
           roster.appendChild(card);
@@ -1326,6 +1356,33 @@ LIMIT 10;</textarea>
         e.target.reset();
         RenFoodState.toast('Root Admin profile saved', 'green', `${j.root_admin.name} • ID ${j.root_admin.staff_id}`);
         refresh();
+      });
+
+      function updateEsLoadBadge(val) {
+        const v = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+        const b = document.getElementById('es-load-badge');
+        if (!b) return;
+        b.textContent = v >= 80 ? `CRITICAL OVERLOAD • ${v}%` : `${v}%`;
+        b.style.color = v >= 80 ? '#E53545' : '#2E7D52';
+      }
+      document.getElementById('es-load-slider').addEventListener('input', (e) => updateEsLoadBadge(e.target.value));
+      document.getElementById('es-preset-normal').addEventListener('click', () => {
+        document.getElementById('es-load-slider').value = '45';
+        updateEsLoadBadge(45);
+      });
+      document.getElementById('es-preset-plus15').addEventListener('click', () => {
+        const sl = document.getElementById('es-load-slider');
+        const next = Math.min(100, (parseInt(sl.value, 10) || 0) + 15);
+        sl.value = String(next);
+        updateEsLoadBadge(next);
+      });
+      document.getElementById('es-preset-overload').addEventListener('click', () => {
+        document.getElementById('es-load-slider').value = '92';
+        const tbl = document.getElementById('es-tables');
+        const gst = document.getElementById('es-guests');
+        tbl.value = String(Math.max(parseInt(tbl.value, 10) || 0, 7));
+        gst.value = String(Math.max(parseInt(gst.value, 10) || 0, 24));
+        updateEsLoadBadge(92);
       });
 
       document.getElementById('close-edit-staff-modal').addEventListener('click', () => document.getElementById('edit-staff-modal').classList.remove('open'));

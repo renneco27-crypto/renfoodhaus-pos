@@ -1200,6 +1200,10 @@ async def api_update_staff_profile(
     hourly_rate: float = Form(18.0),
     staff_id: str = Form(...),
     access_pin: str = Form(...),
+    load_pct: Optional[int] = Form(None),
+    tables_count: Optional[int] = Form(None),
+    guests_count: Optional[int] = Form(None),
+    tickets_count: Optional[int] = Form(None),
     photo: Optional[UploadFile] = File(None),
 ):
     sid_num = staff_id.strip()
@@ -1223,12 +1227,19 @@ async def api_update_staff_profile(
             (UPLOADS_DIR / fname).write_bytes(await photo.read())
             avatar_rel = f"assets/uploads/{fname}"
 
+        new_load = row["load_pct"] if load_pct is None else max(0, min(100, int(load_pct)))
+        new_tables = row["tables_count"] if tables_count is None else max(0, int(tables_count))
+        new_guests = row["guests_count"] if guests_count is None else max(0, int(guests_count))
+        new_tickets = row["tickets_count"] if tickets_count is None else max(0, int(tickets_count))
+
         conn.execute(
-            "UPDATE staff SET name=?, role=?, section=?, hourly_rate=?, avatar=?, staff_id=?, access_pin=? WHERE id=?",
-            (name.strip(), role.strip(), section.strip(), hourly_rate, avatar_rel, sid_num, pin_val, row_id),
+            """UPDATE staff SET name=?, role=?, section=?, hourly_rate=?, avatar=?, staff_id=?, access_pin=?,
+               load_pct=?, tables_count=?, guests_count=?, tickets_count=? WHERE id=?""",
+            (name.strip(), role.strip(), section.strip(), hourly_rate, avatar_rel, sid_num, pin_val,
+             new_load, new_tables, new_guests, new_tickets, row_id),
         )
         conn.commit()
-        return {"ok": True, "id": row_id, "staff_id": sid_num, "avatar": avatar_rel}
+        return {"ok": True, "id": row_id, "staff_id": sid_num, "avatar": avatar_rel, "load_pct": new_load}
     finally:
         conn.close()
 
