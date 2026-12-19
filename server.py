@@ -246,13 +246,9 @@ def init_db() -> None:
             gen_id = default_id_map.get(row["id"], str(random.randint(100000, 999999)))
             cur.execute("UPDATE staff SET staff_id=? WHERE id=?", (gen_id, row["id"]))
 
-    # Seed defaults ONLY on very first boot so user-cleared tables stay empty across restarts
+    # Fresh database starts in Clean Empty State (0 orders, 0 staff, $0.00 sales, 0 messages).
+    # Menu & inventory catalog remain available so ordering works immediately; use /admin "LOAD DEMO SHIFT" to populate sample shift data.
     if not already_initialized:
-        if cur.execute("SELECT COUNT(*) FROM staff").fetchone()[0] == 0:
-            cur.executemany(
-                "INSERT INTO staff VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                DEFAULT_STAFF,
-            )
         if cur.execute("SELECT COUNT(*) FROM inventory").fetchone()[0] == 0:
             cur.executemany(
                 "INSERT INTO inventory VALUES (?,?,?,?,?,?,?)",
@@ -264,10 +260,10 @@ def init_db() -> None:
                 DEFAULT_MENU,
             )
         if cur.execute("SELECT COUNT(*) FROM hourly_volume").fetchone()[0] == 0:
-            for idx, (slot, reg, rush, sales) in enumerate(DEFAULT_HOURLY):
+            for idx, (slot, _reg, _rush, _sales) in enumerate(DEFAULT_HOURLY):
                 cur.execute(
                     "INSERT INTO hourly_volume (hour_slot, sort_order, regular_count, rush_count, sales_amount) VALUES (?,?,?,?,?)",
-                    (slot, idx, reg, rush, sales),
+                    (slot, idx, 0, 0, 0.0),
                 )
     else:
         # Ensure new inventory items (salmon, yuzu, matcha) & updated dish images are migrated cleanly
@@ -298,10 +294,7 @@ def init_db() -> None:
 
     if not already_initialized:
         cur.execute("INSERT INTO system_state (key, value) VALUES ('initialized', '1')")
-        conn.commit()
-        seed_demo_orders(conn)
-    else:
-        conn.commit()
+    conn.commit()
     conn.close()
 
 
