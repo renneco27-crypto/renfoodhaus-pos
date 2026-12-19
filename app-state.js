@@ -138,12 +138,6 @@
       document.body.appendChild(host);
     }
 
-    const accent =
-      tone === 'red' ? '#E53545'
-      : tone === 'green' ? '#34D399'
-      : tone === 'amber' ? '#FBBF24'
-      : 'rgba(255, 255, 255, 0.45)';
-
     const toast = document.createElement('div');
     Object.assign(toast.style, {
       position: 'relative',
@@ -151,13 +145,12 @@
       pointerEvents: 'auto',
       padding: '11px 16px',
       borderRadius: '12px',
-      background: 'linear-gradient(135deg, rgba(24, 24, 28, 0.76) 0%, rgba(16, 16, 20, 0.82) 100%)',
-      backdropFilter: 'blur(2px) saturate(115%)',
-      WebkitBackdropFilter: 'blur(2px) saturate(115%)',
-      border: '1px solid rgba(255, 255, 255, 0.28)',
-      borderLeft: `3px solid ${accent}`,
-      boxShadow: '0 12px 28px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.34)',
-      color: '#FFFFFF',
+      background: 'rgba(255, 255, 255, 0.22)',
+      backdropFilter: 'blur(4px)',
+      WebkitBackdropFilter: 'blur(4px)',
+      border: '1px solid rgba(255, 255, 255, 0.48)',
+      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.65)',
+      color: '#181815',
       fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
       fontSize: '13px',
       lineHeight: '1.36',
@@ -167,8 +160,8 @@
     });
 
     toast.innerHTML = `
-      <div style="font-weight:700; letter-spacing:-0.01em; color:#FFFFFF; text-shadow:0 1px 2px rgba(0,0,0,0.22);">${escapeHtml(message)}</div>
-      ${detail ? `<div style="margin-top:3px; font-size:11.5px; color:rgba(255,255,255,0.82); font-weight:500;">${escapeHtml(detail)}</div>` : ''}
+      <div style="font-weight:700; letter-spacing:-0.01em; color:#181815;">${escapeHtml(message)}</div>
+      ${detail ? `<div style="margin-top:3px; font-size:11.5px; color:rgba(24,24,21,0.72); font-weight:500;">${escapeHtml(detail)}</div>` : ''}
     `;
 
     host.appendChild(toast);
