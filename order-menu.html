@@ -2276,7 +2276,7 @@
         }
       }
 
-      const isFocus = document.getElementById('hero-sticky-frame')?.classList.contains('ordering-focus') && !isDropping;
+      const isFocus = Boolean(document.getElementById('hero-sticky-frame')?.classList.contains('ordering-focus'));
       window.__rfhFocusLerp = (window.__rfhFocusLerp || 0) + ((isFocus ? 1 : 0) - (window.__rfhFocusLerp || 0)) * Math.min(1, dt * 8.5);
       const fl = window.__rfhFocusLerp;
       const stageLeft = 47.4 + (25.2 - 47.4) * fl;
