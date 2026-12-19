@@ -119,6 +119,11 @@
 
   /* ==================== CRISP LIQUID GLASSMORPHIC TOASTS (TOP-RIGHT, NO CIRCLE DOT) ==================== */
   function showToast(message, tone = 'dark', detail = '') {
+    try {
+      if (window.self !== window.top && window.top && window.top.RenFoodState && window.top.RenFoodState.toast) {
+        return window.top.RenFoodState.toast(message, tone, detail);
+      }
+    } catch (_) {}
     let host = document.getElementById('rfh-toast-host');
     if (!host) {
       host = document.createElement('div');
@@ -1516,9 +1521,14 @@
         document.getElementById('rfh-c-sub').value = '';
         document.getElementById('rfh-c-body').value = '';
         if (category === 'BROADCAST') {
-          window.dispatchEvent(new CustomEvent('rfh:broadcast', {
-            detail: { subject, body, recipient, sender, at: Date.now() }
-          }));
+          const bDetail = { subject, body, recipient, sender, at: Date.now() };
+          window.dispatchEvent(new CustomEvent('rfh:broadcast', { detail: bDetail }));
+          // Also forward immediately to cached SPA child frames (e.g., Staff Floor chathead bubbles!)
+          document.querySelectorAll('.rfh-spa-frame').forEach((f) => {
+            try {
+              if (f.contentWindow) f.contentWindow.dispatchEvent(new CustomEvent('rfh:broadcast', { detail: bDetail }));
+            } catch (_) {}
+          });
         }
         commsEl.querySelector('[data-ctab="inbox"]').click();
         await refreshCommsInbox();
@@ -1600,6 +1610,11 @@
   }
 
   function openComms(mode = 'inbox', prefill = null) {
+    try {
+      if (window.self !== window.top && window.top && window.top.RenFoodState && window.top.RenFoodState.openComms) {
+        return window.top.RenFoodState.openComms(mode, prefill);
+      }
+    } catch (_) {}
     const el = ensureCommsDrawer();
     el.classList.add('open');
     if (mode === 'compose') {
