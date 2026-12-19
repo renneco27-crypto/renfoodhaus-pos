@@ -203,13 +203,16 @@
     const activeTab = shell.querySelector('.nav-tab.active');
     if (!activeTab) return;
 
-    shell.style.position = 'relative';
+    shell.style.position = 'sticky';
+    shell.style.top = '10px';
+    shell.style.zIndex = '45';
     shell.style.background = 'transparent';
     shell.style.border = 'none';
     shell.style.clipPath = 'none';
     shell.style.overflow = 'visible';
     shell.style.paddingLeft = '22px';
     shell.style.paddingRight = '22px';
+    shell.style.filter = 'drop-shadow(0 6px 14px rgba(24, 24, 21, 0.08))';
 
     let svg = shell.querySelector('.rfh-nav-cradle');
     if (!svg) {
@@ -278,7 +281,7 @@
       ].join(' ');
 
       svg.setAttribute('viewBox', `0 0 ${W} ${H + padY * 2}`);
-      svg.innerHTML = `<path d="${d}" fill="rgba(255,255,255,0.68)" stroke="#CFC9BF" stroke-width="1.5" stroke-linejoin="round" />`;
+      svg.innerHTML = `<path d="${d}" fill="rgba(255,255,255,0.96)" stroke="#CFC9BF" stroke-width="1.5" stroke-linejoin="round" />`;
     }
 
     drawOutline();
