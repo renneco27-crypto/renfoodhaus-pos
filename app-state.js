@@ -465,33 +465,35 @@
         pinHostNavForSpa();
       }
 
-      // Immediately swap active view from in-memory iframe cache (zero page reload!)
-      frameCache.forEach((f, k) => {
-        if (k === key) {
-          f.classList.add('is-visible');
-          try {
-            if (f.contentWindow) f.contentWindow.dispatchEvent(new CustomEvent('rfh:refresh'));
-          } catch (_) {}
-        } else {
-          f.classList.remove('is-visible');
-        }
-      });
-
-      if (key === homeHref) {
-        unpinHostNav();
-      } else {
-        const frame = ensureTabFrame(key);
-        if (frame) {
-          if (frame.contentDocument && frame.contentDocument.readyState === 'complete') {
-            frame.classList.add('is-visible');
+      // Reveal target frame FIRST at instant full opacity (z-index: 9002), then hide others
+      // so the host page (Shift Overview) NEVER flashes through a transparent transition gap!
+      let targetFrame = null;
+      if (key !== homeHref) {
+        targetFrame = ensureTabFrame(key);
+        if (targetFrame) {
+          if (targetFrame.contentDocument && targetFrame.contentDocument.readyState === 'complete') {
+            targetFrame.classList.add('is-visible');
+            try {
+              if (targetFrame.contentWindow) targetFrame.contentWindow.dispatchEvent(new CustomEvent('rfh:refresh'));
+            } catch (_) {}
           } else {
-            frame.addEventListener('load', () => {
+            targetFrame.addEventListener('load', () => {
               if (normalizeHref(activeTab.getAttribute('href')) === key) {
-                frame.classList.add('is-visible');
+                targetFrame.classList.add('is-visible');
+                frameCache.forEach((f, k) => { if (k !== key) f.classList.remove('is-visible'); });
               }
             }, { once: true });
           }
         }
+      }
+
+      if (key === homeHref) {
+        frameCache.forEach((f) => f.classList.remove('is-visible'));
+        unpinHostNav();
+      } else if (targetFrame && targetFrame.classList.contains('is-visible')) {
+        frameCache.forEach((f, k) => {
+          if (k !== key) f.classList.remove('is-visible');
+        });
       }
 
       // Update active tab state & play FULL uninterrupted 360ms liquid-bubble stretch-and-drag
@@ -740,9 +742,9 @@
         opacity: 0;
         pointer-events: none;
         visibility: hidden;
-        transition: opacity 150ms ease;
       }
       .rfh-spa-frame.is-visible {
+        z-index: 9002;
         opacity: 1;
         pointer-events: auto;
         visibility: visible;
