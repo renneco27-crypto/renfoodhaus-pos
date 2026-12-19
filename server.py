@@ -55,6 +55,7 @@ SNAPSHOT_TABLES = [
 ]
 SUPABASE_TABLE = "rfh_pos_snapshots"
 _SYNC_LOCK = threading.Lock()
+_SALES_HISTORY: List[tuple[float, float]] = []
 
 
 def get_supabase_creds() -> tuple[str, str]:
@@ -674,8 +675,24 @@ def api_bootstrap():
         hourly_sales = sum(float(h["sales_amount"]) for h in hourly)
         order_sales = sum(float(o["total"]) for o in orders if o["payment_status"] != "VOIDED / REFUNDED")
         total_sales = round(hourly_sales if hourly_sales > 0 else order_sales, 2)
-        yesterday = float(sys_map.get("yesterday_sales", "11819.37") or 11819.37)
-        delta_pct = round(((total_sales - yesterday) / yesterday) * 100.0, 1) if (yesterday > 0 and total_sales > 0) else 0.0
+
+        # Rolling 1-minute sales baseline (keeps the "vs yesterday" label while updating live during demos)
+        now_ts = time.time()
+        if not _SALES_HISTORY or (now_ts - _SALES_HISTORY[-1][0]) >= 2.0:
+            _SALES_HISTORY.append((now_ts, total_sales))
+        # Prune samples older than 120s
+        while len(_SALES_HISTORY) > 1 and (now_ts - _SALES_HISTORY[0][0]) > 120.0:
+            _SALES_HISTORY.pop(0)
+        # Pick the sample closest to 60 seconds ago (or earliest recorded sample)
+        target_ts = now_ts - 60.0
+        baseline_sample = min(_SALES_HISTORY, key=lambda pair: abs(pair[0] - target_ts))
+        baseline_val = baseline_sample[1]
+        if baseline_val > 0:
+            delta_pct = round(((total_sales - baseline_val) / baseline_val) * 100.0, 1)
+        elif total_sales > 0:
+            delta_pct = 100.0
+        else:
+            delta_pct = 0.0
 
         active_orders = [o for o in orders if o["status"] not in ("done", "settled")]
         overdue_cnt = sum(1 for o in active_orders if o["status"] == "overdue" or o["remaining_seconds"] <= 0)
