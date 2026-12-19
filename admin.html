@@ -797,12 +797,12 @@
             <span class="sec-tag">DB.ENGINE // ramenhaus.db</span>
           </div>
           <div class="tbl-pills" id="tbl-pills" style="margin-bottom:10px;"></div>
-          <div class="data-table-wrap" style="max-height:210px;">
+          <div class="data-table-wrap" style="min-height:175px;max-height:210px;">
             <table class="data-table" id="sql-browser-table"></table>
           </div>
         </div>
 
-        <div>
+        <div id="raw-sql-section" style="margin-top:auto;">
           <div class="sec-head">
             <h2 class="sec-title">RAW SQL RUNNER</h2>
             <span class="sec-tag" id="sql-status">READY</span>
@@ -1516,12 +1516,15 @@ LIMIT 10;</textarea>
         host.innerHTML = `
           <thead><tr>${cols.map((c) => `<th>${c}</th>`).join('')}<th>DEL</th></tr></thead>
           <tbody>
-            ${j.rows.map((r) => `
-              <tr>
-                ${cols.map((c) => `<td>${r[c] ?? ''}</td>`).join('')}
-                <td><button type="button" class="mini-btn" data-sql-del="${tbl}" data-pk="${r[pk]}">&times;</button></td>
-              </tr>
-            `).join('')}
+            ${j.rows.length
+              ? j.rows.map((r) => `
+                  <tr>
+                    ${cols.map((c) => `<td>${r[c] ?? ''}</td>`).join('')}
+                    <td><button type="button" class="mini-btn" data-sql-del="${tbl}" data-pk="${r[pk]}">&times;</button></td>
+                  </tr>
+                `).join('')
+              : `<tr><td colspan="${cols.length + 1}" style="text-align:center;padding:42px 16px;color:#7B7770;font-size:12.5px;">Table <strong>${tbl}</strong> is empty (0 rows).</td></tr>`
+            }
           </tbody>
         `;
       }
