@@ -236,7 +236,7 @@
       tab.style.zIndex = tab.classList.contains('active') ? '3' : '2';
     });
 
-    function drawOutline() {
+    function drawOutlineRange(customLeft, customRight) {
       if (window.innerWidth <= 900) {
         svg.innerHTML = '';
         return;
@@ -251,8 +251,10 @@
       const r = 8;
       const step = 6;
       const ch = 6;
-      const ax1 = Math.max(r + ch + 2, (aRect.left - sRect.left) - 4);
-      const ax2 = Math.min(W - r - ch - 2, (aRect.right - sRect.left) + 4);
+      const rawL = customLeft !== undefined ? customLeft : (aRect.left - sRect.left);
+      const rawR = customRight !== undefined ? customRight : (aRect.right - sRect.left);
+      const ax1 = Math.max(r + ch + 2, rawL - 4);
+      const ax2 = Math.min(W - r - ch - 2, rawR + 4);
 
       const yTop = padY;
       const yBtm = padY + H;
@@ -284,7 +286,159 @@
       svg.innerHTML = `<path d="${d}" fill="rgba(255,255,255,0.96)" stroke="#CFC9BF" stroke-width="1.5" stroke-linejoin="round" />`;
     }
 
-    drawOutline();
+    function drawOutline() { drawOutlineRange(); }
+
+    // Create reusable liquid-bubble pill (EXACT same chamfered crimson shape as .nav-tab.active)
+    let liquidPill = shell.querySelector('.rfh-liquid-pill');
+    if (!liquidPill) {
+      liquidPill = document.createElement('div');
+      liquidPill.className = 'rfh-liquid-pill';
+      Object.assign(liquidPill.style, {
+        position: 'absolute',
+        top: '50%',
+        height: '46px',
+        transform: 'translateY(-50%)',
+        background: '#E53545',
+        borderRadius: '7px 7px 0 7px',
+        clipPath: 'polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%)',
+        boxShadow: '0 6px 14px rgba(229, 53, 69, 0.28)',
+        pointerEvents: 'none',
+        zIndex: '1',
+        display: 'none',
+        willChange: 'left, width'
+      });
+      shell.insertBefore(liquidPill, svg.nextSibling);
+    }
+
+    function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+    function easeOutBack(t) {
+      const c1 = 1.15;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    function animateLiquidStretch(fromL, fromR, toL, toR, durationMs, onDone) {
+      const movingRight = toL >= fromL;
+      liquidPill.style.display = 'block';
+      const start = performance.now();
+      function tick(now) {
+        const p = Math.min(1, (now - start) / durationMs);
+        // Leading edge rushes ahead, trailing edge drags behind -> silky liquid stretch!
+        const leadP = easeOutCubic(Math.min(1, p * 1.38));
+        const trailP = easeOutBack(Math.max(0, (p - 0.14) / 0.86));
+        const curL = movingRight
+          ? fromL + (toL - fromL) * trailP
+          : fromL + (toL - fromL) * leadP;
+        const curR = movingRight
+          ? fromR + (toR - fromR) * leadP
+          : fromR + (toR - fromR) * trailP;
+        liquidPill.style.left = `${Math.max(0, curL)}px`;
+        liquidPill.style.width = `${Math.max(24, curR - curL)}px`;
+        drawOutlineRange(curL, curR);
+        if (p < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          drawOutlineRange();
+          if (onDone) onDone();
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // Play incoming liquid stretch from the previous page's active tab position
+    function playIncomingTransition() {
+      if (window.innerWidth <= 900) {
+        drawOutline();
+        return;
+      }
+      let prev = null;
+      try {
+        const raw = sessionStorage.getItem('rfh_nav_pill_from');
+        if (raw) {
+          prev = JSON.parse(raw);
+          sessionStorage.removeItem('rfh_nav_pill_from');
+        }
+      } catch {}
+
+      const sRect = shell.getBoundingClientRect();
+      const aRect = activeTab.getBoundingClientRect();
+      if (!prev || sRect.width < 10) {
+        drawOutline();
+        return;
+      }
+      const toL = aRect.left - sRect.left;
+      const toR = aRect.right - sRect.left;
+      if (Math.abs(prev.l - toL) < 4) {
+        drawOutline();
+        return;
+      }
+
+      // Briefly make activeTab transparent while the liquid crimson bubble stretches into it
+      const origBg = activeTab.style.background;
+      const origShadow = activeTab.style.boxShadow;
+      activeTab.style.background = 'transparent';
+      activeTab.style.boxShadow = 'none';
+      animateLiquidStretch(prev.l, prev.r, toL, toR, 380, () => {
+        activeTab.style.background = origBg;
+        activeTab.style.boxShadow = origShadow;
+        liquidPill.style.display = 'none';
+      });
+    }
+
+    // Lazy prefetch sibling dashboard tabs in background & on hover for instant seamless switching
+    const prefetched = new Set();
+    function prefetchUrl(href) {
+      if (!href || prefetched.has(href) || !isServerMode()) return;
+      prefetched.add(href);
+      const link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.as = 'document';
+      link.href = href;
+      document.head.appendChild(link);
+    }
+
+    shell.querySelectorAll('.nav-tab').forEach((tab) => {
+      const href = tab.getAttribute('href');
+      if (href && !tab.classList.contains('active')) {
+        tab.addEventListener('pointerenter', () => prefetchUrl(href), { once: true });
+        tab.addEventListener('focus', () => prefetchUrl(href), { once: true });
+        tab.addEventListener('click', (e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || window.innerWidth <= 900) return;
+          e.preventDefault();
+          const sRect = shell.getBoundingClientRect();
+          const aRect = activeTab.getBoundingClientRect();
+          const tRect = tab.getBoundingClientRect();
+          const fromL = aRect.left - sRect.left;
+          const fromR = aRect.right - sRect.left;
+          const toL = tRect.left - sRect.left;
+          const toR = tRect.right - sRect.left;
+          try {
+            sessionStorage.setItem('rfh_nav_pill_from', JSON.stringify({ l: fromL, r: fromR }));
+          } catch {}
+          // Immediate tactile liquid stretch kick before navigating to prefetched tab
+          activeTab.style.background = 'transparent';
+          activeTab.style.boxShadow = 'none';
+          const midL = fromL + (toL - fromL) * (toL > fromL ? 0.12 : 0.48);
+          const midR = fromR + (toR - fromR) * (toL > fromL ? 0.48 : 0.12);
+          try {
+            sessionStorage.setItem('rfh_nav_pill_from', JSON.stringify({ l: midL, r: midR }));
+          } catch {}
+          animateLiquidStretch(fromL, fromR, midL, midR, 120, () => {
+            window.location.href = href;
+          });
+        });
+      }
+    });
+
+    // Background idle prefetch of all sibling dashboard tabs
+    const scheduleIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
+    scheduleIdle(() => {
+      shell.querySelectorAll('.nav-tab:not(.active)').forEach((tab) => {
+        prefetchUrl(tab.getAttribute('href'));
+      });
+    });
+
+    playIncomingTransition();
     window.addEventListener('resize', drawOutline);
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(drawOutline);
