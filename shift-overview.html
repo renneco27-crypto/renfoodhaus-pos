@@ -801,8 +801,8 @@
       align-items: center;
       justify-content: flex-end;
       gap: 14px;
-      margin-top: 24px;
-      padding: 8px 0 32px;
+      margin-top: 10px;
+      padding: 4px 0 28px;
       flex-shrink: 0;
     }
 
@@ -1357,10 +1357,10 @@
         queueHost.innerHTML = '';
         if (!active.length) {
           queueHost.innerHTML = `
-            <div style="grid-column:1 / -1;padding:28px 20px 24px;text-align:center;color:#76726D;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;">
-              <img src="assets/empty-shift-overview.png" alt="No active orders mascot" style="width:min(220px, 62vw);height:auto;object-fit:contain;margin-bottom:6px;user-select:none;pointer-events:none;" />
-              <div style="font-size:20px;font-weight:900;color:#181815;letter-spacing:-0.01em;">No Active Orders in Priority Queue</div>
-              <div style="font-size:13.5px;max-width:410px;margin:0 auto;line-height:1.5;">Clean slate active. Place an order from the Menu or Load Demo Shift in <strong>/admin</strong>.</div>
+            <div style="grid-column:1 / -1;padding:6px 20px 6px;text-align:center;color:#76726D;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;">
+              <img src="assets/empty-shift-overview.png" alt="No active orders mascot" style="width:min(168px, 46vw);max-height:168px;height:auto;object-fit:contain;margin-bottom:2px;user-select:none;pointer-events:none;" />
+              <div style="font-size:18px;font-weight:900;color:#181815;letter-spacing:-0.01em;">No Active Orders in Priority Queue</div>
+              <div style="font-size:13px;max-width:410px;margin:0 auto;line-height:1.4;">Clean slate active. Place an order from the Menu or Load Demo Shift in <strong>/admin</strong>.</div>
             </div>
           `;
           return;
