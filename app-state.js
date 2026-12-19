@@ -1208,9 +1208,11 @@
       const st = loadState();
       const nameEl = mgrRow.querySelector('.manager-name');
       const roleEl = mgrRow.querySelector('.manager-role');
+      const avatarEl = mgrRow.querySelector('.manager-avatar');
       if (st.session?.signedIn && nameEl && st.session.name) {
         nameEl.textContent = st.session.name;
         if (roleEl && st.session.role) roleEl.textContent = st.session.role;
+        if (avatarEl && st.session.avatar) avatarEl.src = st.session.avatar;
       }
     }
 

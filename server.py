@@ -82,10 +82,10 @@ DEFAULT_HOURLY = [
 ]
 
 DEFAULT_STAFF = [
-    ("maya", "Maya L.", "Server", "Section A (T01–T06)", "Floor", "active", 84, 6, 22, 14.2, 0, 18.5, "assets/avatar-maya.png"),
-    ("marcus", "Marcus T.", "Server", "Section B (T07–T12)", "Floor", "active", 40, 3, 8, 6.5, 0, 18.5, "assets/avatar-marcus.png"),
-    ("ken", "Ken J.", "Cashier", "Register 01", "Register", "active", 58, 0, 8, 4.5, 0, 17.0, "assets/avatar-ken.png"),
-    ("hiro", "Chef Hiro", "Kitchen Head", "Ramen Line 1", "Ramen", "active", 78, 0, 0, 12.4, 8, 28.0, "assets/avatar-hiro.png"),
+    ("maya", "Maya L.", "Server", "Section A (T01–T06)", "Floor", "active", 84, 6, 22, 14.2, 0, 18.5, "assets/avatar-maya.png", "102488", "1234"),
+    ("marcus", "Marcus T.", "Server", "Section B (T07–T12)", "Floor", "active", 40, 3, 8, 6.5, 0, 18.5, "assets/avatar-marcus.png", "501234", "1234"),
+    ("ken", "Ken J.", "Cashier", "Register 01", "Register", "active", 58, 0, 8, 4.5, 0, 17.0, "assets/avatar-ken.png", "204910", "1234"),
+    ("hiro", "Chef Hiro", "Kitchen Head", "Ramen Line 1", "Ramen", "active", 78, 0, 0, 12.4, 8, 28.0, "assets/avatar-hiro.png", "309512", "1234"),
 ]
 
 DEFAULT_INVENTORY = [
@@ -175,7 +175,9 @@ def init_db() -> None:
             avg_mins REAL NOT NULL DEFAULT 8.0,
             tickets_count INTEGER NOT NULL DEFAULT 0,
             hourly_rate REAL NOT NULL DEFAULT 18.0,
-            avatar TEXT NOT NULL DEFAULT 'assets/avatar-alex.png'
+            avatar TEXT NOT NULL DEFAULT 'assets/avatar-alex.png',
+            staff_id TEXT NOT NULL DEFAULT '',
+            access_pin TEXT NOT NULL DEFAULT '1234'
         );
 
         CREATE TABLE IF NOT EXISTS inventory (
@@ -230,11 +232,25 @@ def init_db() -> None:
 
     already_initialized = cur.execute("SELECT COUNT(*) FROM system_state WHERE key='initialized'").fetchone()[0] > 0
 
+    # Safe schema migration for staff_id and access_pin columns on existing DBs
+    staff_cols = {r[1] for r in cur.execute("PRAGMA table_info(staff)").fetchall()}
+    if "staff_id" not in staff_cols:
+        cur.execute("ALTER TABLE staff ADD COLUMN staff_id TEXT NOT NULL DEFAULT ''")
+    if "access_pin" not in staff_cols:
+        cur.execute("ALTER TABLE staff ADD COLUMN access_pin TEXT NOT NULL DEFAULT '1234'")
+
+    # Backfill missing 6-digit staff_id on any existing staff rows
+    default_id_map = {"maya": "102488", "marcus": "501234", "ken": "204910", "hiro": "309512"}
+    for row in cur.execute("SELECT id, staff_id FROM staff").fetchall():
+        if not (row["staff_id"] or "").strip():
+            gen_id = default_id_map.get(row["id"], str(random.randint(100000, 999999)))
+            cur.execute("UPDATE staff SET staff_id=? WHERE id=?", (gen_id, row["id"]))
+
     # Seed defaults ONLY on very first boot so user-cleared tables stay empty across restarts
     if not already_initialized:
         if cur.execute("SELECT COUNT(*) FROM staff").fetchone()[0] == 0:
             cur.executemany(
-                "INSERT INTO staff VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO staff VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 DEFAULT_STAFF,
             )
         if cur.execute("SELECT COUNT(*) FROM inventory").fetchone()[0] == 0:
@@ -271,6 +287,11 @@ def init_db() -> None:
         "throttle_until": "0",
         "last_broadcast": "",
         "broadcast_at": "0",
+        "root_admin_name": "Alex M.",
+        "root_admin_role": "Root Admin",
+        "root_admin_staff_id": "408219",
+        "root_admin_pin": "408219",
+        "root_admin_avatar": "assets/avatar-alex.png",
     }
     for k, v in defaults_sys.items():
         cur.execute("INSERT OR IGNORE INTO system_state (key, value) VALUES (?,?)", (k, v))
@@ -367,7 +388,7 @@ def seed_demo_all(conn: sqlite3.Connection) -> None:
     """Restore EVERYTHING for a complete demo shift: staff, inventory, menu, orders, hourly volume, messages."""
     cur = conn.cursor()
     cur.execute("DELETE FROM staff")
-    cur.executemany("INSERT INTO staff VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", DEFAULT_STAFF)
+    cur.executemany("INSERT INTO staff VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", DEFAULT_STAFF)
 
     cur.execute("DELETE FROM inventory")
     cur.executemany("INSERT INTO inventory VALUES (?,?,?,?,?,?,?)", DEFAULT_INVENTORY)
@@ -535,6 +556,13 @@ def api_bootstrap():
 
         return {
             "telemetry": telemetry,
+            "root_admin": {
+                "name": sys_map.get("root_admin_name", "Alex M."),
+                "role": sys_map.get("root_admin_role", "Root Admin"),
+                "staff_id": sys_map.get("root_admin_staff_id", "408219"),
+                "access_pin": sys_map.get("root_admin_pin", "408219"),
+                "avatar": sys_map.get("root_admin_avatar", "assets/avatar-alex.png"),
+            },
             "system": {
                 "speed_multiplier": int(float(sys_map.get("speed_multiplier", "1"))),
                 "throttle_until": throttle_until,
@@ -568,17 +596,103 @@ def api_bootstrap():
 
 class AuthLoginReq(BaseModel):
     staff_id: str
+    access_pin: Optional[str] = None
 
 
 @app.post("/api/auth/login")
 def api_auth_login(req: AuthLoginReq):
-    pin = (req.staff_id or "").strip()
-    if not pin.isdigit() or len(pin) != 6:
-        raise HTTPException(status_code=401, detail="Staff ID must be a valid 6-digit numeric PIN.")
-    user = VALID_STAFF_PINS.get(pin)
-    if not user:
-        raise HTTPException(status_code=401, detail=f"Invalid Staff ID ({pin}). Access denied — check your assigned 6-digit PIN.")
-    return {"ok": True, "session": {**user, "signedIn": True}}
+    sid = (req.staff_id or "").strip()
+    pin = (req.access_pin or "").strip()
+    if not sid.isdigit() or len(sid) != 6:
+        raise HTTPException(status_code=401, detail="Staff ID must be a 6-digit number.")
+
+    conn = get_conn()
+    try:
+        sys_map = get_sys_map(conn)
+        root_sid = sys_map.get("root_admin_staff_id", "408219").strip()
+        root_pin = sys_map.get("root_admin_pin", "408219").strip()
+        if sid == root_sid:
+            if pin and pin != root_pin:
+                raise HTTPException(status_code=401, detail="Incorrect Access PIN for Root Admin.")
+            return {
+                "ok": True,
+                "session": {
+                    "signedIn": True,
+                    "staffId": root_sid,
+                    "name": sys_map.get("root_admin_name", "Alex M."),
+                    "role": sys_map.get("root_admin_role", "Root Admin"),
+                    "terminal": "TERMINAL 04",
+                    "avatar": sys_map.get("root_admin_avatar", "assets/avatar-alex.png"),
+                },
+            }
+
+        row = conn.execute("SELECT * FROM staff WHERE staff_id=?", (sid,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=401, detail=f"Invalid Staff ID ({sid}). No matching staff profile found.")
+        expected_pin = (row["access_pin"] or "1234").strip()
+        if pin and pin != expected_pin:
+            raise HTTPException(status_code=401, detail=f"Incorrect Access PIN for {row['name']}.")
+        return {
+            "ok": True,
+            "session": {
+                "signedIn": True,
+                "staffId": row["staff_id"],
+                "name": row["name"],
+                "role": row["role"],
+                "terminal": row["section"] or "TERMINAL 04",
+                "avatar": row["avatar"] or "assets/avatar-alex.png",
+            },
+        }
+    finally:
+        conn.close()
+
+
+@app.post("/api/admin/root-profile")
+async def api_update_root_profile(
+    name: str = Form(...),
+    role: str = Form("Root Admin"),
+    staff_id: str = Form(...),
+    access_pin: str = Form(...),
+    photo: Optional[UploadFile] = File(None),
+):
+    sid = staff_id.strip()
+    pin = access_pin.strip()
+    if not sid.isdigit() or len(sid) != 6:
+        raise HTTPException(status_code=400, detail="Root Admin Staff ID must be exactly 6 digits.")
+    if len(pin) < 4:
+        raise HTTPException(status_code=400, detail="Access PIN must be at least 4 characters.")
+
+    conn = get_conn()
+    try:
+        sys_map = get_sys_map(conn)
+        avatar_rel = sys_map.get("root_admin_avatar", "assets/avatar-alex.png")
+        if photo and photo.filename:
+            ext = Path(photo.filename).suffix.lower() or ".png"
+            if ext not in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
+                ext = ".png"
+            fname = f"root_{uuid.uuid4().hex[:10]}{ext}"
+            (UPLOADS_DIR / fname).write_bytes(await photo.read())
+            avatar_rel = f"assets/uploads/{fname}"
+
+        updates = {
+            "root_admin_name": name.strip(),
+            "root_admin_role": role.strip() or "Root Admin",
+            "root_admin_staff_id": sid,
+            "root_admin_pin": pin,
+            "root_admin_avatar": avatar_rel,
+        }
+        for k, v in updates.items():
+            conn.execute("INSERT OR REPLACE INTO system_state VALUES (?, ?)", (k, v))
+        conn.commit()
+        return {"ok": True, "root_admin": {
+            "name": updates["root_admin_name"],
+            "role": updates["root_admin_role"],
+            "staff_id": sid,
+            "access_pin": pin,
+            "avatar": avatar_rel,
+        }}
+    finally:
+        conn.close()
 
 
 @app.get("/api/messages")
@@ -907,8 +1021,17 @@ async def api_add_staff(
     section: str = Form("Section C"),
     station: str = Form("Floor"),
     hourly_rate: float = Form(18.0),
+    staff_id: str = Form(""),
+    access_pin: str = Form("1234"),
     photo: Optional[UploadFile] = File(None),
 ):
+    sid_num = staff_id.strip()
+    if not sid_num:
+        sid_num = str(random.randint(100000, 999999))
+    elif not sid_num.isdigit() or len(sid_num) != 6:
+        raise HTTPException(status_code=400, detail="Staff ID must be exactly 6 digits.")
+    pin_val = access_pin.strip() or "1234"
+
     avatar_rel = "assets/avatar-alex.png"
     if photo and photo.filename:
         ext = Path(photo.filename).suffix.lower() or ".png"
@@ -924,11 +1047,53 @@ async def api_add_staff(
     conn = get_conn()
     try:
         conn.execute(
-            "INSERT INTO staff VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (sid, name.strip(), role.strip(), section.strip(), station.strip(), "active", 45, 2, 6, 7.5, 0, hourly_rate, avatar_rel),
+            "INSERT INTO staff VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (sid, name.strip(), role.strip(), section.strip(), station.strip(), "active", 45, 2, 6, 7.5, 0, hourly_rate, avatar_rel, sid_num, pin_val),
         )
         conn.commit()
-        return {"ok": True, "id": sid, "avatar": avatar_rel}
+        return {"ok": True, "id": sid, "avatar": avatar_rel, "staff_id": sid_num}
+    finally:
+        conn.close()
+
+
+@app.post("/api/staff/{row_id}/profile")
+async def api_update_staff_profile(
+    row_id: str,
+    name: str = Form(...),
+    role: str = Form("Server"),
+    section: str = Form("Section C"),
+    hourly_rate: float = Form(18.0),
+    staff_id: str = Form(...),
+    access_pin: str = Form(...),
+    photo: Optional[UploadFile] = File(None),
+):
+    sid_num = staff_id.strip()
+    pin_val = access_pin.strip()
+    if not sid_num.isdigit() or len(sid_num) != 6:
+        raise HTTPException(status_code=400, detail="Staff ID must be exactly 6 digits.")
+    if len(pin_val) < 4:
+        raise HTTPException(status_code=400, detail="Access PIN must be at least 4 characters.")
+
+    conn = get_conn()
+    try:
+        row = conn.execute("SELECT * FROM staff WHERE id=?", (row_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Staff member not found")
+        avatar_rel = row["avatar"]
+        if photo and photo.filename:
+            ext = Path(photo.filename).suffix.lower() or ".png"
+            if ext not in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
+                ext = ".png"
+            fname = f"face_{uuid.uuid4().hex[:10]}{ext}"
+            (UPLOADS_DIR / fname).write_bytes(await photo.read())
+            avatar_rel = f"assets/uploads/{fname}"
+
+        conn.execute(
+            "UPDATE staff SET name=?, role=?, section=?, hourly_rate=?, avatar=?, staff_id=?, access_pin=? WHERE id=?",
+            (name.strip(), role.strip(), section.strip(), hourly_rate, avatar_rel, sid_num, pin_val, row_id),
+        )
+        conn.commit()
+        return {"ok": True, "id": row_id, "staff_id": sid_num, "avatar": avatar_rel}
     finally:
         conn.close()
 

@@ -565,14 +565,15 @@
       </div>
 
       <div class="profile-row" style="flex-wrap:wrap;gap:8px;">
-        <div class="profile-left">
-          <img class="profile-avatar" src="assets/avatar-alex.png" alt="Alex M." />
+        <div class="profile-left" id="btn-edit-root-profile" style="cursor:pointer;" title="Click to edit Root Admin profile, Staff ID & Access PIN">
+          <img class="profile-avatar" id="root-avatar" src="assets/avatar-alex.png" alt="Root Admin" />
           <div>
-            <div class="profile-name">Alex M.</div>
-            <div class="profile-role">Root Admin</div>
+            <div class="profile-name" id="root-name">Alex M.</div>
+            <div class="profile-role" id="root-role">Root Admin &bull; ID: 408219</div>
           </div>
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
+          <button type="button" class="pos-link" id="btn-edit-root-pill" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);cursor:pointer;">EDIT</button>
           <a class="pos-link" href="/shift-overview">OPEN POS &rarr;</a>
         </div>
       </div>
@@ -846,9 +847,96 @@ LIMIT 10;</textarea>
         <label>Hourly Rate ($)</label>
         <input type="number" step="0.5" name="hourly_rate" value="18.5" required />
       </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="field">
+          <label>6-Digit Staff ID</label>
+          <input type="text" name="staff_id" inputmode="numeric" maxlength="6" placeholder="e.g. 604210" />
+        </div>
+        <div class="field">
+          <label>Access PIN</label>
+          <input type="text" name="access_pin" maxlength="12" value="1234" required />
+        </div>
+      </div>
       <div class="modal-foot">
         <button type="button" class="mini-btn" id="close-person-modal">CANCEL</button>
         <button type="submit" class="mini-btn red">SAVE PERSON</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL: EDIT ROOT ADMIN PROFILE -->
+  <div class="modal-backdrop" id="root-modal">
+    <form class="modal-box" id="root-form">
+      <div class="modal-title">Edit Root Admin Profile</div>
+      <div class="field">
+        <label>Profile Photo (Optional)</label>
+        <input type="file" name="photo" accept="image/*" />
+      </div>
+      <div class="field">
+        <label>Full Name</label>
+        <input type="text" name="name" id="rf-name" required />
+      </div>
+      <div class="field">
+        <label>Role Title</label>
+        <input type="text" name="role" id="rf-role" required />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="field">
+          <label>6-Digit Staff ID</label>
+          <input type="text" name="staff_id" id="rf-sid" inputmode="numeric" maxlength="6" required />
+        </div>
+        <div class="field">
+          <label>Access PIN</label>
+          <input type="text" name="access_pin" id="rf-pin" maxlength="12" required />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="mini-btn" id="close-root-modal">CANCEL</button>
+        <button type="submit" class="mini-btn red">SAVE ROOT ADMIN</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL: EDIT STAFF CREDENTIALS & PROFILE -->
+  <div class="modal-backdrop" id="edit-staff-modal">
+    <form class="modal-box" id="edit-staff-form">
+      <div class="modal-title">Edit Staff Profile &amp; Credentials</div>
+      <input type="hidden" id="es-id" />
+      <div class="field">
+        <label>Face Photo (Optional)</label>
+        <input type="file" name="photo" accept="image/*" />
+      </div>
+      <div class="field">
+        <label>Full Name</label>
+        <input type="text" name="name" id="es-name" required />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="field">
+          <label>Role</label>
+          <input type="text" name="role" id="es-role" required />
+        </div>
+        <div class="field">
+          <label>Hourly Rate ($)</label>
+          <input type="number" step="0.5" name="hourly_rate" id="es-rate" required />
+        </div>
+      </div>
+      <div class="field">
+        <label>Section / Line</label>
+        <input type="text" name="section" id="es-section" required />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="field">
+          <label>6-Digit Staff ID</label>
+          <input type="text" name="staff_id" id="es-sid" inputmode="numeric" maxlength="6" required />
+        </div>
+        <div class="field">
+          <label>Access PIN</label>
+          <input type="text" name="access_pin" id="es-pin" maxlength="12" required />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="mini-btn" id="close-edit-staff-modal">CANCEL</button>
+        <button type="submit" class="mini-btn red">UPDATE CREDENTIALS</button>
       </div>
     </form>
   </div>
@@ -968,18 +1056,39 @@ LIMIT 10;</textarea>
         const sp = data.system.speed_multiplier || 1;
         document.querySelectorAll('.spd-btn').forEach((b) => b.classList.toggle('active', parseInt(b.dataset.speed, 10) === sp));
 
+        // Sync Root Admin profile in sidebar
+        if (data.root_admin) {
+          document.getElementById('root-avatar').src = data.root_admin.avatar || 'assets/avatar-alex.png';
+          document.getElementById('root-name').textContent = data.root_admin.name || 'Alex M.';
+          document.getElementById('root-role').textContent = `${data.root_admin.role || 'Root Admin'} • ID: ${data.root_admin.staff_id || '408219'}`;
+        }
+
         // Tab 1: Roster
         const roster = document.getElementById('roster-grid');
         roster.innerHTML = '';
         data.staff.forEach((st) => {
           const card = document.createElement('div');
           card.className = 'person-card';
+          card.style.cursor = 'pointer';
+          card.title = 'Click to edit Name, Photo, Staff ID & Access PIN';
           card.innerHTML = `
             <img class="person-face" src="${st.avatar}" alt="${st.name}" />
             <button type="button" class="person-del" data-del-staff="${st.id}" title="Remove staff">&times;</button>
             <div class="person-name">${st.name}</div>
             <div class="person-meta">${st.role} &bull; ${st.section}</div>
+            <div style="margin-top:6px;font-family:var(--mono);font-size:10.5px;color:#5C5852;background:#F4F1EC;padding:2px 7px;border-radius:5px;width:fit-content;">ID: ${st.staff_id || '------'} &bull; PIN: ${st.access_pin || '1234'}</div>
           `;
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('[data-del-staff]')) return;
+            document.getElementById('es-id').value = st.id;
+            document.getElementById('es-name').value = st.name || '';
+            document.getElementById('es-role').value = st.role || '';
+            document.getElementById('es-section').value = st.section || '';
+            document.getElementById('es-rate').value = st.hourly_rate ?? 18.5;
+            document.getElementById('es-sid').value = st.staff_id || '';
+            document.getElementById('es-pin').value = st.access_pin || '1234';
+            document.getElementById('edit-staff-modal').classList.add('open');
+          });
           roster.appendChild(card);
         });
         const addCard = document.createElement('button');
@@ -1180,6 +1289,60 @@ LIMIT 10;</textarea>
       });
 
       // Event Delegation for Roster Delete / Timers / Menu / Stock
+      function openRootModal() {
+        const ra = currentData?.root_admin || { name: 'Alex M.', role: 'Root Admin', staff_id: '408219', access_pin: '408219' };
+        document.getElementById('rf-name').value = ra.name || 'Alex M.';
+        document.getElementById('rf-role').value = ra.role || 'Root Admin';
+        document.getElementById('rf-sid').value = ra.staff_id || '408219';
+        document.getElementById('rf-pin').value = ra.access_pin || '408219';
+        document.getElementById('root-modal').classList.add('open');
+      }
+      document.getElementById('btn-edit-root-profile').addEventListener('click', openRootModal);
+      document.getElementById('btn-edit-root-pill').addEventListener('click', openRootModal);
+      document.getElementById('close-root-modal').addEventListener('click', () => document.getElementById('root-modal').classList.remove('open'));
+      document.getElementById('root-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const res = await fetch('/api/admin/root-profile', { method: 'POST', body: fd });
+        const j = await res.json();
+        if (!res.ok) {
+          RenFoodState.toast('Update rejected', 'red', j.detail || 'Check Staff ID (6 digits) and PIN.');
+          return;
+        }
+        // Also update active local session so all dashboards reflect new Root Admin name/avatar immediately
+        const st = RenFoodState.load();
+        st.session = {
+          signedIn: true,
+          staffId: j.root_admin.staff_id,
+          name: j.root_admin.name,
+          role: j.root_admin.role,
+          terminal: 'TERMINAL 04',
+          avatar: j.root_admin.avatar
+        };
+        RenFoodState.save(st);
+        document.getElementById('root-modal').classList.remove('open');
+        e.target.reset();
+        RenFoodState.toast('Root Admin profile saved', 'green', `${j.root_admin.name} • ID ${j.root_admin.staff_id}`);
+        refresh();
+      });
+
+      document.getElementById('close-edit-staff-modal').addEventListener('click', () => document.getElementById('edit-staff-modal').classList.remove('open'));
+      document.getElementById('edit-staff-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const rowId = document.getElementById('es-id').value;
+        const fd = new FormData(e.target);
+        const res = await fetch(`/api/staff/${encodeURIComponent(rowId)}/profile`, { method: 'POST', body: fd });
+        const j = await res.json();
+        if (!res.ok) {
+          RenFoodState.toast('Update rejected', 'red', j.detail || 'Check Staff ID (6 digits) and PIN.');
+          return;
+        }
+        document.getElementById('edit-staff-modal').classList.remove('open');
+        e.target.reset();
+        RenFoodState.toast('Staff credentials updated', 'green', `Staff ID: ${j.staff_id}`);
+        refresh();
+      });
+
       document.getElementById('roster-grid').addEventListener('click', async (e) => {
         const del = e.target.closest('[data-del-staff]');
         if (!del) return;

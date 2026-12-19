@@ -899,8 +899,8 @@
               name="accessPin"
               type="password"
               class="field-input"
-              value="••••••••••"
-              placeholder="Enter PIN"
+              value=""
+              placeholder="Enter Access PIN"
             />
           </label>
 
@@ -1143,7 +1143,8 @@
       loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const sid = staffIdInput.value.trim();
-        const res = await RenFoodState.apiPostFull('/api/auth/login', { staff_id: sid });
+        const pin = pinInput.value.trim();
+        const res = await RenFoodState.apiPostFull('/api/auth/login', { staff_id: sid, access_pin: pin });
         if (!res.ok) {
           staffIdBox.classList.add('has-error');
           loginErrorEl.textContent = res.error || 'Invalid Staff ID. Enter a valid 6-digit staff PIN.';
