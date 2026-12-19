@@ -2138,8 +2138,9 @@
           vA.fromBufferAttribute(pos, i0).applyMatrix4(matW);
           vB.fromBufferAttribute(pos, i1).applyMatrix4(matW);
           vC.fromBufferAttribute(pos, i2).applyMatrix4(matW);
-          const xMean = (vA.x + vB.x + vC.x) / 3.0;
-          const yMean = (vA.y + vB.y + vC.y) / 3.0;
+          const INV_CUT_SCALE = 1.52 / 2.02;
+          const xMean = ((vA.x + vB.x + vC.x) / 3.0) * INV_CUT_SCALE;
+          const yMean = ((vA.y + vB.y + vC.y) / 3.0) * INV_CUT_SCALE;
           if (xMean >= 0.08 && yMean >= 0.065) {
             newIdx.push(i0, i1, i2);
           }
@@ -2157,10 +2158,12 @@
         const pos = geom.attributes.position;
         const idx = geom.index;
         const matW = mesh.matrixWorld;
+        const CUT_RATIO = 2.02 / 1.52;
+        const INV_CUT_SCALE = 1.52 / 2.02;
         const sliceCenters = [
-          new THREE.Vector2(-0.42,  0.02), // Top-left chashu slice
-          new THREE.Vector2(-0.34, -0.26), // Middle-left chashu slice
-          new THREE.Vector2(-0.14, -0.45)  // Bottom chashu slice
+          new THREE.Vector2(-0.42 * CUT_RATIO,  0.02 * CUT_RATIO), // Top-left chashu slice
+          new THREE.Vector2(-0.34 * CUT_RATIO, -0.26 * CUT_RATIO), // Middle-left chashu slice
+          new THREE.Vector2(-0.14 * CUT_RATIO, -0.45 * CUT_RATIO)  // Bottom chashu slice
         ];
         const buckets = [[], [], []];
         const triCount = idx ? idx.count / 3 : pos.count / 3;
@@ -2171,8 +2174,8 @@
           vA.fromBufferAttribute(pos, i0).applyMatrix4(matW);
           vB.fromBufferAttribute(pos, i1).applyMatrix4(matW);
           vC.fromBufferAttribute(pos, i2).applyMatrix4(matW);
-          const xMean = (vA.x + vB.x + vC.x) / 3.0;
-          const yMean = (vA.y + vB.y + vC.y) / 3.0;
+          const xMean = ((vA.x + vB.x + vC.x) / 3.0) * INV_CUT_SCALE;
+          const yMean = ((vA.y + vB.y + vC.y) / 3.0) * INV_CUT_SCALE;
           // Drop stray leftover particles from Chashu #1 above its top edge (y > 0.22) or in empty center pocket (0.0,0.3):(0.1,0.2)
           if (yMean > 0.22 || (xMean > -0.10 && yMean > 0.05)) continue;
           // Exact plotted diagonal empty-gap lines between Chashu #1, Chashu #2, and Chashu #3 (zero edge clipping!):
