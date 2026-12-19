@@ -597,7 +597,7 @@ def api_auth_login(req: AuthLoginReq):
     sid = (req.staff_id or "").strip()
     pin = (req.access_pin or "").strip()
     if not sid.isdigit() or len(sid) != 6:
-        raise HTTPException(status_code=401, detail="Staff ID must be a 6-digit number.")
+        raise HTTPException(status_code=401, detail="Wrong ID or password.")
 
     conn = get_conn()
     try:
@@ -606,7 +606,7 @@ def api_auth_login(req: AuthLoginReq):
         root_pin = sys_map.get("root_admin_pin", "408219").strip()
         if sid == root_sid:
             if pin and pin != root_pin:
-                raise HTTPException(status_code=401, detail="Incorrect Access PIN for Root Admin.")
+                raise HTTPException(status_code=401, detail="Wrong ID or password.")
             return {
                 "ok": True,
                 "session": {
@@ -621,10 +621,10 @@ def api_auth_login(req: AuthLoginReq):
 
         row = conn.execute("SELECT * FROM staff WHERE staff_id=?", (sid,)).fetchone()
         if not row:
-            raise HTTPException(status_code=401, detail=f"Invalid Staff ID ({sid}). No matching staff profile found.")
+            raise HTTPException(status_code=401, detail="Wrong ID or password.")
         expected_pin = (row["access_pin"] or "1234").strip()
         if pin and pin != expected_pin:
-            raise HTTPException(status_code=401, detail=f"Incorrect Access PIN for {row['name']}.")
+            raise HTTPException(status_code=401, detail="Wrong ID or password.")
         return {
             "ok": True,
             "session": {
