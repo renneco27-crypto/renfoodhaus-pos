@@ -357,16 +357,17 @@
       transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1), padding 500ms cubic-bezier(0.22, 1, 0.36, 1), transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Frameless inline Table Picker (no box, just solid black filled downward arrow) */
+    /* Frameless inline Table Picker (no box, solid black filled arrow, compact custom dropdown w/ thin scrollbar) */
     .table-select-wrap {
       position: relative;
       display: inline-flex;
       align-items: center;
       gap: 5px;
     }
-    .table-select-inline {
-      appearance: none;
-      -webkit-appearance: none;
+    .table-select-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
       background: transparent;
       border: none;
       outline: none;
@@ -374,18 +375,97 @@
       font-size: clamp(12.5px, 1vw, 15px);
       font-weight: 700;
       color: var(--ink-dark);
-      padding: 4px 18px 4px 2px;
+      padding: 4px 2px;
       cursor: pointer;
+      white-space: nowrap;
+    }
+    .table-select-trigger.is-occupied {
+      color: #D92E3E;
     }
     .table-select-arrow {
-      position: absolute;
-      right: 2px;
-      pointer-events: none;
+      display: inline-block;
       width: 0;
       height: 0;
       border-left: 5px solid transparent;
       border-right: 5px solid transparent;
       border-top: 6px solid #181815;
+      transition: transform 160ms ease;
+      flex-shrink: 0;
+    }
+    .table-select-wrap.open .table-select-arrow {
+      transform: rotate(180deg);
+    }
+    .table-dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 130px;
+      max-height: 204px;
+      overflow-y: auto;
+      background: #FFFFFF;
+      border: 1px solid #E2DDD5;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(24, 24, 21, 0.14);
+      padding: 4px;
+      z-index: 60;
+      display: none;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(24, 24, 21, 0.28) transparent;
+    }
+    .table-select-wrap.open .table-dropdown-menu {
+      display: block;
+    }
+    .table-dropdown-menu::-webkit-scrollbar {
+      width: 4px;
+    }
+    .table-dropdown-menu::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .table-dropdown-menu::-webkit-scrollbar-thumb {
+      background: rgba(24, 24, 21, 0.24);
+      border-radius: 999px;
+    }
+    .table-dropdown-menu::-webkit-scrollbar-thumb:hover {
+      background: rgba(24, 24, 21, 0.42);
+    }
+    .table-opt {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-dark);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background 120ms ease;
+    }
+    .table-opt:hover:not(:disabled) {
+      background: #F4F0E9;
+    }
+    .table-opt.is-selected:not(:disabled) {
+      background: #181815;
+      color: #FFFFFF;
+    }
+    .table-opt.is-occupied,
+    .table-opt:disabled {
+      color: #D92E3E;
+      background: rgba(227, 58, 72, 0.08);
+      cursor: not-allowed;
+      pointer-events: none;
+      font-weight: 700;
+    }
+    .table-opt-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #D92E3E;
+      flex-shrink: 0;
     }
 
     /* Frameless uncut menu dish images (no div box, no circle clipping, no explode) */
@@ -953,9 +1033,12 @@
           <button type="button" class="cat-btn" data-cat="Sides">Sides</button>
           <button type="button" class="cat-btn" data-cat="Drinks">Drinks</button>
           <span class="cat-divider" aria-hidden="true"></span>
-          <span class="table-select-wrap" title="Choose your table">
-            <select id="table-select" class="table-select-inline" aria-label="Select table"></select>
-            <span class="table-select-arrow" aria-hidden="true"></span>
+          <span class="table-select-wrap" id="table-select-wrap" title="Choose your table">
+            <button type="button" id="table-select-trigger" class="table-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+              <span id="table-select-label">Table 04</span>
+              <span class="table-select-arrow" aria-hidden="true"></span>
+            </button>
+            <div id="table-dropdown-menu" class="table-dropdown-menu" role="listbox" aria-label="Select table"></div>
           </span>
         </header>
 
@@ -1084,26 +1167,78 @@
       const params = new URLSearchParams(window.location.search);
       let tableName = params.get('table') || 'Table 04';
 
-      // Populate minimal frameless Table 01 - Table 24 dropdown
-      const tableSelect = document.getElementById('table-select');
-      for (let t = 1; t <= 24; t++) {
-        const lbl = `Table ${String(t).padStart(2, '0')}`;
-        const opt = document.createElement('option');
-        opt.value = lbl;
-        opt.textContent = lbl;
-        tableSelect.appendChild(opt);
+      // Populate compact custom Table 01 - Table 24 dropdown (thin scrollbar, occupied tables red & unclickable)
+      const tableWrap = document.getElementById('table-select-wrap');
+      const tableTrigger = document.getElementById('table-select-trigger');
+      const tableLabel = document.getElementById('table-select-label');
+      const tableMenu = document.getElementById('table-dropdown-menu');
+      let occupiedTables = new Set();
+
+      function renderTableOptions() {
+        const list = [];
+        for (let t = 1; t <= 24; t++) list.push(`Table ${String(t).padStart(2, '0')}`);
+        if (!list.includes(tableName)) list.push(tableName);
+
+        tableLabel.textContent = tableName;
+        tableTrigger.classList.toggle('is-occupied', occupiedTables.has(tableName));
+
+        tableMenu.innerHTML = '';
+        list.forEach((lbl) => {
+          const isOcc = occupiedTables.has(lbl);
+          const isSel = lbl === tableName;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'table-opt' + (isOcc ? ' is-occupied' : '') + (isSel ? ' is-selected' : '');
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
+          btn.disabled = isOcc;
+          btn.title = isOcc ? `${lbl} is occupied` : `Select ${lbl}`;
+          btn.innerHTML = `<span>${lbl}</span>${isOcc ? '<span class="table-opt-dot" aria-label="Occupied"></span>' : ''}`;
+          if (!isOcc) {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              tableName = lbl;
+              tableWrap.classList.remove('open');
+              tableTrigger.setAttribute('aria-expanded', 'false');
+              renderTableOptions();
+              RenFoodState.toast(`Ordering for ${tableName}`, 'dark');
+            });
+          }
+          tableMenu.appendChild(btn);
+        });
       }
-      if (!Array.from(tableSelect.options).some((o) => o.value === tableName)) {
-        const extra = document.createElement('option');
-        extra.value = tableName;
-        extra.textContent = tableName;
-        tableSelect.appendChild(extra);
+
+      async function syncOccupiedTables() {
+        try {
+          if (!window.RenFoodState || !RenFoodState.isServerMode()) return;
+          const data = await RenFoodState.fetchBootstrap();
+          if (!data) return;
+          occupiedTables = new Set(
+            (data.orders || [])
+              .filter((o) => o.channel === 'DINE-IN' && o.status !== 'done' && o.status !== 'settled')
+              .map((o) => o.table_or_ref)
+          );
+          renderTableOptions();
+        } catch (_) {}
       }
-      tableSelect.value = tableName;
-      tableSelect.addEventListener('change', () => {
-        tableName = tableSelect.value;
-        RenFoodState.toast(`Ordering for ${tableName}`, 'dark');
+
+      tableTrigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !tableWrap.classList.contains('open');
+        tableWrap.classList.toggle('open', willOpen);
+        tableTrigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (willOpen) syncOccupiedTables();
       });
+
+      document.addEventListener('click', (e) => {
+        if (!tableWrap.contains(e.target)) {
+          tableWrap.classList.remove('open');
+          tableTrigger.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      renderTableOptions();
+      syncOccupiedTables();
 
       // Kinetic ordering-focus: hovering/interacting on right menu expands ORDER NOW & glides 3D bowl left; stays expanded until pressing the 3D bowl or hovering CHEF SPECIAL / SIGNATURE RAMEN
       const stickyFrame = document.getElementById('hero-sticky-frame');
