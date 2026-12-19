@@ -378,12 +378,14 @@
     }
 
     let navPlaceholder = null;
+    let statusPlaceholder = null;
+    const statusEl = document.getElementById('top-status-bar');
     function pinHostNavForSpa() {
       if (document.documentElement.classList.contains('rfh-spa-active')) return;
       const r = shell.getBoundingClientRect();
       hostPinnedRect = r;
-      // Leave an exact-height placeholder inside .workspace and reparent shell onto <body>
-      // so it completely escapes .workspace's z-index: 3 stacking context and stays above iframes!
+      // Leave an exact-height placeholder inside .workspace and reparent shell & status bar onto <body>
+      // so they completely escape .workspace's z-index: 3 stacking context and stay above iframes!
       if (!navPlaceholder) {
         navPlaceholder = document.createElement('div');
         navPlaceholder.id = 'rfh-nav-placeholder';
@@ -402,6 +404,17 @@
         shell.parentNode.insertBefore(navPlaceholder, shell);
         document.body.appendChild(shell);
       }
+      if (statusEl && statusEl.parentNode && statusEl.parentNode !== document.body) {
+        if (!statusPlaceholder) {
+          statusPlaceholder = document.createElement('div');
+          statusPlaceholder.id = 'rfh-status-placeholder';
+          statusPlaceholder.setAttribute('aria-hidden', 'true');
+          statusPlaceholder.style.height = `${statusEl.getBoundingClientRect().height || 18}px`;
+          statusPlaceholder.style.visibility = 'hidden';
+        }
+        statusEl.parentNode.insertBefore(statusPlaceholder, statusEl);
+        document.body.appendChild(statusEl);
+      }
       document.documentElement.classList.add('rfh-spa-active');
       shell.style.position = 'fixed';
       shell.style.zIndex = '9500';
@@ -418,6 +431,10 @@
       if (navPlaceholder && navPlaceholder.parentNode) {
         navPlaceholder.parentNode.insertBefore(shell, navPlaceholder);
         navPlaceholder.remove();
+      }
+      if (statusEl && statusPlaceholder && statusPlaceholder.parentNode) {
+        statusPlaceholder.parentNode.insertBefore(statusEl, statusPlaceholder);
+        statusPlaceholder.remove();
       }
       shell.style.position = 'sticky';
       shell.style.zIndex = '45';
@@ -681,8 +698,22 @@
       }
       .rfh-skel-staff-row:last-child { border-bottom: none; }
 
-      /* Child iframe inside persistent SPA shell hides only duplicate nav/bell/toasts while preserving exact layout slot */
-      html.rfh-in-shell .top-nav-shell { visibility: hidden !important; pointer-events: none !important; }
+      /* Lock global status bar (time • overdue • pending) to exact same Shift Overview spot on ALL 5 tabs */
+      @media (min-width: 901px) {
+        .top-status-bar {
+          position: fixed !important;
+          top: 6px !important;
+          right: clamp(76px, calc(3vw + 58px), 102px) !important;
+          z-index: 9520 !important;
+          margin: 0 !important;
+          pointer-events: none;
+          line-height: 1.2;
+        }
+      }
+
+      /* Child iframe inside persistent SPA shell hides only duplicate nav/status/bell/toasts while preserving exact layout slot */
+      html.rfh-in-shell .top-nav-shell,
+      html.rfh-in-shell .top-status-bar { visibility: hidden !important; pointer-events: none !important; }
       html.rfh-in-shell .rfh-bell-fab,
       html.rfh-in-shell .rfh-bell-popover,
       html.rfh-in-shell .rfh-toast-host,
