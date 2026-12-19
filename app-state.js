@@ -427,7 +427,7 @@
       }
       .rfh-skel-staff-row:last-child { border-bottom: none; }
 
-      /* Floating top-right Notification Bell (always visible on dashboards) */
+      /* Notification Bell anchored beside the sticky navbar (scrolls smoothly with it — never fixed-floating off the page) */
       .rfh-bell-fab {
         position: fixed;
         top: 12px;
@@ -437,15 +437,23 @@
         height: 36px;
         border-radius: 10px;
         border: 1px solid #E5E0D7;
-        background: rgba(255, 255, 255, 0.92);
-        backdrop-filter: blur(10px);
+        background: rgba(255, 255, 255, 0.96);
         color: #1E1D1B;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        box-shadow: 0 4px 14px rgba(24, 24, 21, 0.08);
+        box-shadow: 0 4px 12px rgba(24, 24, 21, 0.08);
         transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+      }
+      .rfh-bell-fab.in-nav {
+        position: absolute;
+        top: 50%;
+        right: -46px;
+        transform: translateY(-50%);
+      }
+      .rfh-bell-fab.in-nav:hover {
+        transform: translateY(-50%) scale(1.04);
       }
       .rfh-bell-fab:hover {
         transform: translateY(-1px);
@@ -502,7 +510,7 @@
       }
       @media (min-width: 901px) {
         .top-nav-shell {
-          margin-right: 26px !important;
+          margin-right: 48px !important;
         }
       }
 
@@ -968,7 +976,6 @@
         updateUnreadBadge(0);
         await refreshBellPopover();
         if (document.getElementById('rfh-comms-inbox-view')) await refreshCommsInbox();
-        showToast('All messages cleared', 'dark');
       }
     });
 
@@ -1189,7 +1196,6 @@
             updateUnreadBadge(0);
             await refreshCommsInbox();
             if (document.getElementById('rfh-pop-list')) await refreshBellPopover();
-            showToast('All messages cleared', 'dark');
           }
         });
       }
@@ -1280,6 +1286,7 @@
 
       const adminTopBar = document.querySelector('.admin-shell .top-bar');
       const speedBox = adminTopBar?.querySelector('.speed-box');
+      const navShell = document.querySelector('.top-nav-shell');
       if (adminTopBar && speedBox) {
         const rightGroup = document.createElement('div');
         rightGroup.id = 'rfh-admin-speed-bell';
@@ -1307,6 +1314,9 @@
         adminTopBar.insertBefore(rightGroup, speedBox);
         rightGroup.appendChild(speedBox);
         rightGroup.appendChild(bell);
+      } else if (navShell) {
+        bell.classList.add('in-nav');
+        navShell.appendChild(bell);
       } else {
         document.body.appendChild(bell);
       }
