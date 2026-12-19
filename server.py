@@ -1,8 +1,10 @@
 import csv
+import hmac
 import io
 import json
 import os
 import random
+import secrets
 import sqlite3
 import threading
 import time
@@ -1746,12 +1748,74 @@ def api_admin_delete_row(table_name: str, row_id: str):
         conn.close()
 
 
+class AdminLoginReq(BaseModel):
+    email: str
+    password: str
+
+
+_ADMIN_SESSIONS: Dict[str, str] = {}
+_ADMIN_COOKIE = "rfh_admin_session"
+
+
+def _get_admin_creds():
+    email = (os.environ.get("ADMIN_EMAIL") or ENV_CONFIG.get("ADMIN_EMAIL") or "admin@gmail.com").strip().lower()
+    password = (os.environ.get("ADMIN_PASSWORD") or ENV_CONFIG.get("ADMIN_PASSWORD") or "1234").strip()
+    return email, password
+
+
+def require_admin_session(request: Request) -> str:
+    token = request.cookies.get(_ADMIN_COOKIE, "")
+    email = _ADMIN_SESSIONS.get(token)
+    if not email:
+        raise HTTPException(status_code=401, detail="Admin authentication required.")
+    return email
+
+
+@app.get("/api/admin/session")
+def api_admin_session(request: Request):
+    token = request.cookies.get(_ADMIN_COOKIE, "")
+    email = _ADMIN_SESSIONS.get(token)
+    return {"ok": True, "authenticated": bool(email), "email": email or ""}
+
+
+@app.post("/api/admin/login")
+def api_admin_login(req: AdminLoginReq):
+    expected_email, expected_password = _get_admin_creds()
+    got_email = (req.email or "").strip().lower()
+    got_pw = (req.password or "").strip()
+    ok_email = hmac.compare_digest(got_email, expected_email)
+    ok_pw = hmac.compare_digest(got_pw, expected_password)
+    if not (ok_email and ok_pw):
+        raise HTTPException(status_code=401, detail="Wrong email or password.")
+    token = secrets.token_urlsafe(32)
+    _ADMIN_SESSIONS[token] = expected_email
+    resp = JSONResponse({"ok": True, "email": expected_email})
+    resp.set_cookie(
+        key=_ADMIN_COOKIE,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        path="/",
+    )
+    return resp
+
+
+@app.post("/api/admin/logout")
+def api_admin_logout(request: Request):
+    token = request.cookies.get(_ADMIN_COOKIE, "")
+    _ADMIN_SESSIONS.pop(token, None)
+    resp = JSONResponse({"ok": True})
+    resp.delete_cookie(key=_ADMIN_COOKIE, path="/")
+    return resp
+
+
 class SqlRunnerReq(BaseModel):
     sql: str
 
 
 @app.post("/api/admin/sql")
-def api_admin_sql(req: SqlRunnerReq):
+def api_admin_sql(req: SqlRunnerReq, request: Request):
+    require_admin_session(request)
     sql = (req.sql or "").strip()
     if not sql:
         raise HTTPException(status_code=400, detail="Empty SQL query")

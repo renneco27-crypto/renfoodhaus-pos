@@ -619,6 +619,14 @@
             <div class="sim-sub">Push local DB snapshot</div>
           </div>
         </button>
+
+        <button type="button" class="sim-btn" id="btn-lock-admin">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <div>
+            <div class="sim-title">LOCK ADMIN</div>
+            <div class="sim-sub">Sign out of root console</div>
+          </div>
+        </button>
       </div>
     </aside>
 
@@ -997,7 +1005,122 @@ LIMIT 10;</textarea>
     </form>
   </div>
 
+  <!-- ROOT ADMIN AUTH GATE (verified server-side via /api/admin/login — zero hardcoded creds in frontend!) -->
+  <div id="admin-auth-gate" style="position:fixed;inset:0;z-index:20000;background:rgba(16,16,18,0.88);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:20px;">
+    <form id="admin-auth-form" autocomplete="off" style="width:min(390px,100%);background:#FFFFFF;border-radius:16px;padding:30px 28px;box-shadow:0 28px 64px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #EAE5DD;padding-bottom:12px;">
+        <div>
+          <div style="font-size:11px;font-weight:800;letter-spacing:0.08em;color:#E53545;text-transform:uppercase;">RESTRICTED CONSOLE</div>
+          <h2 style="font-size:21px;font-weight:900;color:#181815;margin-top:2px;">ROOT ADMIN LOGIN</h2>
+        </div>
+        <span style="width:36px;height:36px;border-radius:10px;background:#FFF2F3;color:#E53545;display:inline-flex;align-items:center;justify-content:center;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;">
+        <label for="admin-email-input" style="font-size:11px;font-weight:700;letter-spacing:0.05em;color:#6C6963;text-transform:uppercase;">Admin Email</label>
+        <input id="admin-email-input" type="email" required placeholder="Enter admin email" style="width:100%;padding:11px 12px;border:1.5px solid #DCD8D0;border-radius:9px;font-family:inherit;font-size:14px;outline:none;" />
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;">
+        <label for="admin-pw-input" style="font-size:11px;font-weight:700;letter-spacing:0.05em;color:#6C6963;text-transform:uppercase;">Root Password</label>
+        <input id="admin-pw-input" type="password" required placeholder="Enter root password" style="width:100%;padding:11px 12px;border:1.5px solid #DCD8D0;border-radius:9px;font-family:inherit;font-size:14px;outline:none;" />
+      </div>
+      <label style="display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#55524C;cursor:pointer;user-select:none;width:fit-content;">
+        <input type="checkbox" id="admin-show-pw" />
+        <span>Show password</span>
+      </label>
+      <div id="admin-auth-error" role="alert" style="font-size:12.5px;font-weight:700;color:#D92E3E;min-height:16px;"></div>
+      <button type="submit" id="admin-auth-submit" style="width:100%;padding:12px;border:none;border-radius:10px;background:#E53545;color:#FFFFFF;font-family:inherit;font-size:13px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 18px rgba(229,53,69,0.28);">UNLOCK /ADMIN &rarr;</button>
+      <a href="/shift-overview" style="text-align:center;font-size:12px;font-weight:600;color:#76726D;text-decoration:none;margin-top:2px;">&larr; Back to Manager Dashboard</a>
+    </form>
+  </div>
+
   <script src="app-state.js"></script>
+  <script>
+    (function () {
+      const gate = document.getElementById('admin-auth-gate');
+      const form = document.getElementById('admin-auth-form');
+      const emailEl = document.getElementById('admin-email-input');
+      const pwEl = document.getElementById('admin-pw-input');
+      const showPw = document.getElementById('admin-show-pw');
+      const errEl = document.getElementById('admin-auth-error');
+      const submitBtn = document.getElementById('admin-auth-submit');
+      let failCount = 0;
+      let lockedUntil = 0;
+
+      showPw.addEventListener('change', () => {
+        pwEl.type = showPw.checked ? 'text' : 'password';
+      });
+
+      async function checkAdminSession() {
+        try {
+          const res = await fetch('/api/admin/session', { cache: 'no-store', credentials: 'same-origin' });
+          const data = await res.json();
+          if (data && data.authenticated) {
+            gate.style.display = 'none';
+          } else {
+            gate.style.display = 'flex';
+            setTimeout(() => emailEl.focus(), 60);
+          }
+        } catch (_) {
+          gate.style.display = 'flex';
+        }
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (Date.now() < lockedUntil) {
+          const secs = Math.ceil((lockedUntil - Date.now()) / 1000);
+          errEl.textContent = `Too many attempts. Locked for ${secs}s.`;
+          return;
+        }
+        errEl.textContent = '';
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'VERIFYING...';
+        try {
+          const res = await fetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ email: emailEl.value.trim(), password: pwEl.value })
+          });
+          if (res.ok) {
+            failCount = 0;
+            pwEl.value = '';
+            gate.style.display = 'none';
+            if (window.RenFoodState) RenFoodState.toast('Admin unlocked', 'green', emailEl.value.trim());
+          } else {
+            failCount += 1;
+            if (failCount >= 3) {
+              lockedUntil = Date.now() + 30000;
+              errEl.textContent = 'Too many failed attempts. Locked for 30s.';
+            } else {
+              const j = await res.json().catch(() => ({}));
+              errEl.textContent = j.detail || 'Wrong email or password.';
+            }
+          }
+        } catch (_) {
+          errEl.textContent = 'Server unreachable. Please try again.';
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = 'UNLOCK /ADMIN &rarr;';
+        }
+      });
+
+      const lockBtn = document.getElementById('btn-lock-admin');
+      if (lockBtn) {
+        lockBtn.addEventListener('click', async () => {
+          await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+          errEl.textContent = '';
+          pwEl.value = '';
+          gate.style.display = 'flex';
+          setTimeout(() => emailEl.focus(), 60);
+        });
+      }
+
+      checkAdminSession();
+    })();
+  </script>
   <script>
     (function () {
       let currentData = null;
