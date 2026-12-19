@@ -145,12 +145,12 @@
       pointerEvents: 'auto',
       padding: '11px 16px',
       borderRadius: '12px',
-      background: 'rgba(255, 255, 255, 0.22)',
-      backdropFilter: 'blur(4px)',
-      WebkitBackdropFilter: 'blur(4px)',
-      border: '1px solid rgba(255, 255, 255, 0.48)',
-      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.65)',
-      color: '#181815',
+      background: 'rgba(20, 20, 24, 0.38)',
+      backdropFilter: 'blur(1.5px)',
+      WebkitBackdropFilter: 'blur(1.5px)',
+      border: '1px solid rgba(255, 255, 255, 0.35)',
+      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.42)',
+      color: '#FFFFFF',
       fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
       fontSize: '13px',
       lineHeight: '1.36',
@@ -160,8 +160,8 @@
     });
 
     toast.innerHTML = `
-      <div style="font-weight:700; letter-spacing:-0.01em; color:#181815;">${escapeHtml(message)}</div>
-      ${detail ? `<div style="margin-top:3px; font-size:11.5px; color:rgba(24,24,21,0.72); font-weight:500;">${escapeHtml(detail)}</div>` : ''}
+      <div style="font-weight:700; letter-spacing:-0.01em; color:#FFFFFF; text-shadow:0 1px 2px rgba(0,0,0,0.28);">${escapeHtml(message)}</div>
+      ${detail ? `<div style="margin-top:3px; font-size:11.5px; color:rgba(255,255,255,0.88); font-weight:500;">${escapeHtml(detail)}</div>` : ''}
     `;
 
     host.appendChild(toast);
