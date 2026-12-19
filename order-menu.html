@@ -1994,6 +1994,18 @@
       });
     });
 
+    let intactRefTransform = null;
+    let explodedRootRef = null;
+    function applyExactRefTransform(root, ref) {
+      root.scale.setScalar(ref.scale);
+      root.position.set(
+        -ref.center.x * ref.scale,
+        -ref.center.y * ref.scale,
+        -ref.center.z * ref.scale
+      );
+      root.updateMatrixWorld(true);
+    }
+
     function normalizeAndAttach(gltf, targetGroup, matList, isExploded) {
       const root = gltf.scene;
       if (isExploded) {
@@ -2007,8 +2019,20 @@
       const maxDim = Math.max(size.x, size.y, size.z);
       const scale = 2.02 / maxDim;
 
-      root.scale.setScalar(scale);
-      root.position.sub(center.multiplyScalar(scale));
+      if (!isExploded) {
+        intactRefTransform = { scale, center: center.clone() };
+        applyExactRefTransform(root, intactRefTransform);
+        if (explodedRootRef) {
+          applyExactRefTransform(explodedRootRef, intactRefTransform);
+        }
+      } else {
+        explodedRootRef = root;
+        if (intactRefTransform) {
+          applyExactRefTransform(root, intactRefTransform);
+        } else {
+          applyExactRefTransform(root, { scale, center });
+        }
+      }
       targetGroup.add(root);
 
       if (!isExploded) {
