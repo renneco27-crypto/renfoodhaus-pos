@@ -481,14 +481,159 @@
         padding-right: 46px !important;
       }
 
-      /* Glassmorphic Comms Drawer */
+      /* Clean White Notification Bell Popover (anchored under top-right Bell) */
+      .rfh-bell-popover {
+        position: fixed;
+        top: 56px;
+        right: 16px;
+        z-index: 10010;
+        width: min(368px, calc(100vw - 24px));
+        background: #FFFFFF;
+        border: 1px solid #E6E1D8;
+        border-radius: 14px;
+        box-shadow: 0 18px 48px rgba(24, 24, 21, 0.16), 0 4px 12px rgba(24, 24, 21, 0.06);
+        color: #181815;
+        font-family: 'Inter', system-ui, sans-serif;
+        display: none;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .rfh-bell-popover.open {
+        display: flex;
+        animation: rfh-pop-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      @keyframes rfh-pop-in {
+        from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .rfh-pop-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 13px 16px;
+        border-bottom: 1px solid #EFECE6;
+      }
+      .rfh-pop-title-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .rfh-pop-title {
+        font-size: 14.5px;
+        font-weight: 800;
+        color: #181815;
+        letter-spacing: -0.01em;
+      }
+      .rfh-pop-unread-chip {
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: #EA580C;
+        color: #FFFFFF;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .rfh-pop-unread-chip.zero {
+        background: #F1EDE7;
+        color: #76726D;
+      }
+      .rfh-pop-markall {
+        background: none;
+        border: none;
+        color: #76726D;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .rfh-pop-markall:hover { color: #181815; }
+      .rfh-pop-list {
+        max-height: 360px;
+        overflow-y: auto;
+      }
+      .rfh-pop-item {
+        padding: 13px 16px;
+        border-bottom: 1px solid #F1EDE7;
+        background: #FFFFFF;
+      }
+      .rfh-pop-item.unread {
+        background: #FFFBF7;
+      }
+      .rfh-pop-item:last-child { border-bottom: none; }
+      .rfh-pop-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        font-weight: 600;
+        color: #8A857E;
+        margin-bottom: 4px;
+      }
+      .rfh-pop-subj {
+        font-size: 13.5px;
+        font-weight: 800;
+        color: #181815;
+        line-height: 1.3;
+        margin-bottom: 3px;
+      }
+      .rfh-pop-sub {
+        font-size: 12px;
+        color: #6E6A64;
+        line-height: 1.4;
+      }
+      .rfh-pop-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 9px;
+      }
+      .rfh-btn-receive {
+        padding: 5px 12px;
+        border-radius: 7px;
+        border: none;
+        background: #22A861;
+        color: #FFFFFF;
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .rfh-btn-receive:hover { background: #1C9153; }
+      .rfh-btn-dismiss {
+        background: none;
+        border: none;
+        color: #B91C1C;
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .rfh-btn-dismiss:hover { text-decoration: underline; }
+      .rfh-pop-foot {
+        padding: 11px 16px;
+        border-top: 1px solid #EFECE6;
+        text-align: center;
+        background: #FFFFFF;
+      }
+      .rfh-pop-seeall {
+        width: 100%;
+        background: none;
+        border: none;
+        color: #5C5852;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .rfh-pop-seeall:hover { color: #181815; }
+
+      /* Clean White Full Dispatches Drawer (opens ONLY on "See all dispatches ->" or Compose) */
       .rfh-comms-backdrop {
         position: fixed;
         inset: 0;
         z-index: 10020;
-        background: rgba(15, 15, 18, 0.36);
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
+        background: rgba(24, 24, 21, 0.28);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
         display: none;
         justify-content: flex-end;
       }
@@ -496,19 +641,17 @@
       .rfh-comms-drawer {
         width: min(460px, 96vw);
         height: 100vh;
-        background: linear-gradient(160deg, rgba(28, 28, 32, 0.88) 0%, rgba(18, 18, 22, 0.94) 100%);
-        backdrop-filter: blur(30px) saturate(170%);
-        -webkit-backdrop-filter: blur(30px) saturate(170%);
-        border-left: 1px solid rgba(255, 255, 255, 0.16);
-        color: #FFFFFF;
+        background: #FFFFFF;
+        border-left: 1px solid #E6E1D8;
+        color: #181815;
         display: flex;
         flex-direction: column;
         font-family: 'Inter', system-ui, sans-serif;
-        box-shadow: -20px 0 60px rgba(0, 0, 0, 0.45);
+        box-shadow: -16px 0 48px rgba(24, 24, 21, 0.14);
       }
       .rfh-comms-head {
         padding: 18px 20px;
-        border-bottom: 1px solid rgba(255,255,255,0.10);
+        border-bottom: 1px solid #EFECE6;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -517,22 +660,23 @@
         display: flex;
         gap: 6px;
         padding: 10px 20px;
-        border-bottom: 1px solid rgba(255,255,255,0.08);
+        border-bottom: 1px solid #EFECE6;
+        background: #FAF8F5;
       }
       .rfh-comms-tab {
         flex: 1;
         padding: 8px 10px;
         border-radius: 8px;
-        border: 1px solid rgba(255,255,255,0.12);
-        background: rgba(255,255,255,0.05);
-        color: rgba(255,255,255,0.72);
+        border: 1px solid #E5E0D7;
+        background: #FFFFFF;
+        color: #6E6A64;
         font-size: 12px;
         font-weight: 700;
         cursor: pointer;
       }
       .rfh-comms-tab.active {
-        background: #E53545;
-        border-color: #E53545;
+        background: #181815;
+        border-color: #181815;
         color: #FFFFFF;
       }
       .rfh-comms-body {
@@ -542,16 +686,17 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
+        background: #FFFFFF;
       }
       .rfh-msg-card {
         padding: 13px 14px;
         border-radius: 12px;
-        background: rgba(255,255,255,0.06);
-        border: 1px solid rgba(255,255,255,0.11);
+        background: #FAF8F5;
+        border: 1px solid #EAE5DD;
       }
       .rfh-msg-card.unread {
-        background: rgba(229, 53, 69, 0.11);
-        border-color: rgba(229, 53, 69, 0.35);
+        background: #FFFBF7;
+        border-color: #FDBA74;
       }
       .rfh-msg-badge {
         display: inline-block;
@@ -560,27 +705,26 @@
         font-size: 10px;
         font-weight: 800;
         letter-spacing: 0.05em;
-        background: rgba(255,255,255,0.14);
-        color: #FFFFFF;
+        background: #EAE5DD;
+        color: #3D3A35;
       }
-      .rfh-msg-badge.PO { background: rgba(59, 130, 246, 0.28); color: #93C5FD; }
-      .rfh-msg-badge.ALERT, .rfh-msg-badge.\\38 6 { background: rgba(229, 53, 69, 0.32); color: #FCA5A5; }
-      .rfh-msg-badge.SHIFT { background: rgba(74, 222, 128, 0.22); color: #86EFAC; }
-      .rfh-msg-badge.ORDER { background: rgba(251, 191, 36, 0.22); color: #FDE68A; }
+      .rfh-msg-badge.PO { background: #DCFCE7; color: #166534; }
+      .rfh-msg-badge.ALERT, .rfh-msg-badge.\38 6 { background: #FEE2E2; color: #B91C1C; }
+      .rfh-msg-badge.SHIFT { background: #E0F2FE; color: #075985; }
+      .rfh-msg-badge.ORDER { background: #FEF3C7; color: #92400E; }
 
       .rfh-comms-input {
         width: 100%;
         padding: 10px 12px;
         border-radius: 9px;
-        border: 1px solid rgba(255,255,255,0.16);
-        background: rgba(255,255,255,0.07);
-        color: #FFFFFF;
+        border: 1px solid #DCD7CE;
+        background: #FFFFFF;
+        color: #181815;
         font-family: inherit;
         font-size: 13px;
         outline: none;
       }
       .rfh-comms-input:focus { border-color: #E53545; }
-      .rfh-comms-input option { background: #1E1E22; color: #FFFFFF; }
 
       /* Mobile responsive dashboard drawer & layout */
       .rfh-mobile-toggle {
@@ -754,13 +898,134 @@
     requestAnimationFrame(frame);
   }
 
-  /* ==================== COMMS INBOX & SIGN OUT UI ==================== */
+  /* ==================== WHITE BELL POPOVER & FULL DISPATCHES DRAWER ==================== */
   let commsEl = null;
+  let popoverEl = null;
+
   function updateUnreadBadge(count) {
     document.querySelectorAll('.rfh-unread-pill, .rfh-bell-badge').forEach((el) => {
       el.textContent = String(count || 0);
       el.classList.toggle('zero', !count || count <= 0);
     });
+  }
+
+  function parseMsgMeta(m) {
+    try { return JSON.parse(m.meta_json || '{}'); } catch { return {}; }
+  }
+
+  function formatShortTime(ts) {
+    return String(ts || '').split('•')[0].trim() || '';
+  }
+
+  function ensureBellPopover() {
+    if (popoverEl) return popoverEl;
+    popoverEl = document.createElement('div');
+    popoverEl.className = 'rfh-bell-popover';
+    popoverEl.id = 'rfh-bell-popover';
+    popoverEl.innerHTML = `
+      <div class="rfh-pop-head">
+        <div class="rfh-pop-title-row">
+          <span class="rfh-pop-title">Floor Comms</span>
+          <span class="rfh-pop-unread-chip zero" id="rfh-pop-unread-chip">(0 unread)</span>
+        </div>
+        <button type="button" class="rfh-pop-markall" id="rfh-pop-markall">Mark all read</button>
+      </div>
+      <div class="rfh-pop-list" id="rfh-pop-list"></div>
+      <div class="rfh-pop-foot">
+        <button type="button" class="rfh-pop-seeall" id="rfh-pop-seeall">See all dispatches &rarr;</button>
+      </div>
+    `;
+    document.body.appendChild(popoverEl);
+
+    document.getElementById('rfh-pop-markall').addEventListener('click', async () => {
+      await apiPost('/api/messages/read-all', {});
+      await refreshBellPopover();
+    });
+
+    document.getElementById('rfh-pop-seeall').addEventListener('click', () => {
+      popoverEl.classList.remove('open');
+      openComms('inbox');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!popoverEl.classList.contains('open')) return;
+      const bell = document.getElementById('rfh-bell-fab');
+      if (popoverEl.contains(e.target) || (bell && bell.contains(e.target))) return;
+      popoverEl.classList.remove('open');
+    });
+
+    return popoverEl;
+  }
+
+  async function refreshBellPopover() {
+    const listEl = document.getElementById('rfh-pop-list');
+    const chipEl = document.getElementById('rfh-pop-unread-chip');
+    if (!listEl) return;
+    try {
+      const res = await fetch('/api/messages', { cache: 'no-store' });
+      const data = await res.json();
+      const msgs = data.messages || [];
+      const unread = data.unread_count || 0;
+      updateUnreadBadge(unread);
+      if (chipEl) {
+        chipEl.textContent = `(${unread} unread)`;
+        chipEl.classList.toggle('zero', unread <= 0);
+      }
+      if (!msgs.length) {
+        listEl.innerHTML = `<div style="padding:28px 16px;text-align:center;color:#8A857E;font-size:12.5px;">No dispatches yet.</div>`;
+        return;
+      }
+      listEl.innerHTML = msgs.slice(0, 5).map((m) => {
+        const meta = parseMsgMeta(m);
+        const isPO = m.category === 'PO' && m.status !== 'resolved';
+        const topLabel = meta.po_num ? meta.po_num : m.category;
+        const cleanTitle = isPO && meta.order_qty
+          ? m.subject.replace(/^PO-\d+:\s*Restock\s*/i, '')
+          : m.subject;
+        const subLine = isPO && meta.supplier
+          ? `${m.body.match(/Current stock:\s*[^)]+/i)?.[0]?.replace('Current stock', 'Stock') || ''} • ${meta.supplier}`.replace(/^ • /, '')
+          : (m.body.length > 82 ? m.body.slice(0, 82) + '…' : m.body);
+
+        return `
+          <div class="rfh-pop-item ${m.status === 'unread' ? 'unread' : ''}">
+            <div class="rfh-pop-meta">
+              <span>${escapeHtml(topLabel)}</span>
+              <span>${escapeHtml(formatShortTime(m.created_at))}</span>
+            </div>
+            <div class="rfh-pop-subj">${escapeHtml(cleanTitle)}</div>
+            <div class="rfh-pop-sub">${escapeHtml(subLine)}</div>
+            ${(isPO || m.status === 'unread') ? `
+              <div class="rfh-pop-actions">
+                ${isPO ? `<button type="button" class="rfh-btn-receive" data-mid="${m.id}" data-act="receive_po">Receive +${meta.order_qty || 20}</button>` : ''}
+                <button type="button" class="rfh-btn-dismiss" data-mid="${m.id}" data-act="read">Dismiss</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('button[data-mid]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const mid = btn.dataset.mid;
+          const act = btn.dataset.act;
+          const r = await apiPostFull(`/api/messages/${mid}/read`, { action: act });
+          if (r.ok && act === 'receive_po') {
+            showToast('Purchase Order Received', 'green', 'Stock updated and item restored on menu.');
+          }
+          await refreshBellPopover();
+          window.dispatchEvent(new CustomEvent('rfh:refresh'));
+        });
+      });
+    } catch {
+      listEl.innerHTML = `<div style="padding:20px 16px;color:#B91C1C;font-size:12px;">Unable to load dispatches.</div>`;
+    }
+  }
+
+  function toggleBellPopover() {
+    const pop = ensureBellPopover();
+    const willOpen = !pop.classList.contains('open');
+    pop.classList.toggle('open', willOpen);
+    if (willOpen) refreshBellPopover();
   }
 
   function ensureCommsDrawer() {
@@ -769,21 +1034,21 @@
     commsEl.className = 'rfh-comms-backdrop';
     commsEl.id = 'rfh-comms-backdrop';
     commsEl.innerHTML = `
-      <div class="rfh-comms-drawer" role="dialog" aria-label="In-App Comms & Dispatch Inbox">
+      <div class="rfh-comms-drawer" role="dialog" aria-label="All Floor Comms Dispatches">
         <div class="rfh-comms-head">
           <div>
-            <div style="font-size:15px;font-weight:800;letter-spacing:-0.01em;">FLOOR COMMS &amp; DISPATCH</div>
-            <div style="font-size:11px;color:rgba(255,255,255,0.58);margin-top:2px;">Internal Alerts • Purchase Orders • 86 Notices • Broadcasts</div>
+            <div style="font-size:15.5px;font-weight:800;letter-spacing:-0.01em;color:#181815;">Floor Comms &amp; Dispatches</div>
+            <div style="font-size:11.5px;color:#76726D;margin-top:2px;">Internal Alerts • Purchase Orders • 86 Notices • Broadcasts</div>
           </div>
-          <button type="button" id="rfh-comms-close" style="background:rgba(255,255,255,0.10);border:none;color:#fff;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:15px;font-weight:700;">✕</button>
+          <button type="button" id="rfh-comms-close" style="background:#F3EFE9;border:none;color:#181815;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:800;">✕</button>
         </div>
         <div class="rfh-comms-tabs">
-          <button type="button" class="rfh-comms-tab active" data-ctab="inbox">Inbox</button>
+          <button type="button" class="rfh-comms-tab active" data-ctab="inbox">All Dispatches</button>
           <button type="button" class="rfh-comms-tab" data-ctab="compose">Compose Dispatch</button>
         </div>
         <div class="rfh-comms-body" id="rfh-comms-inbox-view"></div>
         <div class="rfh-comms-body" id="rfh-comms-compose-view" style="display:none;">
-          <label style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.68);">CATEGORY</label>
+          <label style="font-size:11px;font-weight:700;color:#6E6A64;">CATEGORY</label>
           <select id="rfh-c-cat" class="rfh-comms-input">
             <option value="ALERT">ALERT FLOOR</option>
             <option value="BROADCAST">TEAM / KOS BROADCAST</option>
@@ -791,11 +1056,11 @@
             <option value="86">86 ITEM NOTICE</option>
             <option value="SHIFT">SHIFT NOTICE</option>
           </select>
-          <label style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.68);margin-top:4px;">RECIPIENT</label>
+          <label style="font-size:11px;font-weight:700;color:#6E6A64;margin-top:4px;">RECIPIENT</label>
           <input id="rfh-c-to" class="rfh-comms-input" value="All Floor & Kitchen" placeholder="All Floor & Kitchen / Purchasing / Servers" />
-          <label style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.68);margin-top:4px;">SUBJECT</label>
+          <label style="font-size:11px;font-weight:700;color:#6E6A64;margin-top:4px;">SUBJECT</label>
           <input id="rfh-c-sub" class="rfh-comms-input" placeholder="e.g. Rush Prep Needed on Ramen Line" />
-          <label style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.68);margin-top:4px;">MESSAGE</label>
+          <label style="font-size:11px;font-weight:700;color:#6E6A64;margin-top:4px;">MESSAGE</label>
           <textarea id="rfh-c-body" class="rfh-comms-input" rows="5" placeholder="Write dispatch message..."></textarea>
           <button type="button" id="rfh-c-send" style="margin-top:8px;padding:11px 16px;border-radius:10px;border:none;background:#E53545;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;letter-spacing:0.04em;">SEND DISPATCH</button>
         </div>
@@ -848,36 +1113,37 @@
   async function refreshCommsInbox() {
     const view = document.getElementById('rfh-comms-inbox-view');
     if (!view) return;
-    view.innerHTML = `<div style="font-size:12px;color:rgba(255,255,255,0.55);padding:16px 0;">Loading dispatches...</div>`;
+    view.innerHTML = `<div style="font-size:12px;color:#76726D;padding:16px 0;">Loading dispatches...</div>`;
     try {
       const res = await fetch('/api/messages', { cache: 'no-store' });
       const data = await res.json();
       const msgs = data.messages || [];
       updateUnreadBadge(data.unread_count || 0);
       if (!msgs.length) {
-        view.innerHTML = `<div style="text-align:center;padding:36px 16px;color:rgba(255,255,255,0.56);font-size:13px;">No dispatches yet. Alerts, +PO orders, 86 notices, and broadcasts will appear here.</div>`;
+        view.innerHTML = `<div style="text-align:center;padding:36px 16px;color:#76726D;font-size:13px;">No dispatches yet. Alerts, +PO orders, 86 notices, and broadcasts will appear here.</div>`;
         return;
       }
       view.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-          <span style="font-size:11px;color:rgba(255,255,255,0.56);font-weight:600;">${msgs.length} dispatches (${data.unread_count || 0} unread)</span>
-          <button type="button" id="rfh-mark-all-read" style="background:none;border:none;color:#93C5FD;font-size:11px;font-weight:700;cursor:pointer;">Mark all read</button>
+          <span style="font-size:11.5px;color:#76726D;font-weight:600;">${msgs.length} dispatches (${data.unread_count || 0} unread)</span>
+          <button type="button" id="rfh-mark-all-read" style="background:none;border:none;color:#EA580C;font-size:11.5px;font-weight:700;cursor:pointer;">Mark all read</button>
         </div>
         ${msgs.map((m) => {
+          const meta = parseMsgMeta(m);
           const isPO = m.category === 'PO' && m.status !== 'resolved';
           return `
             <div class="rfh-msg-card ${m.status === 'unread' ? 'unread' : ''}">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-                <span class="rfh-msg-badge ${escapeHtml(m.category)}">${escapeHtml(m.category)}</span>
-                <span style="font-size:10.5px;color:rgba(255,255,255,0.52);">${escapeHtml(m.created_at)}</span>
+                <span class="rfh-msg-badge ${escapeHtml(m.category)}">${escapeHtml(meta.po_num || m.category)}</span>
+                <span style="font-size:11px;color:#8A857E;">${escapeHtml(m.created_at)}</span>
               </div>
-              <div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:4px;">${escapeHtml(m.subject)}</div>
-              <div style="font-size:12px;color:rgba(255,255,255,0.75);line-height:1.45;margin-bottom:8px;">${escapeHtml(m.body)}</div>
+              <div style="font-size:13.5px;font-weight:800;color:#181815;margin-bottom:4px;">${escapeHtml(m.subject)}</div>
+              <div style="font-size:12px;color:#5C5852;line-height:1.45;margin-bottom:8px;">${escapeHtml(m.body)}</div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span style="font-size:10.5px;color:rgba(255,255,255,0.48);">From ${escapeHtml(m.sender)} → ${escapeHtml(m.recipient)}</span>
-                <div style="display:flex;gap:6px;">
-                  ${isPO ? `<button type="button" class="rfh-msg-act" data-mid="${m.id}" data-act="receive_po" style="padding:4px 9px;border-radius:6px;border:none;background:#22C55E;color:#052E16;font-size:10.5px;font-weight:800;cursor:pointer;">RECEIVE PO &amp; RESTOCK</button>` : ''}
-                  ${m.status === 'unread' ? `<button type="button" class="rfh-msg-act" data-mid="${m.id}" data-act="read" style="padding:4px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:#fff;font-size:10.5px;font-weight:700;cursor:pointer;">Mark Read</button>` : `<span style="font-size:10px;color:rgba(255,255,255,0.42);text-transform:uppercase;">${escapeHtml(m.status)}</span>`}
+                <span style="font-size:10.5px;color:#8A857E;">From ${escapeHtml(m.sender)} &rarr; ${escapeHtml(m.recipient)}</span>
+                <div style="display:flex;gap:10px;align-items:center;">
+                  ${isPO ? `<button type="button" class="rfh-btn-receive" data-mid="${m.id}" data-act="receive_po">Receive +${meta.order_qty || 20}</button>` : ''}
+                  ${m.status === 'unread' ? `<button type="button" class="rfh-btn-dismiss" data-mid="${m.id}" data-act="read">Dismiss</button>` : `<span style="font-size:10.5px;color:#8A857E;text-transform:uppercase;font-weight:700;">${escapeHtml(m.status)}</span>`}
                 </div>
               </div>
             </div>
@@ -892,7 +1158,7 @@
           await refreshCommsInbox();
         });
       }
-      view.querySelectorAll('.rfh-msg-act').forEach((btn) => {
+      view.querySelectorAll('button[data-mid]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const mid = btn.dataset.mid;
           const act = btn.dataset.act;
@@ -905,7 +1171,7 @@
         });
       });
     } catch {
-      view.innerHTML = `<div style="color:#FCA5A5;font-size:12px;">Unable to load messages from server.</div>`;
+      view.innerHTML = `<div style="color:#B91C1C;font-size:12px;">Unable to load messages from server.</div>`;
     }
   }
 
@@ -964,7 +1230,10 @@
         </svg>
         <span class="rfh-bell-badge zero">0</span>
       `;
-      bell.addEventListener('click', () => openComms('inbox'));
+      bell.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleBellPopover();
+      });
       document.body.appendChild(bell);
     }
 
