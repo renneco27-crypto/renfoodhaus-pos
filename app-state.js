@@ -526,6 +526,7 @@
       // Sync document title cleanly
       const label = (targetTab.textContent || '').trim();
       if (label) document.title = `RenFOODHaus — ${label}`;
+      window.dispatchEvent(new CustomEvent('rfh:tabchange'));
 
       animateLiquidStretch(fromL, fromR, toL, toR, 360, () => {
         activeTab.style.background = '';
@@ -560,6 +561,70 @@
         setTimeout(() => ensureTabFrame(tab.getAttribute('href')), idx * 220);
       });
     });
+
+    // Universal modal/popup detector: blurs host navbar, status bar & Bell whenever ANY modal is open (host or iframe)
+    function hasOpenModalInDoc(doc) {
+      if (!doc) return false;
+      if (doc.querySelector('.modal-backdrop.open, .rfh-comms-backdrop.open')) return true;
+      const po = doc.getElementById('po-modal-bg');
+      if (po && po.style.display && po.style.display !== 'none') return true;
+      const candidates = doc.querySelectorAll('[id*="modal"], [class*="modal-backdrop"]');
+      for (const el of candidates) {
+        if (el.id === 'rfh-comms-backdrop') continue;
+        const win = doc.defaultView;
+        if (!win) continue;
+        const cs = win.getComputedStyle(el);
+        if (cs.position === 'fixed' && (cs.display === 'flex' || cs.display === 'grid') && cs.visibility !== 'hidden' && cs.opacity !== '0') {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    const observedDocs = new WeakSet();
+    function syncModalBlurState() {
+      let anyOpen = hasOpenModalInDoc(document);
+      if (!anyOpen) {
+        document.querySelectorAll('.rfh-spa-frame.is-visible').forEach((f) => {
+          try {
+            if (hasOpenModalInDoc(f.contentDocument)) anyOpen = true;
+          } catch (_) {}
+        });
+      }
+      document.documentElement.classList.toggle('rfh-modal-open', anyOpen);
+      if (anyOpen) {
+        const pop = document.getElementById('rfh-bell-popover');
+        if (pop) pop.classList.remove('open');
+      }
+    }
+
+    function observeDocForModals(doc) {
+      if (!doc || !doc.body || observedDocs.has(doc)) return;
+      observedDocs.add(doc);
+      const mo = new MutationObserver(() => syncModalBlurState());
+      mo.observe(doc.body, { attributes: true, attributeFilter: ['class', 'style'], subtree: true, childList: true });
+      syncModalBlurState();
+    }
+
+    observeDocForModals(document);
+    // Re-check whenever iframes finish loading so their modals are observed automatically
+    const origEnsureTabFrame = ensureTabFrame;
+    ensureTabFrame = function (href) {
+      const f = origEnsureTabFrame(href);
+      if (f && !f.dataset.rfhModalObserved) {
+        f.dataset.rfhModalObserved = '1';
+        f.addEventListener('load', () => {
+          try { observeDocForModals(f.contentDocument); } catch (_) {}
+        });
+        try {
+          if (f.contentDocument && f.contentDocument.readyState === 'complete') {
+            observeDocForModals(f.contentDocument);
+          }
+        } catch (_) {}
+      }
+      return f;
+    };
+    window.addEventListener('rfh:tabchange', syncModalBlurState);
 
     // Show top-status-bar (time • overdue • pending) ONLY on Shift Overview
     if (statusEl) {
@@ -716,6 +781,16 @@
         border-bottom: 1px solid #EFECE6;
       }
       .rfh-skel-staff-row:last-child { border-bottom: none; }
+
+      /* When ANY modal/popup is open (host OR cached SPA iframe), blur & dim navbar, status bar, and bell seamlessly */
+      html.rfh-modal-open .top-nav-shell,
+      html.rfh-modal-open #top-status-bar,
+      html.rfh-modal-open .rfh-bell-fab {
+        filter: blur(5px) brightness(0.62) !important;
+        opacity: 0.7 !important;
+        pointer-events: none !important;
+        transition: filter 160ms ease, opacity 160ms ease;
+      }
 
       /* Lock global status bar (time • overdue • pending) to exact same Shift Overview spot on ALL 5 tabs */
       @media (min-width: 901px) {
