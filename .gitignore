@@ -13,3 +13,7 @@ node_modules/
 package-lock.json
 
 ~$*
+
+# Java DBMS local DB credentials
+java-dbms-pos/db.properties
+java-dbms-pos/out/
