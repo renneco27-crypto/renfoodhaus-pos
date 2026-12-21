@@ -1,0 +1,608 @@
+{
+  "app-state.js": {
+    "mtime": 1797663226.1910982,
+    "seen": 1797663312.2931545,
+    "ast_hash": "f6a21061cc6c755b0783a76a461e7888",
+    "semantic_hash": ""
+  },
+  "assets/cannon-es.js": {
+    "mtime": 1797633940.4479692,
+    "seen": 1797663312.2931545,
+    "ast_hash": "3248d4f498219b548fcce2a6af15d9bf",
+    "semantic_hash": ""
+  },
+  "assets/motion.js": {
+    "mtime": 1797644080.0024796,
+    "seen": 1797663312.2931545,
+    "ast_hash": "e6c4c36cbed979936066f4a7a4c91831",
+    "semantic_hash": ""
+  },
+  "assets/ramen-3d-data.js": {
+    "mtime": 1797634471.5641713,
+    "seen": 1797663312.2931545,
+    "ast_hash": "319d82e7b05d6c6357af1acdc75d2f2c",
+    "semantic_hash": ""
+  },
+  "package.json": {
+    "mtime": 1797644083.7357368,
+    "seen": 1797663312.2931545,
+    "ast_hash": "1c02ad8b31500b61324f7cad61b89cf2",
+    "semantic_hash": ""
+  },
+  "server.py": {
+    "mtime": 1797663121.5480604,
+    "seen": 1797663312.3038428,
+    "ast_hash": "72718f28a2a0f0af0ac944c2180d7e89",
+    "semantic_hash": ""
+  },
+  "admin.html": {
+    "mtime": 1797661956.564167,
+    "seen": 1797663312.3038428,
+    "ast_hash": "099e27bcf5c4fdd21909ca9b98c1dcf7",
+    "semantic_hash": ""
+  },
+  "graphify-out/converted/RenFOODHaus_Mock_Orders_Template_1cf20bdc.md": {
+    "mtime": 1797663275.5567243,
+    "seen": 1797663312.3038428,
+    "ast_hash": "0df893a682cb4dc0a185baf73438bf4f",
+    "semantic_hash": ""
+  },
+  "graphify-out/converted/RenFOODHaus_Presentation_Guide_bce0edbb.md": {
+    "mtime": 1797663276.1463315,
+    "seen": 1797663312.3038428,
+    "ast_hash": "a22bb01b0a386b1d9668d0a7261d94db",
+    "semantic_hash": ""
+  },
+  "inventory.html": {
+    "mtime": 1797646236.898522,
+    "seen": 1797663312.3038428,
+    "ast_hash": "7a26b0ee199209e201e28d92e83aa88c",
+    "semantic_hash": ""
+  },
+  "kitchen-queue.html": {
+    "mtime": 1797660938.7105963,
+    "seen": 1797663312.3038428,
+    "ast_hash": "0a3404cb950e9632b09cf904c53224b9",
+    "semantic_hash": ""
+  },
+  "live-orders.html": {
+    "mtime": 1797662037.586638,
+    "seen": 1797663312.3038428,
+    "ast_hash": "927ca099adc73142c2a181e82c0d2c93",
+    "semantic_hash": ""
+  },
+  "order-menu.html": {
+    "mtime": 1797661481.5026991,
+    "seen": 1797663312.3038428,
+    "ast_hash": "430031902eb4b6d9b9e944fb3c4445e4",
+    "semantic_hash": ""
+  },
+  "render.yaml": {
+    "mtime": 1797640843.012793,
+    "seen": 1797663312.3038428,
+    "ast_hash": "36559d52cf2125b3c51a0142711c4448",
+    "semantic_hash": ""
+  },
+  "requirements.txt": {
+    "mtime": 1797640842.3898857,
+    "seen": 1797663312.3038428,
+    "ast_hash": "b6ed90d442f2f4f7e8b0f4b7184c89e7",
+    "semantic_hash": ""
+  },
+  "shift-overview.html": {
+    "mtime": 1797662769.984475,
+    "seen": 1797663312.3038428,
+    "ast_hash": "598fd5a31b55bd700d8f711d42687144",
+    "semantic_hash": ""
+  },
+  "staff-floor.html": {
+    "mtime": 1797663187.2053025,
+    "seen": 1797663312.3038428,
+    "ast_hash": "adcae30c730b6944cdf4c85851f3badc",
+    "semantic_hash": ""
+  },
+  "assets/admin-bg.webp": {
+    "mtime": 1797639388.7027729,
+    "seen": 1797663312.3038428,
+    "ast_hash": "46c48fff539023efbea1db417816f897",
+    "semantic_hash": ""
+  },
+  "assets/avatar-alex.png": {
+    "mtime": 1797622357.5202088,
+    "seen": 1797663312.3038428,
+    "ast_hash": "80e87da4d0af03ad2f92974d9ddbcdc3",
+    "semantic_hash": ""
+  },
+  "assets/avatar-hiro.png": {
+    "mtime": 1797622357.6071095,
+    "seen": 1797663312.3038428,
+    "ast_hash": "048e70dcb46f4c47d95adb08a9c76dd7",
+    "semantic_hash": ""
+  },
+  "assets/avatar-ken.png": {
+    "mtime": 1797622357.5871274,
+    "seen": 1797663312.3038428,
+    "ast_hash": "05fc3bf4cda3f61a36743cf0cb215388",
+    "semantic_hash": ""
+  },
+  "assets/avatar-lawrence.jpg": {
+    "mtime": 1797647092.494243,
+    "seen": 1797663312.3038428,
+    "ast_hash": "c9d331c118ef40b4665c297f0366ed72",
+    "semantic_hash": ""
+  },
+  "assets/avatar-marcus.png": {
+    "mtime": 1797622357.567687,
+    "seen": 1797663312.3038428,
+    "ast_hash": "a268cc0ba58080c79cb2dcf3fbd9af0a",
+    "semantic_hash": ""
+  },
+  "assets/avatar-maya.png": {
+    "mtime": 1797622357.5498435,
+    "seen": 1797663312.3038428,
+    "ast_hash": "300a057e2dbcc1337065be3eed2f1dfe",
+    "semantic_hash": ""
+  },
+  "assets/crispy-gyoza.png": {
+    "mtime": 1797622677.3677933,
+    "seen": 1797663312.3038428,
+    "ast_hash": "a223af54443f146cc6c9a9578151c35b",
+    "semantic_hash": ""
+  },
+  "assets/dishes/gyoza-exploded.png": {
+    "mtime": 1797627693.0940225,
+    "seen": 1797663312.3038428,
+    "ast_hash": "c04f8ea923705fe27642436cf80bdef5",
+    "semantic_hash": ""
+  },
+  "assets/dishes/gyoza-intact.png": {
+    "mtime": 1797628534.5715446,
+    "seen": 1797663312.3038428,
+    "ast_hash": "8f69a7e8fb5f013562d7e2cc39521e1f",
+    "semantic_hash": ""
+  },
+  "assets/dishes/iced-matcha.webp": {
+    "mtime": 1797642114.698207,
+    "seen": 1797663312.3038428,
+    "ast_hash": "876cd290dd22a065330147aa0f16f1e9",
+    "semantic_hash": ""
+  },
+  "assets/dishes/inv-chashu.png": {
+    "mtime": 1797637010.9769897,
+    "seen": 1797663312.3038428,
+    "ast_hash": "b2ed3d01e92e59921d4583f143f6e476",
+    "semantic_hash": ""
+  },
+  "assets/dishes/inv-eggs.png": {
+    "mtime": 1797637038.4163454,
+    "seen": 1797663312.3038428,
+    "ast_hash": "bc8fa41207dd4a7f4a23f10f35422ff9",
+    "semantic_hash": ""
+  },
+  "assets/dishes/inv-mayu.png": {
+    "mtime": 1797637041.2995977,
+    "seen": 1797663312.3038428,
+    "ast_hash": "5f134b38a5e85f6aeff0c6f07184d5d4",
+    "semantic_hash": ""
+  },
+  "assets/dishes/inv-noodles.png": {
+    "mtime": 1797661954.7352104,
+    "seen": 1797663312.3038428,
+    "ast_hash": "23c9dbd0837dfa9bcb973b17eb6e821c",
+    "semantic_hash": ""
+  },
+  "assets/dishes/kq-104-tonkotsu.png": {
+    "mtime": 1797661954.865375,
+    "seen": 1797663312.3038428,
+    "ast_hash": "e564a3ffd16d97408abd44a66b2d94e4",
+    "semantic_hash": ""
+  },
+  "assets/dishes/kq-112-spicy-miso.png": {
+    "mtime": 1797631460.1600368,
+    "seen": 1797663312.3038428,
+    "ast_hash": "4153ba29d6b6f3cd393de6a75ed2838c",
+    "semantic_hash": ""
+  },
+  "assets/dishes/kq-118-gyoza.png": {
+    "mtime": 1797661955.060329,
+    "seen": 1797663312.3038428,
+    "ast_hash": "6fc83df2a56dd6741d867a2585ac627b",
+    "semantic_hash": ""
+  },
+  "assets/dishes/kq-121-black-garlic.png": {
+    "mtime": 1797631480.7632847,
+    "seen": 1797663312.3038428,
+    "ast_hash": "47cedb5e30575ce6dceb3f099d3483c8",
+    "semantic_hash": ""
+  },
+  "assets/dishes/lo-gyoza.png": {
+    "mtime": 1797637067.2575655,
+    "seen": 1797663312.3038428,
+    "ast_hash": "2f6d50448e29aecbb48f038159ffc20e",
+    "semantic_hash": ""
+  },
+  "assets/dishes/lo-spicy-miso.png": {
+    "mtime": 1797637062.8977292,
+    "seen": 1797663312.3038428,
+    "ast_hash": "4958a181f4bdd7c2ed8ca2cac6f9a51f",
+    "semantic_hash": ""
+  },
+  "assets/dishes/lo-tonkotsu.png": {
+    "mtime": 1797637053.546952,
+    "seen": 1797663312.3038428,
+    "ast_hash": "c85496095350a85e596be39aaed85566",
+    "semantic_hash": ""
+  },
+  "assets/dishes/mango-exploded.png": {
+    "mtime": 1797627693.447711,
+    "seen": 1797663312.3038428,
+    "ast_hash": "8597b1a07acac8c57440c31e654007e8",
+    "semantic_hash": ""
+  },
+  "assets/dishes/mango-intact.png": {
+    "mtime": 1797628534.0392165,
+    "seen": 1797663312.3038428,
+    "ast_hash": "560a8a4197e3642dd63c2ac2948a6d8f",
+    "semantic_hash": ""
+  },
+  "assets/dishes/p6-crispy-gyoza.png": {
+    "mtime": 1797661955.1477754,
+    "seen": 1797663312.3038428,
+    "ast_hash": "675c9c0248e94396dce6d41e7baf12f6",
+    "semantic_hash": ""
+  },
+  "assets/dishes/p6-salmon-roll.png": {
+    "mtime": 1797625569.8686714,
+    "seen": 1797663312.3038428,
+    "ast_hash": "a91b41e0edf65586e49e6a9baec81f4e",
+    "semantic_hash": ""
+  },
+  "assets/dishes/p6-spicy-miso.png": {
+    "mtime": 1797661955.2950046,
+    "seen": 1797663312.3038428,
+    "ast_hash": "c53d4212043652a4878fb12e35a36117",
+    "semantic_hash": ""
+  },
+  "assets/dishes/salmon-roll.webp": {
+    "mtime": 1797642092.542597,
+    "seen": 1797663312.3038428,
+    "ast_hash": "e9dca97b1513f8e3b44911e1db37d445",
+    "semantic_hash": ""
+  },
+  "assets/dishes/spicy-miso-exploded.png": {
+    "mtime": 1797661934.2668586,
+    "seen": 1797663312.3038428,
+    "ast_hash": "f2662d6eaee25ba13c1b56fade0b4c1a",
+    "semantic_hash": ""
+  },
+  "assets/dishes/spicy-miso-intact.png": {
+    "mtime": 1797661933.4132304,
+    "seen": 1797663312.3038428,
+    "ast_hash": "88282e6a3c8d5321cd1e912de84fb0cc",
+    "semantic_hash": ""
+  },
+  "assets/dishes/sushi-exploded.png": {
+    "mtime": 1797627693.3048313,
+    "seen": 1797663312.3038428,
+    "ast_hash": "1e9f09690482e29fffeac395b2be6576",
+    "semantic_hash": ""
+  },
+  "assets/dishes/sushi-intact.png": {
+    "mtime": 1797628534.1675522,
+    "seen": 1797663312.3038428,
+    "ast_hash": "38fbca4f996fa57c2a51884703ebf35a",
+    "semantic_hash": ""
+  },
+  "assets/dishes/takoyaki-exploded.png": {
+    "mtime": 1797627693.9855764,
+    "seen": 1797663312.3038428,
+    "ast_hash": "2a7310c46a69d376a132acc30f6409b9",
+    "semantic_hash": ""
+  },
+  "assets/dishes/takoyaki-intact.png": {
+    "mtime": 1797625389.3973246,
+    "seen": 1797663312.3038428,
+    "ast_hash": "8651c19ad46f8ab889148be728bf60ef",
+    "semantic_hash": ""
+  },
+  "assets/dishes/tomyum-exploded.png": {
+    "mtime": 1797627693.5918612,
+    "seen": 1797663312.3038428,
+    "ast_hash": "0e681bc68976401cdd823c08f0c4ab1b",
+    "semantic_hash": ""
+  },
+  "assets/dishes/tomyum-intact.png": {
+    "mtime": 1797661955.8289084,
+    "seen": 1797663312.3038428,
+    "ast_hash": "89df021d0c01a4c633f86fe6720219d9",
+    "semantic_hash": ""
+  },
+  "assets/dishes/tonkotsu-exploded.png": {
+    "mtime": 1797627692.8500023,
+    "seen": 1797663312.3038428,
+    "ast_hash": "1021aaf8218493525e5a2d8ff9453e42",
+    "semantic_hash": ""
+  },
+  "assets/dishes/tonkotsu-intact.png": {
+    "mtime": 1797628534.355931,
+    "seen": 1797663312.3038428,
+    "ast_hash": "3bb14adc79c0e899041d7a52d04ed8ae",
+    "semantic_hash": ""
+  },
+  "assets/dishes/yuzu-soda.webp": {
+    "mtime": 1797642103.20503,
+    "seen": 1797663312.3038428,
+    "ast_hash": "72b752fc2bf00c7303861fcabe10e4f0",
+    "semantic_hash": ""
+  },
+  "assets/empty-kitchen-queue.png": {
+    "mtime": 1797660906.408188,
+    "seen": 1797663312.3038428,
+    "ast_hash": "b179b4e7c77e54fa8312c7e3517ba859",
+    "semantic_hash": ""
+  },
+  "assets/empty-shift-overview.png": {
+    "mtime": 1797662729.4707599,
+    "seen": 1797663312.3038428,
+    "ast_hash": "264e6fa2b2aebe584f321074a1f3072d",
+    "semantic_hash": ""
+  },
+  "assets/empty-staff-mascot.png": {
+    "mtime": 1797649581.2146764,
+    "seen": 1797663312.3038428,
+    "ast_hash": "c06d4ae7d10027f8a02bcaf7ba8fd028",
+    "semantic_hash": ""
+  },
+  "assets/favicon.png": {
+    "mtime": 1797633618.5198286,
+    "seen": 1797663312.3038428,
+    "ast_hash": "4dfcedeb2edac6afbf6a0f2781cfe924",
+    "semantic_hash": ""
+  },
+  "assets/garnish-anise.png": {
+    "mtime": 1797622381.2048705,
+    "seen": 1797663312.3038428,
+    "ast_hash": "b277b95bf1c8816c4800924366d9e119",
+    "semantic_hash": ""
+  },
+  "assets/garnish-drop.png": {
+    "mtime": 1797622381.2095084,
+    "seen": 1797663312.3038428,
+    "ast_hash": "29b7afa9d60938abedf1454797c95d61",
+    "semantic_hash": ""
+  },
+  "assets/kitchen-flame-bg.webp": {
+    "mtime": 1797632135.5888782,
+    "seen": 1797663312.3038428,
+    "ast_hash": "eb0e7cbc292f57a5978a05d446c0dde6",
+    "semantic_hash": ""
+  },
+  "assets/logo-dark-bg.png": {
+    "mtime": 1797632914.2067904,
+    "seen": 1797663312.3038428,
+    "ast_hash": "c5c3a7272fabf9739698f01036fd65aa",
+    "semantic_hash": ""
+  },
+  "assets/logo-light-bg.png": {
+    "mtime": 1797632914.238522,
+    "seen": 1797663312.3038428,
+    "ast_hash": "056a2ca7eb199e245546ba6779f0785b",
+    "semantic_hash": ""
+  },
+  "assets/tonkotsu-ramen.png": {
+    "mtime": 1797622752.8264377,
+    "seen": 1797663312.3038428,
+    "ast_hash": "3aa823747e50e1c4fb7d5b0b7a28e80e",
+    "semantic_hash": ""
+  },
+  "exploded_for_nanobanana/gyoza-exploded.png": {
+    "mtime": 1797626373.9342296,
+    "seen": 1797663312.3038428,
+    "ast_hash": "0a29085ae0550aab64d3689cc14c25e8",
+    "semantic_hash": ""
+  },
+  "exploded_for_nanobanana/mango-exploded.png": {
+    "mtime": 1797626373.9660141,
+    "seen": 1797663312.3038428,
+    "ast_hash": "820d32b4b1e6630898bfdc75435f5f23",
+    "semantic_hash": ""
+  },
+  "exploded_for_nanobanana/sushi-exploded.png": {
+    "mtime": 1797626373.9501524,
+    "seen": 1797663312.3038428,
+    "ast_hash": "e89626655bf478a802e6b04af7843592",
+    "semantic_hash": ""
+  },
+  "exploded_for_nanobanana/takoyaki-exploded.png": {
+    "mtime": 1797626373.998636,
+    "seen": 1797663312.3038428,
+    "ast_hash": "44ba6410af3713f8ffe4bf558073f3a8",
+    "semantic_hash": ""
+  },
+  "exploded_for_nanobanana/tomyum-exploded.png": {
+    "mtime": 1797626373.9823256,
+    "seen": 1797663312.3038428,
+    "ast_hash": "985112e3f7d8d1f50776c9e69cd9d554",
+    "semantic_hash": ""
+  },
+  "exploded_for_nanobanana/tonkotsu-exploded.png": {
+    "mtime": 1797626373.915386,
+    "seen": 1797663312.3038428,
+    "ast_hash": "d31491a57186292b2d1509cb985f8140",
+    "semantic_hash": ""
+  },
+  "intact_for_nanobanana/gyoza-intact.png": {
+    "mtime": 1797626928.8354588,
+    "seen": 1797663312.3038428,
+    "ast_hash": "61dfa9a028b51b0296dcbf899c9671b0",
+    "semantic_hash": ""
+  },
+  "intact_for_nanobanana/mango-intact.png": {
+    "mtime": 1797626928.8780043,
+    "seen": 1797663312.3038428,
+    "ast_hash": "bcc738b41e79543ddd37fd8aa93a2faa",
+    "semantic_hash": ""
+  },
+  "intact_for_nanobanana/sushi-intact.png": {
+    "mtime": 1797626928.8625944,
+    "seen": 1797663312.3038428,
+    "ast_hash": "ab37f9ca3bf1241d2c7ca9d0349bd464",
+    "semantic_hash": ""
+  },
+  "intact_for_nanobanana/takoyaki-intact.png": {
+    "mtime": 1797626928.9113474,
+    "seen": 1797663312.3038428,
+    "ast_hash": "dedfa3cb16e814212288a95f1fd08b3b",
+    "semantic_hash": ""
+  },
+  "intact_for_nanobanana/tomyum-intact.png": {
+    "mtime": 1797626928.895891,
+    "seen": 1797663312.3038428,
+    "ast_hash": "39cd0984618c762e21427ad2233255c7",
+    "semantic_hash": ""
+  },
+  "intact_for_nanobanana/tonkotsu-intact.png": {
+    "mtime": 1797626928.8252132,
+    "seen": 1797663312.3038428,
+    "ast_hash": "3c1370f7e6c7d7ecee71dd5d49255c4c",
+    "semantic_hash": ""
+  },
+  "plate_exploded/texture_1 (1).webp": {
+    "mtime": 1797621723.0192633,
+    "seen": 1797663312.3038428,
+    "ast_hash": "65fa17a93e15127896d2db156c2d477f",
+    "semantic_hash": ""
+  },
+  "plate_exploded/texture_1 (2).png": {
+    "mtime": 1797621724.0233755,
+    "seen": 1797663312.3038428,
+    "ast_hash": "224b538b7a47105c7524fe8d69fa67e9",
+    "semantic_hash": ""
+  },
+  "plate_exploded/texture_2 (1).webp": {
+    "mtime": 1797621723.4213312,
+    "seen": 1797663312.3038428,
+    "ast_hash": "b0045dab409ae55ab6af299b470b94c1",
+    "semantic_hash": ""
+  },
+  "plate_exploded/texture_2 (2).png": {
+    "mtime": 1797621724.2750432,
+    "seen": 1797663312.3038428,
+    "ast_hash": "c215a4a8edbb60eb41eae6d3f3b8001f",
+    "semantic_hash": ""
+  },
+  "plate_exploded/texture_3 (1).webp": {
+    "mtime": 1797621723.6908941,
+    "seen": 1797663312.3038428,
+    "ast_hash": "bd11dfbfd98c424158aae4a11e56d0b1",
+    "semantic_hash": ""
+  },
+  "plate_exploded/texture_3 (3).png": {
+    "mtime": 1797621724.3253026,
+    "seen": 1797663312.3038428,
+    "ast_hash": "05014edf5a3fa057da72cb9b97d8442d",
+    "semantic_hash": ""
+  },
+  "plate_exploded/texture_4 (3).png": {
+    "mtime": 1797621724.3253026,
+    "seen": 1797663312.3038428,
+    "ast_hash": "8f47e1af46f1bfd92fd65296879396b5",
+    "semantic_hash": ""
+  },
+  "plate_exploded_v2/texture_1 (3).png": {
+    "mtime": 1797634014.73909,
+    "seen": 1797663312.3038428,
+    "ast_hash": "3e07198734ba755c1cbf4f8ec451e931",
+    "semantic_hash": ""
+  },
+  "plate_exploded_v2/texture_2 (3).png": {
+    "mtime": 1797634020.4655054,
+    "seen": 1797663312.3038428,
+    "ast_hash": "1004d86af8e6010be86b1e633b10c2d8",
+    "semantic_hash": ""
+  },
+  "plate_exploded_v2/texture_3 (4).png": {
+    "mtime": 1797634020.6215813,
+    "seen": 1797663312.3038428,
+    "ast_hash": "abfc3ebfb4f5b8526f7c37e457ed61e3",
+    "semantic_hash": ""
+  },
+  "plate_exploded_v2/texture_4 (4).png": {
+    "mtime": 1797634021.2560256,
+    "seen": 1797663312.3038428,
+    "ast_hash": "79f6ee40037e3edcc247d5c85b3b0c83",
+    "semantic_hash": ""
+  },
+  "plate_exploded_v2/texture_5 (2).png": {
+    "mtime": 1797634021.2745042,
+    "seen": 1797663312.3038428,
+    "ast_hash": "3e07198734ba755c1cbf4f8ec451e931",
+    "semantic_hash": ""
+  },
+  "plate_intact/bb7JL-cHtaQ9TlVZ71Cct.png": {
+    "mtime": 1797621614.5381598,
+    "seen": 1797663312.3038428,
+    "ast_hash": "df3e567d6f16d040326c7a0ea29a4f41",
+    "semantic_hash": ""
+  },
+  "plate_intact/texture_1 (1).png": {
+    "mtime": 1797621616.336178,
+    "seen": 1797663312.3038428,
+    "ast_hash": "1866c803550c114149d875fd9afb9839",
+    "semantic_hash": ""
+  },
+  "plate_intact/texture_1 (2).jpeg": {
+    "mtime": 1797621621.66548,
+    "seen": 1797663312.3038428,
+    "ast_hash": "ae9180a4853ab5b1f6e56e2a1219163c",
+    "semantic_hash": ""
+  },
+  "plate_intact/texture_2 (1).png": {
+    "mtime": 1797621623.7606924,
+    "seen": 1797663312.3038428,
+    "ast_hash": "58a0dcb8559f567e1869260e99245648",
+    "semantic_hash": ""
+  },
+  "plate_intact/texture_3 (2).png": {
+    "mtime": 1797621622.2534275,
+    "seen": 1797663312.3038428,
+    "ast_hash": "0ede120088702365a1f64ecef9f23fd3",
+    "semantic_hash": ""
+  },
+  "plate_intact/texture_4 (2).png": {
+    "mtime": 1797621622.469731,
+    "seen": 1797663312.3038428,
+    "ast_hash": "886c00df3a3916c39c12b7bfeef6f109",
+    "semantic_hash": ""
+  },
+  "plate_intact/texture_5 (1).png": {
+    "mtime": 1797621623.008696,
+    "seen": 1797663312.3038428,
+    "ast_hash": "cb1708e5a74d800671beb76c93643dfc",
+    "semantic_hash": ""
+  },
+  "plate_intact/texture_6 (1).png": {
+    "mtime": 1797621623.3142917,
+    "seen": 1797663312.3038428,
+    "ast_hash": "671df57a18c93f56da128b71dcd70f91",
+    "semantic_hash": ""
+  },
+  "assets/ramen-intro.mp4": {
+    "mtime": 1797628413.1249893,
+    "seen": 1797663312.3038428,
+    "ast_hash": "85e89a76a138540bcb6812ff4b6c042d",
+    "semantic_hash": ""
+  },
+  "assets/ramen-scroll.mp4": {
+    "mtime": 1797621691.5224464,
+    "seen": 1797663312.3038428,
+    "ast_hash": "c6bccaa4673934b69dbc7b33ac28d409",
+    "semantic_hash": ""
+  },
+  "assets/ramen-smoke-loop.mp4": {
+    "mtime": 1797629568.5547707,
+    "seen": 1797663312.3038428,
+    "ast_hash": "0e488d66efa53df0140322bf4f24ccea",
+    "semantic_hash": ""
+  }
+}
