@@ -752,37 +752,43 @@ class AuthLoginReq(BaseModel):
 
 @app.post("/api/auth/login")
 def api_auth_login(req: AuthLoginReq):
-    sid = (req.staff_id or "").strip()
+    ident = (req.staff_id or "").strip()
+    ident_low = ident.lower()
     pin = (req.access_pin or "").strip()
-    if not sid.isdigit() or len(sid) != 6:
-        raise HTTPException(status_code=401, detail="Wrong ID or password.")
+    if not ident:
+        raise HTTPException(status_code=401, detail="Wrong name or password.")
 
     conn = get_conn()
     try:
         sys_map = get_sys_map(conn)
         root_sid = sys_map.get("root_admin_staff_id", "123456").strip()
         root_pin = sys_map.get("root_admin_pin", "1234").strip()
-        if sid == root_sid:
+        root_name = sys_map.get("root_admin_name", "Lawrence Cortes").strip()
+        root_first = root_name.split()[0].lower() if root_name else ""
+        if ident_low in ("admin", root_name.lower(), root_first, root_sid.lower()):
             if pin and pin != root_pin:
-                raise HTTPException(status_code=401, detail="Wrong ID or password.")
+                raise HTTPException(status_code=401, detail="Wrong name or password.")
             return {
                 "ok": True,
                 "session": {
                     "signedIn": True,
                     "staffId": root_sid,
-                    "name": sys_map.get("root_admin_name", "Lawrence Cortes"),
+                    "name": root_name,
                     "role": sys_map.get("root_admin_role", "Chief Executive Officer"),
                     "terminal": "TERMINAL 04",
                     "avatar": sys_map.get("root_admin_avatar", "assets/avatar-lawrence.jpg"),
                 },
             }
 
-        row = conn.execute("SELECT * FROM staff WHERE staff_id=?", (sid,)).fetchone()
+        row = conn.execute(
+            "SELECT * FROM staff WHERE staff_id=? OR LOWER(name)=? OR LOWER(name) LIKE ?",
+            (ident, ident_low, f"{ident_low} %"),
+        ).fetchone()
         if not row:
-            raise HTTPException(status_code=401, detail="Wrong ID or password.")
+            raise HTTPException(status_code=401, detail="Wrong name or password.")
         expected_pin = (row["access_pin"] or "1234").strip()
         if pin and pin != expected_pin:
-            raise HTTPException(status_code=401, detail="Wrong ID or password.")
+            raise HTTPException(status_code=401, detail="Wrong name or password.")
         return {
             "ok": True,
             "session": {

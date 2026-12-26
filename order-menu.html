@@ -1285,15 +1285,13 @@
 
         <form id="login-form" class="form-stack" autocomplete="off">
           <label class="field-box" for="staff-id">
-            <span class="field-label">STAFF ID</span>
+            <span class="field-label">STAFF NAME</span>
             <input
               id="staff-id"
               name="staffId"
               type="text"
-              inputmode="numeric"
-              maxlength="6"
               class="field-input"
-              placeholder="Enter 6-digit ID"
+              placeholder="Enter name (e.g. admin)"
             />
           </label>
 
@@ -1665,7 +1663,7 @@
         setInterval(pollMenuStatus, 2500);
       }
 
-      // Section 2 Staff Login Form — Strict 6-digit Staff ID validation!
+      // Section 2 Staff Login Form — Login by name (e.g. admin, Lawrence Cortes, Maya L.) or Staff ID!
       const loginForm = document.getElementById('login-form');
       const loginCard = document.querySelector('.login-card');
       const staffIdInput = document.getElementById('staff-id');
@@ -1683,7 +1681,7 @@
       });
 
       document.getElementById('forgot-pin-btn').addEventListener('click', () => {
-        RenFoodState.toast('Demo Manager Staff ID: 408219', 'dark', 'Other valid PINs: 102488, 204910, 309512, 501234');
+        RenFoodState.toast('Login by Name', 'dark', 'Try "admin" or a clocked-in staff member name');
       });
 
       staffIdInput.addEventListener('input', () => {
@@ -1698,12 +1696,12 @@
         const res = await RenFoodState.apiPostFull('/api/auth/login', { staff_id: sid, access_pin: pin });
         if (!res.ok) {
           staffIdBox.classList.add('has-error');
-          loginErrorEl.textContent = 'Wrong ID or password.';
+          loginErrorEl.textContent = 'Wrong name or password.';
           loginErrorEl.classList.add('show');
           loginCard.classList.remove('shake');
           void loginCard.offsetWidth;
           loginCard.classList.add('shake');
-          RenFoodState.toast('Sign-In Rejected', 'red', 'Wrong ID or password.');
+          RenFoodState.toast('Sign-In Rejected', 'red', 'Wrong name or password.');
           return;
         }
         state.session = res.data.session;
